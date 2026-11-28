@@ -21,9 +21,22 @@ When a release changes the compose file itself, download it again before pulling
 curl -fsSL https://raw.githubusercontent.com/Nonetss/colofon/main/compose.prod.yml -o compose.prod.yml
 ```
 
+## Moving to 0.7.0
+
+0.7.0 adds hosted MCP servers and a new service in the compose file, `mcp-runner`. On an older install, before `up`:
+
+1. Download `compose.prod.yml` again, with the command above.
+2. Add the runner's token to `.env`. Without it the `mcp-runner` container doesn't start and keeps restarting:
+
+```bash
+printf 'MCP_RUNNER_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env
+```
+
+The backend creates the new tables when it starts. An install made with this release's bootstrap script already has the token.
+
 ## Pin a build
 
-`compose.prod.yml` uses the `:main` tag of `ghcr.io/nonetss/colofon-gateway`, `colofon-frontend` and `colofon-backend`. Every build of `main` is also published as `main-<sha>`, with the first eight characters of the commit. To stay on one build, change the three `image:` lines to the same `main-<sha>` tag.
+`compose.prod.yml` uses the `:main` tag of `ghcr.io/nonetss/colofon-gateway`, `colofon-frontend`, `colofon-backend` and `colofon-mcp-runner`. Every build of `main` is also published as `main-<sha>`, with the first eight characters of the commit. To stay on one build, change the four `image:` lines to the same `main-<sha>` tag.
 
 ## The content contract
 
