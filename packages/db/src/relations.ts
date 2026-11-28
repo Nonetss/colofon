@@ -44,6 +44,7 @@ export const relations = defineRelations(schema, (r) => ({
     roles: r.many.organizationRole(),
     repositoryShares: r.many.contentRepositoryShare(),
     secretShares: r.many.secretShare(),
+    mcpServerShares: r.many.mcpServerShare(),
   },
   organizationRole: {
     organization: r.one.organization({
@@ -145,6 +146,23 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     organization: r.one.organization({
       from: r.secretShare.organizationId,
+      to: r.organization.id,
+    }),
+  },
+  mcpServer: {
+    owner: r.one.user({
+      from: r.mcpServer.userId,
+      to: r.user.id,
+    }),
+    shares: r.many.mcpServerShare(),
+  },
+  mcpServerShare: {
+    server: r.one.mcpServer({
+      from: r.mcpServerShare.serverId,
+      to: r.mcpServer.id,
+    }),
+    organization: r.one.organization({
+      from: r.mcpServerShare.organizationId,
       to: r.organization.id,
     }),
   },

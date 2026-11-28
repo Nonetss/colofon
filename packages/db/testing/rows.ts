@@ -5,6 +5,7 @@ import type {
   entityIcons,
   gitCredential,
   invitation,
+  mcpServer,
   member,
   organization,
   secret,
@@ -29,6 +30,7 @@ export type TeamRow = typeof team.$inferSelect
 export type GitCredentialRow = typeof gitCredential.$inferSelect
 export type SecretRow = typeof secret.$inferSelect
 export type SecretUsageRow = typeof secretUsage.$inferSelect
+export type McpServerRow = typeof mcpServer.$inferSelect
 
 export const NOW = new Date("2026-01-01T00:00:00.000Z")
 
@@ -257,6 +259,22 @@ export function secretUsageRow(
     detail: null,
     durationMs: 12,
     createdAt: NOW,
+    ...overrides,
+  }
+}
+
+export function mcpServerRow(
+  overrides: Partial<McpServerRow> = {}
+): McpServerRow {
+  return {
+    id: "00000000-0000-4000-8000-0000000000b1",
+    userId: "user-id",
+    name: "tickets",
+    command: "uvx",
+    args: ["--from", "tickets-mcp==1.0.0", "tickets-mcp"],
+    env: { TICKETS_URL: "https://tickets.example", TICKETS_TOKEN: "abc" },
+    createdAt: NOW,
+    updatedAt: NOW,
     ...overrides,
   }
 }
