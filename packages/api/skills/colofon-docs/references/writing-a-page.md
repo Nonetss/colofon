@@ -84,7 +84,11 @@ One row per question a reader brings, phrased as they would ("Quiero…" or
   and values are code: in backticks.
 - Repeated facts with the same shape go to the catalog; the page cites them.
 - **Never a secret**, not even in an example: say where it lives and which
-  account to use.
+  account to use. When the platform holds it, name it as the site does: "the
+  API `grafana`", "the secret `monitoring`", "the SSH server `web-1`", so an
+  agent finds it with `apis`, `secrets` or `ssh_servers`. For a service with
+  a registered API, say so instead of describing raw requests: the agent
+  reads its operations from the API itself.
 
 ## Anti-patterns
 

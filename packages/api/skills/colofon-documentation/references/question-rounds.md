@@ -75,7 +75,7 @@ Also:
 - **What can be looked up in another page or the catalog is looked up**, not
   asked.
 - **Never ask for a secret's value.** Ask where it is stored and which account
-  uses it.
+  uses it; on this platform, the name of its API, secret or SSH server.
 
 ## Related
 

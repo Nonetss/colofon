@@ -69,7 +69,9 @@ entity in `catalog/` (`colofon-catalog` skill).
 - **Never invent a fact.** What you can't settle from a source goes to the
   site's open questions (`references/header.md`), or is asked.
 - **No secret anywhere**, not even in an example: write where it lives and
-  which account to use.
+  which account to use. When the platform holds it, name it as the site
+  does (its API, secret or SSH server), so an agent finds it with `apis`,
+  `secrets` or `ssh_servers`.
 
 ## 4. Anti-patterns
 

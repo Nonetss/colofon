@@ -127,7 +127,8 @@ loads several. Repeated tasks have their own skill too, invoked by name
   gets it with the next install. A convention of this site goes to
   `AGENTS.md`, «Este sitio».
 - **No secret ever enters this repository**, not even in an example: write
-  where it lives and which account to use.
+  where it lives and which account to use, naming the API, secret or SSH
+  server the platform holds it as.
 - **Don't rename the contract.** Its names are fixed; translating one breaks
   validation.
 - **Declare before use.** An entity field must be declared in its
