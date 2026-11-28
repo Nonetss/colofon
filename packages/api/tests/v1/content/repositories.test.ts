@@ -463,7 +463,10 @@ describe("content.deleteRepository", () => {
     fakeDb.queue("query.contentRepository.findFirst", undefined)
 
     await expectErrorCode(
-      handler.deleteRepository({ input: { slug: "nada" } }),
+      handler.deleteRepository({
+        context: adminContext(),
+        input: { slug: "nada" },
+      }),
       "NOT_FOUND"
     )
     expect(fakeDb.calls("delete")).toEqual([])
@@ -475,7 +478,10 @@ describe("content.deleteRepository", () => {
     fakeDb.queue("delete", undefined)
 
     expect(
-      await handler.deleteRepository({ input: { slug: "documentacion" } })
+      await handler.deleteRepository({
+        context: adminContext(),
+        input: { slug: "documentacion" },
+      })
     ).toEqual({ id: row.id, success: true })
     expect(fakeDb.calls("delete")).toHaveLength(1)
     expect(reader.remove).toHaveBeenCalledWith(row)
@@ -486,7 +492,10 @@ describe("content.deleteRepository", () => {
     fakeDb.queue("query.contentRepository.findFirst", hostedRow)
     fakeDb.queue("delete", undefined)
 
-    await handler.deleteRepository({ input: { slug: "manual" } })
+    await handler.deleteRepository({
+      context: adminContext(),
+      input: { slug: "manual" },
+    })
 
     expect(reader.remove).toHaveBeenCalledWith(hostedRow)
     expect(existsSync(hostedFolder(HOSTED_ROOT, hostedRow.id))).toBe(false)
@@ -497,7 +506,10 @@ describe("content.deleteRepository", () => {
     fakeDb.queue("query.contentRepository.findFirst", row)
     fakeDb.queue("delete", undefined)
 
-    await handler.deleteRepository({ input: { slug: "documentacion" } })
+    await handler.deleteRepository({
+      context: adminContext(),
+      input: { slug: "documentacion" },
+    })
 
     expect(hasBareRepo(row.id)).toBe(true)
   })

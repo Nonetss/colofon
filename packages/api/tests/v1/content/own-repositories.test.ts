@@ -442,7 +442,10 @@ describe("admin procedures leave the users' repositories alone", () => {
     fakeDb.queue("query.contentRepository.findFirst", undefined)
 
     await expectErrorCode(
-      handler.deleteRepository({ input: { slug: "apuntes" } }),
+      handler.deleteRepository({
+        context: adminContext(),
+        input: { slug: "apuntes" },
+      }),
       "NOT_FOUND"
     )
     const [find] = fakeDb.calls("query.contentRepository.findFirst")
@@ -568,7 +571,7 @@ describe("content.shareMyRepository", () => {
     await expectErrorCode(
       call(
         contentRouter.shareMyRepository,
-        { slug: "apuntes", organizationIds: [] },
+        { slug: "apuntes", organizationIds: [], readOnlyOrganizationIds: [] },
         { context: apiKeyContext() }
       ),
       "FORBIDDEN"
@@ -582,7 +585,11 @@ describe("content.shareMyRepository", () => {
     await expectErrorCode(
       handler.shareMyRepository({
         context: userContext(),
-        input: { slug: "acme", organizationIds: ["org-equipo"] },
+        input: {
+          slug: "acme",
+          organizationIds: ["org-equipo"],
+          readOnlyOrganizationIds: [],
+        },
       }),
       "NOT_FOUND"
     )
@@ -598,7 +605,11 @@ describe("content.shareMyRepository", () => {
     await expectErrorCode(
       handler.shareMyRepository({
         context: userContext(),
-        input: { slug: "apuntes", organizationIds: ["org-equipo", "ajena"] },
+        input: {
+          slug: "apuntes",
+          organizationIds: ["org-equipo", "ajena"],
+          readOnlyOrganizationIds: [],
+        },
       }),
       "NOT_FOUND"
     )
@@ -625,7 +636,11 @@ describe("content.shareMyRepository", () => {
 
     const shared = await handler.shareMyRepository({
       context: userContext(),
-      input: { slug: "apuntes", organizationIds: ["org-equipo", "org-acme"] },
+      input: {
+        slug: "apuntes",
+        organizationIds: ["org-equipo", "org-acme"],
+        readOnlyOrganizationIds: [],
+      },
     })
 
     expect(fakeDb.calls().map((each) => each.op)).toEqual([
@@ -638,8 +653,8 @@ describe("content.shareMyRepository", () => {
     const [insert] = fakeDb.calls("insert")
     if (!insert) throw new Error("no insert recorded")
     expect(stepArgs(insert, "values")[0]).toEqual([
-      { repositoryId: owned.id, organizationId: "org-equipo" },
-      { repositoryId: owned.id, organizationId: "org-acme" },
+      { repositoryId: owned.id, organizationId: "org-equipo", canEdit: true },
+      { repositoryId: owned.id, organizationId: "org-acme", canEdit: true },
     ])
     expect(shared.organizations.map((each) => each.name)).toEqual([
       "Acme",
@@ -653,7 +668,11 @@ describe("content.shareMyRepository", () => {
 
     const shared = await handler.shareMyRepository({
       context: userContext(),
-      input: { slug: "apuntes", organizationIds: [] },
+      input: {
+        slug: "apuntes",
+        organizationIds: [],
+        readOnlyOrganizationIds: [],
+      },
     })
 
     expect(fakeDb.calls("query.member.findMany")).toEqual([])
@@ -664,7 +683,13 @@ describe("content.shareMyRepository", () => {
 
   test("the caller's repositories carry the organizations they are shared with", async () => {
     fakeDb.queue("query.contentRepository.findMany", [
-      { ...owned, shares: [{ organization: equipo }, { organization: acme }] },
+      {
+        ...owned,
+        shares: [
+          { canEdit: true, organization: equipo },
+          { canEdit: false, organization: acme },
+        ],
+      },
     ])
 
     const [listed] = await handler.listMyRepositories({
@@ -672,8 +697,8 @@ describe("content.shareMyRepository", () => {
     })
 
     expect(listed?.organizations).toEqual([
-      { id: "org-acme", name: "Acme", slug: "acme" },
-      { id: "org-equipo", name: "Equipo docs", slug: "acme" },
+      { id: "org-acme", name: "Acme", slug: "acme", canEdit: false },
+      { id: "org-equipo", name: "Equipo docs", slug: "acme", canEdit: true },
     ])
   })
 })

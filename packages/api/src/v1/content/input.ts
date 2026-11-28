@@ -108,6 +108,10 @@ function oneSource(optional: boolean) {
   }
 }
 
+const editingEnabled = z
+  .boolean()
+  .describe("Whether the repository can be edited through the MCP")
+
 export const contentInput = {
   schemaCatalog: z.object({ repository }),
   configSchema: z.object({ repository }),
@@ -282,6 +286,21 @@ export const contentInput = {
       .describe(
         "Every organization to share it with, replacing the current ones; empty makes it private"
       ),
+    readOnlyOrganizationIds: z
+      .array(z.string().min(1))
+      .max(100)
+      .default([])
+      .describe(
+        "The ones among organizationIds whose members only read it; the rest can edit it through the MCP"
+      ),
+  }),
+  setMyRepositoryEditing: z.object({
+    slug: repository.describe("Slug of one of the caller's repositories"),
+    enabled: editingEnabled,
+  }),
+  setRepositoryEditing: z.object({
+    slug: repository.describe("Slug of a platform repository"),
+    enabled: editingEnabled,
   }),
   deleteRepository: z.object({ slug: repository }),
   syncRepository: z.object({ slug: repository }),

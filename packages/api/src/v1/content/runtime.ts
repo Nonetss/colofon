@@ -13,6 +13,7 @@ import {
 } from "#v1/content/handler"
 import { createGitHosting, gitSourceOf } from "#v1/content/hosting"
 import { createContentReader, type RepositoryStore } from "#v1/content/reader"
+import { createContentEditingHandler } from "#v1/content-editing/handler"
 import { createDocsHandler } from "#v1/docs/handler"
 import { withSavedAccess } from "#v1/git-credential/access"
 import { createSkillsHandler } from "#v1/skills/handler"
@@ -58,6 +59,11 @@ export const contentReader = createContentReader({
 })
 
 export const contentHandler = createContentHandler(contentReader, {
+  hostedRoot,
+})
+
+export const contentEditingHandler = createContentEditingHandler({
+  reader: contentReader,
   hostedRoot,
 })
 

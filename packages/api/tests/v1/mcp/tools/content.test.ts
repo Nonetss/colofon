@@ -25,6 +25,7 @@ const acme: ContentRepositoryOutput = {
   pushUrl: null,
   ref: "main",
   path: "",
+  mcpEditing: true,
   catalogUrl: "https://docs.example.org/api/v1/content/acme/catalog.json",
   lastSyncedAt: "2026-10-16T10:00:00.000Z",
   lastCommit: "4f1c2a9",
@@ -51,6 +52,7 @@ const apuntes: OwnRepositoryOutput = {
   createdAt: "2026-10-17T10:00:00.000Z",
   updatedAt: "2026-10-17T10:00:00.000Z",
   organizations: [],
+  mcpEditing: true,
 }
 
 type SavedCredentials = Awaited<ReturnType<CredentialClient["list"]>>

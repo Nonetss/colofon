@@ -1,6 +1,7 @@
 import { openapi } from "@orpc/openapi"
 import {
   adminProcedure,
+  adminSessionProcedure,
   cronMeta,
   cronProcedure,
   protectedProcedure,
@@ -199,7 +200,9 @@ export const contentRouter = {
     )
     .input(contentInput.deleteRepository)
     .output(contentOutput.deleteRepository)
-    .handler(({ input }) => contentHandler.deleteRepository({ input })),
+    .handler(({ context, input }) =>
+      contentHandler.deleteRepository({ context, input })
+    ),
 
   readFolder: adminProcedure
     .meta(
@@ -308,6 +311,38 @@ export const contentRouter = {
     .handler(({ context, input }) =>
       contentHandler.shareMyRepository({ context, input })
     ),
+
+  // Only from a browser session, both: a lock an API key could lift would
+  // stop no agent.
+  setMyRepositoryEditing: sessionProcedure
+    .meta(
+      openapi({
+        summary: "Turn editing through the MCP on or off for a repository",
+        description:
+          "Locks or unlocks a repository the caller owns: locked, no one edits it through the MCP. Only from a browser session. NOT_FOUND for any other repository.",
+        tags,
+        method: "PUT",
+      })
+    )
+    .input(contentInput.setMyRepositoryEditing)
+    .output(contentOutput.setMyRepositoryEditing)
+    .handler(({ context, input }) =>
+      contentHandler.setMyRepositoryEditing({ context, input })
+    ),
+
+  setRepositoryEditing: adminSessionProcedure
+    .meta(
+      openapi({
+        summary: "Turn editing through the MCP on or off for the platform",
+        description:
+          "Locks or unlocks a platform repository: locked, no one edits it through the MCP. Only from an admin's browser session.",
+        tags,
+        method: "PUT",
+      })
+    )
+    .input(contentInput.setRepositoryEditing)
+    .output(contentOutput.setRepositoryEditing)
+    .handler(({ input }) => contentHandler.setRepositoryEditing({ input })),
 
   listMyBranches: protectedProcedure
     .meta(

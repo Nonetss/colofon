@@ -30,6 +30,9 @@ const repository = z.object({
     .describe(
       "Folder of the git repository the content is read from; empty for the root"
     ),
+  mcpEditing: z
+    .boolean()
+    .describe("False when editing it through the MCP is turned off"),
   catalogUrl: z
     .string()
     .describe(
@@ -57,7 +60,16 @@ export type ContentRepositoryOutput = z.infer<typeof repository>
 // catalog.
 const ownRepository = repository.omit({ catalogUrl: true }).extend({
   organizations: z
-    .array(z.object({ id: z.string(), name: z.string(), slug: z.string() }))
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        slug: z.string(),
+        canEdit: z
+          .boolean()
+          .describe("Whether its members can edit it through the MCP"),
+      })
+    )
     .describe("The organizations it is shared with, by name"),
 })
 
@@ -66,8 +78,17 @@ export type OwnRepositoryOutput = z.infer<typeof ownRepository>
 // A repository another user owns and shared with the caller: no URL, login or
 // git URL, which are the owner's.
 const sharedRepository = repository
-  .omit({ url: true, credentialId: true, pushUrl: true, catalogUrl: true })
+  .omit({
+    url: true,
+    credentialId: true,
+    pushUrl: true,
+    catalogUrl: true,
+    mcpEditing: true,
+  })
   .extend({
+    editable: z
+      .boolean()
+      .describe("Whether the caller can edit it through the MCP"),
     organization: z
       .string()
       .describe(
@@ -112,6 +133,8 @@ export const contentOutput = {
   createMyRepository: ownRepository,
   updateMyRepository: ownRepository,
   shareMyRepository: ownRepository,
+  setMyRepositoryEditing: ownRepository,
+  setRepositoryEditing: repository,
   listSharedRepositories: z.array(sharedRepository),
   updateSharedRepositoryPath: sharedRepository,
   deleteMyRepository: z.object({ id: z.uuid(), success: z.boolean() }),

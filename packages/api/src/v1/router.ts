@@ -4,6 +4,7 @@ import { apiKeyRouter } from "#v1/api-key/router"
 import { authConfigRouter } from "#v1/auth-config/router"
 import { commentRouter } from "#v1/comment/router"
 import { contentRouter } from "#v1/content/router"
+import { contentEditingRouter } from "#v1/content-editing/router"
 import { cronRouter } from "#v1/cron/router"
 import { docsRouter } from "#v1/docs/router"
 import { entityIconRouter } from "#v1/entity-icon/router"
@@ -37,6 +38,7 @@ export const appRouter = {
   sessionHistory: sessionHistoryRouter,
   adminUser: adminUserRouter,
   content: contentRouter,
+  contentEditing: contentEditingRouter,
   docs: docsRouter,
   skills: skillsRouter,
   mcpServer: mcpServerRouter,

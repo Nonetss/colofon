@@ -18,8 +18,8 @@ import type { AuthVariables } from "@/middlewares/auth"
 // The documentation MCP (`/mcp`), for agents. The session middleware has
 // already turned an `x-api-key` header (or a session cookie) into the user;
 // the tools then call the API's procedures as that user, so they see what the
-// reader shows them and manage that user's repositories as the profile page
-// does, `request` sends with that user's secrets, the SSH tools reach the
+// reader shows them, manage that user's repositories as the profile page does,
+// edit the ones that user may edit, `request` sends with that user's secrets, the SSH tools reach the
 // servers that user can use and `mcp_call` reaches the hosted MCP servers
 // that user can use. Outside oRPC: MCP speaks its own JSON-RPC.
 
@@ -89,6 +89,7 @@ router.all("/mcp", async (c) => {
       executor: createSshExecutor({ userId: user.id, apiKeyId }),
     },
     content: client.v1.content,
+    editing: client.v1.contentEditing,
     credentials: client.v1.gitCredential,
     hosted: {
       list: client.v1.mcpServer.available,

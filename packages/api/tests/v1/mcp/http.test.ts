@@ -16,6 +16,7 @@ import {
   MCP_TOOL_NAMES,
 } from "#v1/mcp/setup"
 import type { ContentClient, CredentialClient } from "#v1/mcp/tools/content"
+import type { EditingClient } from "#v1/mcp/tools/editing"
 import type { HostedMcpAccess } from "#v1/mcp/tools/hosted"
 import type { SecretsAccess } from "#v1/mcp/tools/secrets"
 import type { SshAccess } from "#v1/mcp/tools/ssh"
@@ -89,6 +90,7 @@ const content: ContentClient = {
       pushUrl: null,
       ref: "main",
       path: "",
+      mcpEditing: true,
       catalogUrl: `${origin}/api/v1/content/acme/catalog.json`,
       lastSyncedAt: "2026-10-16T10:00:00.000Z",
       lastCommit: "4f1c2a9",
@@ -116,6 +118,7 @@ const content: ContentClient = {
       createdAt: "2026-10-17T10:00:00.000Z",
       updatedAt: "2026-10-17T10:00:00.000Z",
       organizations: [],
+      mcpEditing: true,
     }
   },
 }
@@ -150,6 +153,23 @@ const ssh: SshAccess = {
     saveGroup: async () => ({ ok: false, message: "not used" }),
     deleteGroup: async () => ({ ok: false, message: "not used" }),
   },
+}
+
+const editing: EditingClient = {
+  listSourceFiles: async () => ({
+    branch: "main",
+    head: "4f1c2a9",
+    files: [],
+    truncated: false,
+  }),
+  readSourceFiles: async () => ({ branch: "main", head: null, files: [] }),
+  commitChanges: async () => ({
+    branch: "main",
+    commit: "5e2d3b0",
+    synced: true,
+    syncError: null,
+    problems: [],
+  }),
 }
 
 const credentials: CredentialClient = {
@@ -202,6 +222,7 @@ const scope: McpScope = {
   secrets,
   ssh,
   content,
+  editing,
   credentials,
   hosted,
   origin,
@@ -259,16 +280,40 @@ function text(result: CallToolResult): string {
 }
 
 describe("serveMcp", () => {
+  test("the editing tools reach the editing client", async () => {
+    const client = await connect()
+
+    const listed = await client.callTool({
+      name: "list_files",
+      arguments: { repository: "apuntes" },
+    })
+    const committed = await client.callTool({
+      name: "commit_files",
+      arguments: {
+        repository: "apuntes",
+        base: "4f1c2a9",
+        message: "docs: x",
+        changes: [{ action: "delete", path: "docs/vieja.mdx" }],
+      },
+    })
+
+    expect(text(listed)).toContain("head 4f1c2a9")
+    expect(text(committed)).toContain("Committed 5e2d3b0")
+  })
+
   test("with secrets off, serves exactly the tools /llms.txt names", async () => {
     const client = await connect()
     const { tools } = await client.listTools()
     const names = tools.map((tool) => tool.name).sort()
     expect(names).toEqual([
       "add_repository",
+      "commit_files",
       "entity",
       "index",
+      "list_files",
       "my_repositories",
       "read",
+      "read_files",
       "repositories",
       "search",
       "skill",
@@ -278,7 +323,7 @@ describe("serveMcp", () => {
     expect(names).toEqual([...MCP_TOOL_NAMES].sort())
   })
 
-  test("annotates every tool but sync and add_repository as read-only and idempotent", async () => {
+  test("annotates every tool but sync, add_repository and commit_files as read-only and idempotent", async () => {
     const client = await connect()
     const { tools } = await client.listTools()
 
@@ -300,6 +345,18 @@ describe("serveMcp", () => {
           openWorldHint: true,
         })
         continue
+      }
+      if (tool.name === "commit_files") {
+        expect(tool.annotations).toEqual({
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: false,
+          openWorldHint: true,
+        })
+        continue
+      }
+      if (tool.name === "list_files" || tool.name === "read_files") {
+        expect(tool.annotations?.openWorldHint).toBe(true)
       }
       expect(tool.annotations?.readOnlyHint).toBe(true)
       expect(tool.annotations?.idempotentHint).toBe(true)
@@ -336,13 +393,13 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).toContain("`request`")
   })
 
-  test("with both on, serves the 22 tools and mcp_call is destructive and open-world", async () => {
+  test("with both on, serves the 25 tools and mcp_call is destructive and open-world", async () => {
     enableSecrets()
     enableHosted()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(22)
+    expect(tools).toHaveLength(25)
     expect(tools.map((tool) => tool.name).sort()).toEqual(
       [
         ...MCP_TOOL_NAMES,
@@ -375,7 +432,7 @@ describe("serveMcp", () => {
     const client = await connect({ ...scope, hosted: adminScope })
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(24)
+    expect(tools).toHaveLength(27)
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([...MCP_HOSTED_ADMIN_TOOL_NAMES])
     )
@@ -408,12 +465,12 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).not.toContain("`mcp_config`")
   })
 
-  test("with secrets on and the runner off, serves 19 tools and no hosted ones", async () => {
+  test("with secrets on and the runner off, serves 22 tools and no hosted ones", async () => {
     enableSecrets()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(19)
+    expect(tools).toHaveLength(22)
     expect(client.getInstructions()).not.toContain("`mcp_servers`")
   })
 

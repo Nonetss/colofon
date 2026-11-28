@@ -31,6 +31,12 @@ const sharedWithCaller = [
   { repositoryId: "repo-apuntes", organizationName: "Equipo docs" },
 ]
 
+/** Queues what deciding who may edit reads: the locks and the shares. */
+function queueEditingFacts(locked: unknown[] = [], editable: unknown[] = []) {
+  fakeDb.queue("query.contentRepository.findMany", locked)
+  fakeDb.queue("select", editable)
+}
+
 /** A reader whose clone has the folder asked for, or not. */
 function fakeReader(hasFolder = true) {
   return {
@@ -101,6 +107,7 @@ describe("content.listSharedRepositories", () => {
   test("lists them with their organization and without the owner's URL or login", async () => {
     fakeDb.queue("select", sharedWithCaller)
     fakeDb.queue("query.contentRepository.findMany", [apuntes])
+    queueEditingFacts()
 
     const repositories = await handler.listSharedRepositories({
       context: userContext(),
@@ -128,6 +135,7 @@ describe("content.listSharedRepositories", () => {
     fakeDb.queue("query.contentRepository.findMany", [
       { ...apuntes, ownerId: "user-id" },
     ])
+    queueEditingFacts()
 
     expect(
       await handler.listSharedRepositories({ context: userContext() })
@@ -152,6 +160,7 @@ describe("content.updateSharedRepositoryPath", () => {
     fakeDb.queue("select", sharedWithCaller)
     fakeDb.queue("query.contentRepository.findFirst", apuntes)
     fakeDb.queue("update", [{ ...apuntes, contentPath: "sitio" }])
+    queueEditingFacts()
 
     const saved = await handler.updateSharedRepositoryPath({
       context: userContext(),
@@ -187,6 +196,7 @@ describe("content.updateSharedRepositoryPath", () => {
   test("the same folder changes nothing", async () => {
     fakeDb.queue("select", sharedWithCaller)
     fakeDb.queue("query.contentRepository.findFirst", apuntes)
+    queueEditingFacts()
 
     const saved = await handler.updateSharedRepositoryPath({
       context: userContext(),

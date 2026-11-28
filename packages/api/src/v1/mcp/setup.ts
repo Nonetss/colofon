@@ -20,6 +20,9 @@ export const MCP_TOOL_NAMES = [
   "my_repositories",
   "add_repository",
   "sync",
+  "list_files",
+  "read_files",
+  "commit_files",
 ] as const
 
 /**

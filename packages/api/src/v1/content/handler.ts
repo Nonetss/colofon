@@ -37,7 +37,12 @@ import {
   ownersOrganizations,
   type SharedOrganization,
 } from "#shared/organization-shares"
-import { requireUserId } from "#shared/session"
+import { requireUserId, usesApiKey } from "#shared/session"
+import {
+  type EditingFacts,
+  editingFactsOf,
+  editingProblemOf,
+} from "#v1/content/editing"
 import {
   ensureHostedRepo,
   gitSourceOf,
@@ -71,6 +76,12 @@ import {
 export const SCHEMAS_PATH = "/api/v1/content/schemas"
 
 const NOT_FOUND_MESSAGE = "Repositorio de contenido no encontrado"
+
+const LOCKED_SOURCE_MESSAGE =
+  "El repositorio tiene la edición por MCP desactivada: cambia su origen o bórralo desde la web"
+
+const READ_ONLY_NOT_SHARED_MESSAGE =
+  "Solo puede ser de lectura una organización con la que se comparte"
 
 const NOT_IN_REPOSITORY_MESSAGE = "No existe esa rama o ruta en el repositorio"
 
@@ -108,6 +119,7 @@ function toRepository(row: ContentRepository): ContentRepositoryOutput {
     pushUrl: pushUrlOf(row),
     ref: row.ref,
     path: row.contentPath,
+    mcpEditing: row.mcpEditing,
     catalogUrl: catalogUrlOf(row.slug),
     lastSyncedAt: toIsoOrNull(row.lastSyncedAt),
     lastCommit: row.lastCommit,
@@ -117,9 +129,35 @@ function toRepository(row: ContentRepository): ContentRepositoryOutput {
   }
 }
 
+/** An organization a repository is shared with, and what its members may do. */
+type OwnShare = SharedOrganization & { canEdit: boolean }
+
+/** `organizations`, each saying whether it can edit. */
+function withPermissions(
+  organizations: SharedOrganization[],
+  readOnly: ReadonlySet<string>
+): OwnShare[] {
+  return organizations.map((organization) => ({
+    ...organization,
+    canEdit: !readOnly.has(organization.id),
+  }))
+}
+
+/** The organizations of `shares`, by name, with their permission. */
+function ownSharesOf(
+  shares: { canEdit: boolean; organization: SharedOrganization | null }[]
+): OwnShare[] {
+  const readOnly = new Set<string>()
+  for (const share of shares) {
+    if (share.canEdit || share.organization === null) continue
+    readOnly.add(share.organization.id)
+  }
+  return withPermissions(organizationsOf(shares), readOnly)
+}
+
 function toOwnRepository(
   row: ContentRepository,
-  organizations: SharedOrganization[]
+  organizations: OwnShare[]
 ): OwnRepositoryOutput {
   return {
     id: row.id,
@@ -131,6 +169,7 @@ function toOwnRepository(
     pushUrl: pushUrlOf(row),
     ref: row.ref,
     path: row.contentPath,
+    mcpEditing: row.mcpEditing,
     lastSyncedAt: toIsoOrNull(row.lastSyncedAt),
     lastCommit: row.lastCommit,
     lastSyncError: row.lastSyncError,
@@ -142,7 +181,9 @@ function toOwnRepository(
 
 function toSharedRepository(
   row: ContentRepository,
-  organization: string
+  organization: string,
+  userId: string,
+  facts: EditingFacts
 ): SharedRepositoryOutput {
   return {
     id: row.id,
@@ -157,6 +198,8 @@ function toSharedRepository(
     createdAt: toIso(row.createdAt),
     updatedAt: toIso(row.updatedAt),
     organization,
+    // A shared repository is another user's, so no role changes the answer.
+    editable: editingProblemOf({ id: userId }, row, facts) === undefined,
   }
 }
 
@@ -382,6 +425,28 @@ function editedUrlOf(
 ): string | undefined {
   if (input.hosted === true) return hostedMarkerOf(input.slug)
   return input.url
+}
+
+/**
+ * Refuses, for an API key, what would take a locked repository out of reach
+ * of its lock: deleting it or giving it another source.
+ */
+function assertUnlockedForKey(context: Context, row: ContentRepository) {
+  if (row.mcpEditing || !usesApiKey(context)) return
+  throw errors.FORBIDDEN({ message: LOCKED_SOURCE_MESSAGE })
+}
+
+/** Writes `row`'s lock and answers the stored row. */
+async function writeEditing(
+  row: ContentRepository,
+  enabled: boolean
+): Promise<ContentRepository> {
+  const [updated] = await db
+    .update(contentRepository)
+    .set({ mcpEditing: enabled })
+    .where(eq(contentRepository.id, row.id))
+    .returning()
+  return assertFound(updated, NOT_FOUND_MESSAGE)
 }
 
 export type ContentHandlerOptions = {
@@ -652,6 +717,9 @@ export function createContentHandler(
         NOT_FOUND_MESSAGE
       )
       const url = editedUrlOf(input)
+      if (url !== undefined && url !== row.url) {
+        assertUnlockedForKey(context, row)
+      }
       const credential = await editedCredential(
         requireUserId(context),
         row,
@@ -740,11 +808,12 @@ export function createContentHandler(
         where: { id: { in: [...shared.keys()] } },
         orderBy: { name: "asc" },
       })
+      const facts = await editingFactsOf(userId)
       const repositories: SharedRepositoryOutput[] = []
       for (const row of rows) {
         const organization = shared.get(row.id)
         if (organization === undefined || row.ownerId === userId) continue
-        repositories.push(toSharedRepository(row, organization))
+        repositories.push(toSharedRepository(row, organization, userId, facts))
       }
       return repositories
     },
@@ -778,12 +847,14 @@ export function createContentHandler(
       context: Context
       input: z.infer<typeof contentInput.updateSharedRepositoryPath>
     }): Promise<z.infer<typeof contentOutput.updateSharedRepositoryPath>> {
+      const userId = requireUserId(context)
       const { row, organization } = assertFound(
-        await findShared(input.slug, requireUserId(context)),
+        await findShared(input.slug, userId),
         NOT_FOUND_MESSAGE
       )
       if (input.path === row.contentPath) {
-        return toSharedRepository(row, organization)
+        const facts = await editingFactsOf(userId)
+        return toSharedRepository(row, organization, userId, facts)
       }
       // The folder is the owner's site and every member's: only one the clone
       // has can replace the current one.
@@ -801,10 +872,9 @@ export function createContentHandler(
         .set({ contentPath: input.path })
         .where(eq(contentRepository.id, row.id))
         .returning()
-      return toSharedRepository(
-        assertFound(updated, NOT_FOUND_MESSAGE),
-        organization
-      )
+      const saved = assertFound(updated, NOT_FOUND_MESSAGE)
+      const facts = await editingFactsOf(userId)
+      return toSharedRepository(saved, organization, userId, facts)
     },
 
     async readFolder({
@@ -847,14 +917,17 @@ export function createContentHandler(
     },
 
     async deleteRepository({
+      context,
       input,
     }: {
+      context: Context
       input: z.infer<typeof contentInput.deleteRepository>
     }): Promise<z.infer<typeof contentOutput.deleteRepository>> {
       const row = assertFound(
         await findRow(input.slug, "platform"),
         NOT_FOUND_MESSAGE
       )
+      assertUnlockedForKey(context, row)
       await db.delete(contentRepository).where(eq(contentRepository.id, row.id))
       await reader.remove(row)
       await removeHostedFolder(row)
@@ -892,9 +965,7 @@ export function createContentHandler(
         with: { shares: { with: { organization: true } } },
         orderBy: { name: "asc" },
       })
-      return rows.map((row) =>
-        toOwnRepository(row, organizationsOf(row.shares))
-      )
+      return rows.map((row) => toOwnRepository(row, ownSharesOf(row.shares)))
     },
 
     async createMyRepository({
@@ -960,6 +1031,9 @@ export function createContentHandler(
           message: "Un repositorio alojado no tiene URL ni credencial",
         })
       }
+      if (input.url !== undefined && input.url !== row.url) {
+        assertUnlockedForKey(context, row)
+      }
       const credential = await credentialPatch(ownerId, row, input)
       const patch = {
         ...(input.name !== undefined && { name: input.name }),
@@ -968,7 +1042,7 @@ export function createContentHandler(
         ...(input.ref !== undefined && { ref: input.ref }),
         ...(input.path !== undefined && { contentPath: input.path }),
       }
-      const organizations = organizationsOf(row.shares)
+      const organizations = ownSharesOf(row.shares)
       if (Object.keys(patch).length === 0)
         return toOwnRepository(row, organizations)
       const [updated] = await db
@@ -994,6 +1068,10 @@ export function createContentHandler(
         NOT_FOUND_MESSAGE
       )
       const wanted = new Set(input.organizationIds)
+      const readOnly = new Set(input.readOnlyOrganizationIds)
+      if (!input.readOnlyOrganizationIds.every((id) => wanted.has(id))) {
+        throw errors.BAD_REQUEST({ message: READ_ONLY_NOT_SHARED_MESSAGE })
+      }
       const organizations = await ownersOrganizations(ownerId, [...wanted])
       if (organizations.length !== wanted.size)
         throw errors.NOT_FOUND({ message: "Organización no encontrada" })
@@ -1006,10 +1084,41 @@ export function createContentHandler(
           [...wanted].map((organizationId) => ({
             repositoryId: row.id,
             organizationId,
+            canEdit: !readOnly.has(organizationId),
           }))
         )
       })
-      return toOwnRepository(row, organizationsOf(organizations))
+      return toOwnRepository(
+        row,
+        withPermissions(organizationsOf(organizations), readOnly)
+      )
+    },
+
+    async setMyRepositoryEditing({
+      context,
+      input,
+    }: {
+      context: Context
+      input: z.infer<typeof contentInput.setMyRepositoryEditing>
+    }): Promise<z.infer<typeof contentOutput.setMyRepositoryEditing>> {
+      const row = assertFound(
+        await findOwned(input.slug, requireUserId(context)),
+        NOT_FOUND_MESSAGE
+      )
+      const saved = await writeEditing(row, input.enabled)
+      return toOwnRepository(saved, ownSharesOf(row.shares))
+    },
+
+    async setRepositoryEditing({
+      input,
+    }: {
+      input: z.infer<typeof contentInput.setRepositoryEditing>
+    }): Promise<z.infer<typeof contentOutput.setRepositoryEditing>> {
+      const row = assertFound(
+        await findRow(input.slug, "platform"),
+        NOT_FOUND_MESSAGE
+      )
+      return toRepository(await writeEditing(row, input.enabled))
     },
 
     async deleteMyRepository({
@@ -1023,6 +1132,7 @@ export function createContentHandler(
         await findOwned(input.slug, requireUserId(context)),
         NOT_FOUND_MESSAGE
       )
+      assertUnlockedForKey(context, row)
       await db.delete(contentRepository).where(eq(contentRepository.id, row.id))
       await reader.remove(row)
       await removeHostedFolder(row)
