@@ -1,8 +1,10 @@
-import type { SyntheticEvent } from "react"
+import { type SyntheticEvent, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
 import { CheckboxRow } from "@/components/shared/form/checkbox-row"
 import { FormField } from "@/components/shared/form/field-label"
 import { FormDialog } from "@/components/shared/form/form-dialog"
+import { SearchInput } from "@/components/shared/form/search-input"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
   SharingField,
@@ -45,6 +47,42 @@ function initialSharing(group: SshGroupItem | null): string[] {
   return group.organizations.map((each) => each.id)
 }
 
+/** `mac2` before `mac10`: names compared with their numbers as numbers. */
+const naturalOrder = new Intl.Collator("es", { numeric: true })
+
+type PickerServer = { id: string; name: string; host: string; port: number }
+
+/** The servers whose name or host holds `query`, in natural order. */
+function matching(servers: PickerServer[], query: string): PickerServer[] {
+  const needle = query.trim().toLowerCase()
+  const found = servers.filter(
+    (server) =>
+      needle === "" ||
+      server.name.toLowerCase().includes(needle) ||
+      server.host.toLowerCase().includes(needle)
+  )
+  return found.toSorted((a, b) => naturalOrder.compare(a.name, b.name))
+}
+
+function withAll(ids: string[], added: string[]): string[] {
+  return [...new Set([...ids, ...added])]
+}
+
+function withoutAll(ids: string[], removed: string[]): string[] {
+  const gone = new Set(removed)
+  return ids.filter((id) => !gone.has(id))
+}
+
+function selectedLabel(selected: number, total: number): string {
+  return `${selected} de ${total} en el grupo`
+}
+
+/**
+ * The user's servers to put in the group: a search over names and hosts, a
+ * count of the ones picked, buttons to pick or drop every server the search
+ * shows, and the list in a box of its own height, so a long list doesn't
+ * push the rest of the form away.
+ */
 function ServersPicker({
   value,
   onChange,
@@ -53,6 +91,7 @@ function ServersPicker({
   onChange: (serverIds: string[]) => void
 }) {
   const list = useSshServersList()
+  const [query, setQuery] = useState("")
   const servers = list.data?.servers ?? []
 
   if (list.isPending) {
@@ -70,21 +109,67 @@ function ServersPicker({
       </Text>
     )
   }
+  const shown = matching(servers, query)
+  const shownIds = shown.map((server) => server.id)
   return (
-    <ul aria-label="Servidores del grupo" className="-mx-2">
-      {servers.map((server) => (
-        <CheckboxRow
-          key={server.id}
-          id={`ssh-group-server-${server.id}`}
-          label={server.name}
-          detail={`${server.host}:${server.port}`}
-          checked={value.includes(server.id)}
-          onCheckedChange={(checked) =>
-            onChange(toggled(value, server.id, checked))
-          }
+    <div className="space-y-2">
+      <div className="flex flex-col gap-2 @xl:flex-row @xl:items-center">
+        <SearchInput
+          label="Buscar servidores"
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Buscar por nombre o host"
+          className="@xl:flex-1"
         />
-      ))}
-    </ul>
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={shown.length === 0}
+            onClick={() => onChange(withAll(value, shownIds))}
+          >
+            Marcar {shown.length}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={value.length === 0}
+            onClick={() => onChange(withoutAll(value, shownIds))}
+          >
+            Quitar
+          </Button>
+        </div>
+      </div>
+      <Text as="p" variant="meta" tone="muted">
+        {selectedLabel(value.length, servers.length)}
+      </Text>
+      <div className="max-h-72 overflow-y-auto rounded-md border p-1">
+        {shown.length === 0 && (
+          <Text as="p" variant="meta" tone="muted" className="p-2">
+            Ningún servidor coincide con «{query.trim()}».
+          </Text>
+        )}
+        <ul
+          aria-label="Servidores del grupo"
+          className="grid gap-x-2 @xl:grid-cols-2"
+        >
+          {shown.map((server) => (
+            <CheckboxRow
+              key={server.id}
+              id={`ssh-group-server-${server.id}`}
+              label={server.name}
+              detail={`${server.host}:${server.port}`}
+              checked={value.includes(server.id)}
+              onCheckedChange={(checked) =>
+                onChange(toggled(value, server.id, checked))
+              }
+            />
+          ))}
+        </ul>
+      </div>
+    </div>
   )
 }
 
