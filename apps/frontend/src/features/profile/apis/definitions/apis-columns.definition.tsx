@@ -5,13 +5,8 @@ import type { RowActionDescriptor } from "@/components/shared/data-display/row-a
 import type { OpenApiItem, SharedOpenApiItem } from "@/features/openapi/manage"
 import {
   apiStatus,
-  credentialPlaceLabel,
-  documentLabel,
-  lastUseLabel,
-  methodsLabel,
   STATUS_ORDER,
 } from "@/features/profile/apis/model/api-labels"
-import { NameChips } from "@/features/profile/shared"
 import { columnLayoutOf, type DataTableFeatures } from "@/hooks/use-data-table"
 import { iconRef } from "@/lib/icon-registry"
 import type { SortValue } from "@/lib/sort-rows"
@@ -27,7 +22,6 @@ export const API_NAME_COLUMN = "name"
 export const API_ACTIONS_COLUMN = "actions"
 
 const API_ICON = iconRef("entities", "openApi")
-const ORGANIZATION_ICON = iconRef("entities", "organization")
 
 function actionsColumn<TRow extends RowData>() {
   return createColumnHelper<DataTableFeatures, TRow>().display({
@@ -52,14 +46,6 @@ function nameColumnMeta(label: string) {
   } as const
 }
 
-function Mono({ children }: { children: string }) {
-  return (
-    <Text variant="data" className="block truncate" title={children}>
-      {children}
-    </Text>
-  )
-}
-
 function Muted({ children }: { children: string }) {
   return (
     <Text tone="muted" className="tabular-nums">
@@ -68,9 +54,17 @@ function Muted({ children }: { children: string }) {
   )
 }
 
-function baseUrlOf(row: { effectiveBaseUrl: string | null }): string {
-  if (row.effectiveBaseUrl === null) return "—"
-  return row.effectiveBaseUrl
+function descriptionOf(row: { description: string | null }): string {
+  if (row.description === null) return "—"
+  return row.description
+}
+
+function Description({ children }: { children: string }) {
+  return (
+    <Text tone="muted" className="block truncate" title={children}>
+      {children}
+    </Text>
+  )
 }
 
 const api = createColumnHelper<DataTableFeatures, OpenApiItem>()
@@ -87,28 +81,21 @@ export const apiColumns = api.columns([
   api.accessor((row) => STATUS_ORDER[row.status], {
     id: "status",
     header: "Estado",
-    size: 190,
+    size: 160,
     enableSorting: true,
     meta: { label: "Estado", reorderable: true, compact: "status" },
     cell: (info) => (
       <DataTableStatusCell status={apiStatus(info.row.original.status)} />
     ),
   }),
-  api.accessor((row) => documentLabel(row), {
-    id: "document",
-    header: "Documento",
-    size: 200,
-    enableSorting: true,
-    meta: { label: "Documento", reorderable: true },
-  }),
-  api.accessor((row) => baseUrlOf(row), {
-    id: "baseUrl",
-    header: "URL base",
-    size: 280,
+  api.accessor((row) => descriptionOf(row), {
+    id: "description",
+    header: "Descripción",
+    size: 360,
     minSize: 160,
     enableSorting: true,
-    meta: { label: "URL base", reorderable: true },
-    cell: (info) => <Mono>{info.getValue()}</Mono>,
+    meta: { label: "Descripción", reorderable: true },
+    cell: (info) => <Description>{info.getValue()}</Description>,
   }),
   api.accessor((row) => row.operationCount, {
     id: "operations",
@@ -118,42 +105,6 @@ export const apiColumns = api.columns([
     meta: { label: "Operaciones", reorderable: true },
     cell: (info) => <Muted>{String(info.getValue())}</Muted>,
   }),
-  api.accessor((row) => credentialPlaceLabel(row.credential), {
-    id: "credential",
-    header: "Autenticación",
-    size: 210,
-    enableSorting: true,
-    meta: { label: "Autenticación", reorderable: true },
-    cell: (info) => <Mono>{info.getValue()}</Mono>,
-  }),
-  api.accessor((row) => methodsLabel(row.allowWrite), {
-    id: "methods",
-    header: "Métodos",
-    size: 130,
-    enableSorting: true,
-    meta: { label: "Métodos", reorderable: true },
-  }),
-  api.accessor((row) => row.organizations.length, {
-    id: "organizations",
-    header: "Compartida con",
-    size: 200,
-    enableSorting: true,
-    meta: { label: "Compartida con", reorderable: true },
-    cell: (info) => (
-      <NameChips
-        names={info.row.original.organizations.map((each) => each.name)}
-        icon={ORGANIZATION_ICON}
-      />
-    ),
-  }),
-  api.accessor((row) => row.lastUsedAt, {
-    id: "lastUsedAt",
-    header: "Último uso",
-    size: 130,
-    enableSorting: true,
-    meta: { label: "Último uso", reorderable: true },
-    cell: (info) => <Muted>{lastUseLabel(info.row.original.lastUsedAt)}</Muted>,
-  }),
   actionsColumn<OpenApiItem>(),
 ])
 
@@ -162,13 +113,8 @@ export const apiColumnLayout = columnLayoutOf(apiColumns)
 export const apiSortValues: Partial<Record<string, SortValue<OpenApiItem>>> = {
   name: (row) => row.name,
   status: (row) => STATUS_ORDER[row.status],
-  document: (row) => documentLabel(row),
-  baseUrl: (row) => baseUrlOf(row),
+  description: (row) => descriptionOf(row),
   operations: (row) => row.operationCount,
-  credential: (row) => credentialPlaceLabel(row.credential),
-  methods: (row) => methodsLabel(row.allowWrite),
-  organizations: (row) => row.organizations.length,
-  lastUsedAt: (row) => row.lastUsedAt,
 }
 
 export interface ApiRowContext {
@@ -220,19 +166,21 @@ export const sharedApiColumns = shared.columns([
   shared.accessor((row) => STATUS_ORDER[row.status], {
     id: "status",
     header: "Estado",
-    size: 190,
+    size: 160,
     enableSorting: true,
     meta: { label: "Estado", reorderable: true, compact: "status" },
     cell: (info) => (
       <DataTableStatusCell status={apiStatus(info.row.original.status)} />
     ),
   }),
-  shared.accessor((row) => documentLabel(row), {
-    id: "document",
-    header: "Documento",
-    size: 200,
+  shared.accessor((row) => descriptionOf(row), {
+    id: "description",
+    header: "Descripción",
+    size: 360,
+    minSize: 160,
     enableSorting: true,
-    meta: { label: "Documento", reorderable: true },
+    meta: { label: "Descripción", reorderable: true },
+    cell: (info) => <Description>{info.getValue()}</Description>,
   }),
   shared.accessor((row) => row.operationCount, {
     id: "operations",
@@ -241,33 +189,6 @@ export const sharedApiColumns = shared.columns([
     enableSorting: true,
     meta: { label: "Operaciones", reorderable: true },
     cell: (info) => <Muted>{String(info.getValue())}</Muted>,
-  }),
-  shared.accessor((row) => methodsLabel(row.allowWrite), {
-    id: "methods",
-    header: "Métodos",
-    size: 130,
-    enableSorting: true,
-    meta: { label: "Métodos", reorderable: true },
-  }),
-  shared.accessor((row) => row.organization.name, {
-    id: "organization",
-    header: "Organización",
-    size: 180,
-    enableSorting: true,
-    meta: { label: "Organización", reorderable: true },
-    cell: (info) => (
-      <NameChips
-        names={[info.row.original.organization.name]}
-        icon={ORGANIZATION_ICON}
-      />
-    ),
-  }),
-  shared.accessor((row) => row.ownerName, {
-    id: "owner",
-    header: "Propietario",
-    size: 150,
-    enableSorting: true,
-    meta: { label: "Propietario", reorderable: true },
   }),
   actionsColumn<SharedOpenApiItem>(),
 ])
@@ -279,11 +200,8 @@ export const sharedApiSortValues: Partial<
 > = {
   name: (row) => row.address,
   status: (row) => STATUS_ORDER[row.status],
-  document: (row) => documentLabel(row),
+  description: (row) => descriptionOf(row),
   operations: (row) => row.operationCount,
-  methods: (row) => methodsLabel(row.allowWrite),
-  organization: (row) => row.organization.name,
-  owner: (row) => row.ownerName,
 }
 
 export interface SharedApiRowContext {
