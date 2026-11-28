@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import {
+  countsAsReading,
   describeOperation,
+  documentTags,
   filterOperations,
   findOperation,
   operationsOf,
@@ -214,5 +216,35 @@ describe("describeOperation", () => {
         },
       },
     })
+  })
+})
+
+describe("operations that count as reading", () => {
+  test("GET, HEAD and OPTIONS always read", () => {
+    for (const method of ["GET", "HEAD", "OPTIONS"] as const) {
+      expect(countsAsReading({ method, tags: [] }, [])).toBe(true)
+    }
+  })
+
+  test("a POST reads only with one of the read tags", () => {
+    const read = { method: "POST" as const, tags: ["read"] }
+    const execute = { method: "POST" as const, tags: ["execute"] }
+
+    expect(countsAsReading(read, ["read"])).toBe(true)
+    expect(countsAsReading(execute, ["read"])).toBe(false)
+    expect(countsAsReading(read, [])).toBe(false)
+  })
+
+  test("the document's tags, once each in operation order", () => {
+    expect(
+      documentTags({
+        openapi: "3.1.0",
+        paths: {
+          "/read/a": { post: { tags: ["read"] } },
+          "/execute/b": { post: { tags: ["execute", "read"] } },
+          "/c": { get: {} },
+        },
+      })
+    ).toEqual(["execute", "read"])
   })
 })

@@ -224,6 +224,34 @@ export function operationsOf(document: Json): Operation[] {
   })
 }
 
+/** The methods that only read; anything else needs writing allowed. */
+export const READING_METHODS: readonly OperationMethod[] = [
+  "GET",
+  "HEAD",
+  "OPTIONS",
+]
+
+/**
+ * Whether `operation` only reads: a `GET`, `HEAD` or `OPTIONS`, or an
+ * operation with one of `readTags`, the API's tags that count as reading.
+ */
+export function countsAsReading(
+  operation: Pick<Operation, "method" | "tags">,
+  readTags: readonly string[]
+): boolean {
+  if (READING_METHODS.includes(operation.method)) return true
+  return operation.tags.some((tag) => readTags.includes(tag))
+}
+
+/** Every tag the document's operations have, once, in operation order. */
+export function documentTags(document: Json): string[] {
+  const tags = new Set<string>()
+  for (const operation of operationsOf(document)) {
+    for (const tag of operation.tags) tags.add(tag)
+  }
+  return [...tags]
+}
+
 export function countOperations(document: Json): number {
   return draftsOf(document).length
 }

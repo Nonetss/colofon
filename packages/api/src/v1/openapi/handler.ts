@@ -23,7 +23,7 @@ import {
   type DownloadOptions,
 } from "#v1/openapi/document"
 import type { openApiInput } from "#v1/openapi/input"
-import { operationsOf } from "#v1/openapi/operations"
+import { countsAsReading, operationsOf } from "#v1/openapi/operations"
 import {
   createApi,
   deleteApi,
@@ -134,6 +134,7 @@ export const openApiHandler = {
         summary: operation.summary,
         tags: operation.tags,
         deprecated: operation.deprecated,
+        reading: countsAsReading(operation, api.readTags),
       })),
     }
   },

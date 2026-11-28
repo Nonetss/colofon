@@ -26,10 +26,12 @@ import {
   applicationOf,
   type CredentialApplication,
   type CredentialKind,
+  type CredentialPart,
   columnsOf,
   decryptApiCredential,
   encryptApiCredential,
   isCredentialKind,
+  partKeyOf,
 } from "#v1/openapi/credential"
 import {
   DEFAULT_DOWNLOAD_OPTIONS,
@@ -41,6 +43,7 @@ import {
   sameOrigin,
 } from "#v1/openapi/document"
 import type { openApiInput } from "#v1/openapi/input"
+import { documentTags } from "#v1/openapi/operations"
 import type { openApiOutput } from "#v1/openapi/output"
 
 // Writing the caller's own APIs, each with its own credential, for the
@@ -82,6 +85,7 @@ function apiFields(row: OpenApi, credential: OpenApiCredential | null) {
     fetchedAt: toIso(row.fetchedAt),
     hasCredential: credential !== null,
     allowWrite: row.allowWrite,
+    readTags: row.readTags,
     status: apiStatusOf(credential),
     lastUsedAt: toIsoOrNull(row.lastUsedAt),
   }
@@ -95,6 +99,7 @@ function credentialPlace(credential: OpenApiCredential | null) {
     headerName: credential.headerName,
     paramName: credential.paramName,
     username: credential.username,
+    parts: credential.parts,
   }
 }
 
@@ -177,7 +182,34 @@ function storedSecretText(
   if (stored === null || stored.kind !== kind) return null
   if (stored.kind === "bearer") return stored.token
   if (stored.kind === "basic") return stored.password
+  if (stored.kind === "custom") return null
   return stored.value
+}
+
+type PartUpdate = Extract<CredentialUpdate, { kind: "custom" }>["parts"][number]
+
+/**
+ * The parts after an update: each written value replaces the stored one, a
+ * part without a value keeps the stored value of the part with the same
+ * location and name, and a part with neither is refused.
+ */
+function mergedParts(
+  parts: PartUpdate[],
+  stored: ApiCredentialSecret | null
+): CredentialPart[] {
+  const values = new Map<string, string>()
+  if (stored !== null && stored.kind === "custom") {
+    for (const part of stored.parts) values.set(partKeyOf(part), part.value)
+  }
+  return parts.map((part) => ({
+    location: part.location,
+    name: part.name,
+    value: partOf(
+      part.value,
+      values.get(partKeyOf(part)) ?? null,
+      `Escribe el valor de ${part.name}: no hay uno guardado`
+    ),
+  }))
 }
 
 /** A plain column of the stored credential, kept only within its kind. */
@@ -199,6 +231,12 @@ function mergedSecret(
   update: CredentialUpdate,
   current: OpenApiCredential | null
 ): ApiCredentialSecret {
+  if (update.kind === "custom") {
+    return {
+      kind: "custom",
+      parts: mergedParts(update.parts, storedSecret(current)),
+    }
+  }
   const stored = storedSecretText(storedSecret(current), update.kind)
   if (update.kind === "bearer") {
     return {
@@ -436,7 +474,7 @@ async function documentAfter(
   current: OpenApi,
   secret: ApiCredentialSecret | null,
   options: DownloadOptions
-) {
+): Promise<Partial<ReturnType<typeof documentColumns>>> {
   const baseUrl = baseUrlAfter(input.baseUrl, current)
   const specUrl = input.specUrl
   if (specUrl === undefined || specUrl === current.specUrl) {
@@ -457,15 +495,61 @@ async function documentAfter(
   return documentColumns(storedDocument(fetched, baseUrl))
 }
 
-/** What a refresh writes: the new document, or the failure beside the old. */
-function refreshedColumns(fetched: Fetched, baseUrl: string | null) {
+/**
+ * What a refresh writes: the new document with the read tags it still has,
+ * or the failure beside the old.
+ */
+function refreshedColumns(fetched: Fetched, current: OpenApi) {
   if (!fetched.ok) {
     return { fetchError: fetched.message, fetchErrorAt: new Date() }
   }
-  if (baseUrl === null && fetched.read.serverUrl === null) {
+  if (current.baseUrl === null && fetched.read.serverUrl === null) {
     return { fetchError: NO_BASE_URL, fetchErrorAt: new Date() }
   }
-  return documentColumns(fetched.read)
+  return {
+    ...documentColumns(fetched.read),
+    readTags: keptReadTags(current.readTags, fetched.read.document),
+  }
+}
+
+/** Refuses `readTags` that no operation of `document` has. */
+function checkedReadTags(
+  readTags: string[],
+  document: ReadDocument["document"]
+): string[] {
+  const known = documentTags(document)
+  const unknown = readTags.filter((tag) => !known.includes(tag))
+  if (unknown.length === 0) return readTags
+  throw errors.BAD_REQUEST({
+    message: `El documento no tiene ninguna operación con la etiqueta ${unknown.join(", ")}`,
+  })
+}
+
+/** The read tags of `current` that `document` still has. */
+function keptReadTags(
+  current: string[],
+  document: ReadDocument["document"]
+): string[] {
+  const known = documentTags(document)
+  return current.filter((tag) => known.includes(tag))
+}
+
+/**
+ * The read tags an update writes: the written ones, checked against the
+ * document the API ends with; else, with a new document, the stored ones it
+ * still has; else none.
+ */
+function readTagsAfter(
+  input: UpdateInput,
+  current: OpenApi,
+  document: ReadDocument["document"] | undefined
+) {
+  const endDocument = document ?? current.document
+  if (input.readTags !== undefined) {
+    return { readTags: checkedReadTags(input.readTags, endDocument) }
+  }
+  if (document === undefined) return {}
+  return { readTags: keptReadTags(current.readTags, document) }
 }
 
 export async function createApi(
@@ -497,6 +581,7 @@ export async function createApi(
         specUrl: input.specUrl,
         baseUrl: input.baseUrl,
         allowWrite: input.allowWrite,
+        readTags: checkedReadTags(input.readTags, read.document),
         ...documentColumns(read),
       })
       .returning()
@@ -541,7 +626,11 @@ export async function updateApi(
         ...(input.allowWrite !== undefined && {
           allowWrite: input.allowWrite,
         }),
+        ...readTagsAfter(input, current, fetched.document),
         ...fetched,
+        // Always written, so an update that only changes the credential
+        // still has a value to set.
+        updatedAt: new Date(),
       })
       .where(and(eq(openApi.id, current.id), eq(openApi.userId, userId)))
       .returning()
@@ -573,7 +662,7 @@ export async function refreshApi(
   )
   const [row] = await db
     .update(openApi)
-    .set(refreshedColumns(fetched, current.baseUrl))
+    .set(refreshedColumns(fetched, current))
     .where(and(eq(openApi.id, current.id), eq(openApi.userId, userId)))
     .returning()
   return toApi(
@@ -639,6 +728,7 @@ export async function saveApiByName(
       baseUrl: input.baseUrl ?? null,
       credential: newCredentialOf(input.credential),
       allowWrite: input.allowWrite ?? false,
+      readTags: input.readTags ?? [],
     },
     options
   )

@@ -104,6 +104,12 @@ const writtenCredential = z.object({
   headerName: z.string().nullable().optional(),
   paramName: z.string().nullable().optional(),
   username: z.string().nullable().optional(),
+  parts: z
+    .array(
+      z.object({ location: z.enum(["header", "query"]), name: z.string() })
+    )
+    .nullable()
+    .optional(),
 })
 
 function written(call: FakeDbCall | undefined, step: "values" | "set") {
@@ -121,6 +127,7 @@ function decrypted(columns: z.infer<typeof writtenCredential>, id: string) {
     headerName: columns.headerName ?? null,
     paramName: columns.paramName ?? null,
     username: columns.username ?? null,
+    parts: columns.parts ?? null,
   })
 }
 
@@ -131,6 +138,32 @@ const create = {
   baseUrl: null,
   credential: null,
   allowWrite: false,
+  readTags: [],
+}
+
+/** A document whose reads are POST, tagged `read`, like Komodo's. */
+const RPC_DOCUMENT = {
+  openapi: "3.1.0",
+  info: { title: "komodo_client", version: "2.3.3" },
+  servers: [{ url: "https://komodo.acme.lan" }],
+  paths: {
+    "/read/ListServers": {
+      post: { operationId: "list_servers", tags: ["read"] },
+    },
+    "/execute/Deploy": { post: { operationId: "deploy", tags: ["execute"] } },
+  },
+}
+
+const KOMODO_KEY = {
+  kind: "custom" as const,
+  parts: [
+    { location: "header" as const, name: "X-Api-Key", value: "clave-larga" },
+    {
+      location: "header" as const,
+      name: "X-Api-Secret",
+      value: "secreto-largo",
+    },
+  ],
 }
 
 beforeEach(() => {
@@ -466,7 +499,10 @@ describe("openApi.update", () => {
 
     const [update] = fakeDb.calls("update")
     if (!update) throw new Error("no update recorded")
-    expect(stepArgs(update, "set")[0]).toEqual({ description: "Paneles" })
+    expect(stepArgs(update, "set")[0]).toEqual({
+      description: "Paneles",
+      updatedAt: expect.any(Date),
+    })
     expect(fakeDb.calls("update")).toHaveLength(1)
     expect(updated.credential).toMatchObject({ kind: "bearer" })
   })
@@ -698,6 +734,205 @@ describe("openApi.share", () => {
     ])
     expect(shared.organizations.map((each) => each.slug)).toEqual([
       "equipo-docs",
+    ])
+  })
+})
+
+describe("custom keys", () => {
+  test("a custom key stores where each part goes in the clear and every value encrypted", async () => {
+    fakeDb.queue("select", [])
+    fakeDb.queue("insert", [openApiRow()], [credentialRow(KOMODO_KEY)])
+    const { options } = serves(DOCUMENT)
+
+    await openApiHandler.create({
+      context,
+      input: { ...create, credential: KOMODO_KEY },
+      options,
+    })
+
+    const columns = written(fakeDb.calls("insert")[1], "values")
+    expect(columns.parts).toEqual([
+      { location: "header", name: "X-Api-Key" },
+      { location: "header", name: "X-Api-Secret" },
+    ])
+    expect(JSON.stringify(columns)).not.toContain("secreto-largo")
+    expect(decrypted(columns, columns.id ?? "")).toEqual(KOMODO_KEY)
+  })
+
+  test("adding a part keeps the stored values of the others", async () => {
+    const stored = credentialRow(KOMODO_KEY)
+    fakeDb.queue("query.openApi.findFirst", owned(openApiRow(), stored))
+    fakeDb.queue("update", [openApiRow()], [stored])
+
+    await openApiHandler.update({
+      context,
+      input: {
+        id: API_ID,
+        credential: {
+          kind: "custom",
+          parts: [
+            { location: "header", name: "x-api-key" },
+            { location: "header", name: "X-Api-Secret" },
+            { location: "query", name: "org", value: "acme-org" },
+          ],
+        },
+      },
+    })
+
+    const columns = written(fakeDb.calls("update")[1], "set")
+    expect(decrypted(columns, CREDENTIAL_ID)).toEqual({
+      kind: "custom",
+      parts: [
+        { location: "header", name: "x-api-key", value: "clave-larga" },
+        { location: "header", name: "X-Api-Secret", value: "secreto-largo" },
+        { location: "query", name: "org", value: "acme-org" },
+      ],
+    })
+  })
+
+  test("a part without a value and none stored is BAD_REQUEST and nothing is written", async () => {
+    fakeDb.queue(
+      "query.openApi.findFirst",
+      owned(openApiRow(), credentialRow(KOMODO_KEY))
+    )
+
+    await expectErrorCode(
+      openApiHandler.update({
+        context,
+        input: {
+          id: API_ID,
+          credential: {
+            kind: "custom",
+            parts: [{ location: "header", name: "X-Otra" }],
+          },
+        },
+      }),
+      "BAD_REQUEST"
+    )
+    fakeDb.queue(
+      "query.openApi.findFirst",
+      owned(openApiRow(), credentialRow())
+    )
+
+    await expectErrorCode(
+      openApiHandler.update({
+        context,
+        input: {
+          id: API_ID,
+          credential: {
+            kind: "custom",
+            parts: [{ location: "header", name: "X-Api-Key" }],
+          },
+        },
+      }),
+      "BAD_REQUEST"
+    )
+    expect(fakeDb.calls("update")).toEqual([])
+  })
+
+  test("an update that only changes the key still writes the API row", async () => {
+    const stored = credentialRow()
+    fakeDb.queue("query.openApi.findFirst", owned(openApiRow(), stored))
+    fakeDb.queue("update", [openApiRow()], [stored])
+
+    await openApiHandler.update({
+      context,
+      input: {
+        id: API_ID,
+        credential: { kind: "bearer", token: "otro-token" },
+      },
+    })
+
+    const [update] = fakeDb.calls("update")
+    if (!update) throw new Error("no update recorded")
+    expect(stepArgs(update, "set")[0]).toEqual({ updatedAt: expect.any(Date) })
+    const columns = written(fakeDb.calls("update")[1], "set")
+    expect(decrypted(columns, CREDENTIAL_ID)).toEqual({
+      kind: "bearer",
+      token: "otro-token",
+    })
+  })
+})
+
+describe("read tags", () => {
+  test("stores read tags the document has", async () => {
+    fakeDb.queue("select", [])
+    fakeDb.queue("insert", [openApiRow()])
+    const { options } = serves(RPC_DOCUMENT)
+
+    await openApiHandler.create({
+      context,
+      input: { ...create, readTags: ["read"] },
+      options,
+    })
+
+    const [insert] = fakeDb.calls("insert")
+    if (!insert) throw new Error("no insert recorded")
+    expect(stepArgs(insert, "values")[0]).toMatchObject({ readTags: ["read"] })
+  })
+
+  test("a tag the document doesn't have is BAD_REQUEST naming it, and nothing is stored", async () => {
+    fakeDb.queue("select", [])
+    const { options } = serves(RPC_DOCUMENT)
+
+    const creating = openApiHandler.create({
+      context,
+      input: { ...create, readTags: ["lectura"] },
+      options,
+    })
+
+    await expectErrorCode(creating, "BAD_REQUEST")
+    await expect(creating).rejects.toThrow("lectura")
+    expect(fakeDb.calls("insert")).toEqual([])
+
+    fakeDb.queue(
+      "query.openApi.findFirst",
+      owned(openApiRow({ document: RPC_DOCUMENT }))
+    )
+    await expectErrorCode(
+      openApiHandler.update({
+        context,
+        input: { id: API_ID, readTags: ["lectura"] },
+      }),
+      "BAD_REQUEST"
+    )
+    expect(fakeDb.calls("update")).toEqual([])
+  })
+
+  test("a refresh drops the read tags the new document lost", async () => {
+    fakeDb.queue(
+      "query.openApi.findFirst",
+      owned(
+        openApiRow({ document: RPC_DOCUMENT, readTags: ["read", "execute"] })
+      )
+    )
+    fakeDb.queue("update", [openApiRow()])
+    const { options } = serves({
+      ...RPC_DOCUMENT,
+      paths: { "/read/ListServers": RPC_DOCUMENT.paths["/read/ListServers"] },
+    })
+
+    await openApiHandler.refresh({ context, input: { id: API_ID }, options })
+
+    const [update] = fakeDb.calls("update")
+    if (!update) throw new Error("no update recorded")
+    expect(stepArgs(update, "set")[0]).toMatchObject({ readTags: ["read"] })
+  })
+
+  test("operations say which count as reading", async () => {
+    fakeDb.queue(
+      "query.openApi.findFirst",
+      openApiRow({ document: RPC_DOCUMENT, readTags: ["read"] })
+    )
+
+    const listed = await openApiHandler.operations({
+      context,
+      input: { id: API_ID },
+    })
+
+    expect(listed.operations.map((each) => [each.id, each.reading])).toEqual([
+      ["deploy", false],
+      ["list_servers", true],
     ])
   })
 })

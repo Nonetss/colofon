@@ -62,14 +62,16 @@ function isRedirect(status: number): boolean {
   return status >= 300 && status < 400
 }
 
-/** `url` with the credential's query parameter, when it sets one. */
+/** `url` with the credential's query parameters, when it sets any. */
 function withCredentialQuery(
   url: string,
   credential: CredentialApplication | null
 ): string {
-  if (credential === null || credential.query === null) return url
+  if (credential === null || credential.query.length === 0) return url
   const target = new URL(url)
-  target.searchParams.set(credential.query.name, credential.query.value)
+  for (const entry of credential.query) {
+    target.searchParams.set(entry.name, entry.value)
+  }
   return target.toString()
 }
 
@@ -77,8 +79,8 @@ function headersOf(credential: CredentialApplication | null): Headers {
   const headers = new Headers({
     accept: "application/json, application/yaml;q=0.9, */*;q=0.5",
   })
-  if (credential?.header) {
-    headers.set(credential.header.name, credential.header.value)
+  for (const entry of credential?.headers ?? []) {
+    headers.set(entry.name, entry.value)
   }
   return headers
 }
@@ -192,8 +194,48 @@ function parseText(text: string): unknown {
   }
 }
 
+function hasSpecificationKey(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && ("openapi" in value || "swagger" in value)
+}
+
+const SCRIPT_BLOCK = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi
+const JSON_SCRIPT_TYPE = /\btype\s*=\s*["']?application\/json["']?/i
+
+/**
+ * The first `<script type="application/json">` block of an HTML page that
+ * holds an OpenAPI or Swagger document, as Scalar's reference pages carry
+ * it, or `null`. Script contents aren't entity-encoded, so no HTML parser is
+ * needed.
+ */
+function embeddedDocument(text: string): Record<string, unknown> | null {
+  for (const [, attributes, content] of text.matchAll(SCRIPT_BLOCK)) {
+    if (attributes === undefined || content === undefined) continue
+    if (!JSON_SCRIPT_TYPE.test(attributes)) continue
+    try {
+      const parsed: unknown = JSON.parse(content)
+      if (hasSpecificationKey(parsed)) return parsed
+    } catch {
+      // Not JSON: try the next block.
+    }
+  }
+  return null
+}
+
+/**
+ * The document `text` holds: itself as JSON or YAML, else one embedded in
+ * an HTML page; `null` when neither is an object.
+ */
+function documentIn(text: string): Record<string, unknown> | null {
+  const parsed = parseText(text)
+  if (hasSpecificationKey(parsed)) return parsed
+  const embedded = embeddedDocument(text)
+  if (embedded !== null) return embedded
+  if (isRecord(parsed)) return parsed
+  return null
+}
+
 const NOT_OPENAPI =
-  "La dirección no tiene un documento OpenAPI (JSON o YAML con `openapi` o `swagger`)"
+  "La dirección no tiene un documento OpenAPI (JSON o YAML con `openapi` o `swagger`, o una página que lo lleve dentro)"
 
 /** Why `value` is not a document this platform reads, or `null`. */
 function unsupportedReason(value: Record<string, unknown>): string | null {
@@ -264,8 +306,8 @@ export function serverUrlOf(
 
 /** Reads a downloaded document, upgraded to OpenAPI 3.1. */
 export function readDocument(text: string, specUrl: string): ReadResult {
-  const parsed = parseText(text)
-  if (!isRecord(parsed)) return { ok: false, message: NOT_OPENAPI }
+  const parsed = documentIn(text)
+  if (parsed === null) return { ok: false, message: NOT_OPENAPI }
   const reason = unsupportedReason(parsed)
   if (reason !== null) return { ok: false, message: reason }
   const document = upgraded(parsed)

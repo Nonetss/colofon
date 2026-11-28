@@ -34,6 +34,14 @@ describe("API credential secrets", () => {
     { kind: "header", headerName: "X-Api-Key", value: "valor-largo" },
     { kind: "query", paramName: "api_key", value: "valor-largo" },
     { kind: "basic", username: "ana", password: "contraseña" },
+    {
+      kind: "custom",
+      parts: [
+        { location: "header", name: "X-Api-Key", value: "clave-larga" },
+        { location: "header", name: "X-Api-Secret", value: "secreto-largo" },
+        { location: "query", name: "org", value: "acme-org" },
+      ],
+    },
   ]
 
   for (const secret of secrets) {
@@ -54,7 +62,42 @@ describe("API credential secrets", () => {
       headerName: "X-Api-Key",
       paramName: null,
       username: null,
+      parts: null,
     })
+  })
+
+  test("a custom credential keeps its parts' places in plain columns", () => {
+    const columns = columnsOf({
+      kind: "custom",
+      parts: [
+        { location: "header", name: "X-Api-Key", value: "v" },
+        { location: "query", name: "org", value: "w" },
+      ],
+    })
+
+    expect(columns.parts).toEqual([
+      { location: "header", name: "X-Api-Key" },
+      { location: "query", name: "org" },
+    ])
+    expect(JSON.stringify(columns)).not.toContain('"v"')
+  })
+
+  test("a custom row missing a part's value is unreadable", () => {
+    const custom = stored({
+      kind: "custom",
+      parts: [{ location: "header", name: "X-Api-Key", value: "clave-larga" }],
+    })
+
+    expect(
+      decryptApiCredential({
+        ...custom,
+        parts: [
+          { location: "header", name: "X-Api-Key" },
+          { location: "header", name: "X-Api-Secret" },
+        ],
+      })
+    ).toBeNull()
+    expect(decryptApiCredential({ ...custom, parts: null })).toBeNull()
   })
 
   test("doesn't decrypt for another owner, nor as a secret or an SSH credential", () => {
@@ -98,11 +141,10 @@ describe("applying a credential", () => {
       "grafana"
     )
 
-    expect(applied.header).toEqual({
-      name: "authorization",
-      value: "Bearer token-largo",
-    })
-    expect(applied.query).toBeNull()
+    expect(applied.headers).toEqual([
+      { name: "authorization", value: "Bearer token-largo" },
+    ])
+    expect(applied.query).toEqual([])
     expect(createMasker(applied.masked, "credential")("x token-largo")).toBe(
       "x [credential:grafana]"
     )
@@ -114,7 +156,9 @@ describe("applying a credential", () => {
       "grafana"
     )
 
-    expect(applied.header).toEqual({ name: "x-api-key", value: "valor-largo" })
+    expect(applied.headers).toEqual([
+      { name: "x-api-key", value: "valor-largo" },
+    ])
   })
 
   test("query sets its parameter and no header", () => {
@@ -123,8 +167,8 @@ describe("applying a credential", () => {
       "tiempo"
     )
 
-    expect(applied.header).toBeNull()
-    expect(applied.query).toEqual({ name: "api_key", value: "valor-largo" })
+    expect(applied.headers).toEqual([])
+    expect(applied.query).toEqual([{ name: "api_key", value: "valor-largo" }])
   })
 
   test("basic sends the Base64 of user:password and masks it, the password and the user", () => {
@@ -134,14 +178,37 @@ describe("applying a credential", () => {
     )
     const encoded = Buffer.from("ana-user:contraseña").toString("base64")
 
-    expect(applied.header).toEqual({
-      name: "authorization",
-      value: `Basic ${encoded}`,
-    })
+    expect(applied.headers).toEqual([
+      { name: "authorization", value: `Basic ${encoded}` },
+    ])
     const mask = createMasker(applied.masked, "credential")
     const masked = mask(`${encoded} contraseña ana-user`)
     expect(masked).not.toContain(encoded)
     expect(masked).not.toContain("contraseña")
     expect(masked).not.toContain("ana-user")
+  })
+
+  test("custom sets every header and query parameter and masks every value", () => {
+    const applied = applicationOf(
+      {
+        kind: "custom",
+        parts: [
+          { location: "header", name: "X-Api-Key", value: "clave-larga" },
+          { location: "header", name: "X-Api-Secret", value: "secreto-largo" },
+          { location: "query", name: "org", value: "acme-org" },
+        ],
+      },
+      "komodo"
+    )
+
+    expect(applied.headers).toEqual([
+      { name: "x-api-key", value: "clave-larga" },
+      { name: "x-api-secret", value: "secreto-largo" },
+    ])
+    expect(applied.query).toEqual([{ name: "org", value: "acme-org" }])
+    const mask = createMasker(applied.masked, "credential")
+    expect(mask("clave-larga secreto-largo acme-org")).toBe(
+      "[credential:komodo] [credential:komodo] [credential:komodo]"
+    )
   })
 })

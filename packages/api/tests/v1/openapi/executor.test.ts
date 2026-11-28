@@ -34,6 +34,9 @@ const DOCUMENT = {
       get: { operationId: "getDashboardByUid" },
       delete: { operationId: "deleteDashboardByUid" },
     },
+    "/read/ListServers": {
+      post: { operationId: "listServers", tags: ["read"] },
+    },
     "/dashboards/db": {
       post: {
         operationId: "postDashboard",
@@ -238,6 +241,50 @@ describe("executeApiCall", () => {
   })
 })
 
+const KOMODO_KEY: ApiCredentialSecret = {
+  kind: "custom",
+  parts: [
+    { location: "header", name: "X-Api-Key", value: "clave-de-komodo" },
+    { location: "header", name: "X-Api-Secret", value: "secreto-de-komodo" },
+    { location: "query", name: "org", value: "acme-org" },
+  ],
+}
+
+describe("custom keys and read tags", () => {
+  test("a custom key sends every header and query parameter and masks every value", async () => {
+    queueOwn(apiRow(), [credentialRow(KOMODO_KEY)])
+    const { options, sent } = sender(
+      () => new Response("secreto-de-komodo acme-org")
+    )
+
+    const result = await executeApiCall(USER_ID, search, options)
+
+    expect(sent[0]?.headers.get("x-api-key")).toBe("clave-de-komodo")
+    expect(sent[0]?.headers.get("x-api-secret")).toBe("secreto-de-komodo")
+    expect(new URL(sent[0]?.url ?? "").searchParams.get("org")).toBe("acme-org")
+    if (!result.ok) throw new Error(result.message)
+    expect(result.value.body).toMatchObject({
+      kind: "text",
+      text: "[credential:grafana] [credential:grafana]",
+    })
+    expect(result.value.url).not.toContain("acme-org")
+  })
+
+  test("a POST with a read tag is sent on a read-only API", async () => {
+    queueOwn(apiRow({ readTags: ["read"] }))
+    const { options, sent } = sender()
+
+    const result = await executeApiCall(
+      USER_ID,
+      { address: "grafana", operation: "listServers", body: {} },
+      options
+    )
+
+    expect(result.ok).toBe(true)
+    expect(sent[0]?.method).toBe("POST")
+  })
+})
+
 describe("executeApiCall refusals send nothing", () => {
   async function refusal(
     input: ApiCallInput,
@@ -296,6 +343,40 @@ describe("executeApiCall refusals send nothing", () => {
         path: { uid: "abc" },
       })
     ).toBe("grafana only allows reading methods (GET, HEAD, OPTIONS)")
+  })
+
+  test("an untagged write on a read-only API with read tags", async () => {
+    expect(
+      await refusal(
+        {
+          address: "grafana",
+          operation: "deleteDashboardByUid",
+          path: { uid: "abc" },
+        },
+        apiRow({ readTags: ["read"] })
+      )
+    ).toBe(
+      "grafana only allows reading methods (GET, HEAD, OPTIONS) and operations tagged read"
+    )
+  })
+
+  test("a header or query parameter a custom key sets", async () => {
+    const custom = [credentialRow(KOMODO_KEY)]
+
+    expect(
+      await refusal(
+        { ...search, headers: { "x-api-secret": "otro" } },
+        apiRow(),
+        custom
+      )
+    ).toContain("credential sets the header x-api-secret")
+    expect(
+      await refusal(
+        { ...search, query: { type: "dash-db", org: "otra" } },
+        apiRow(),
+        custom
+      )
+    ).toContain("credential sets the query parameter org")
   })
 
   test("a missing or unknown path parameter", async () => {

@@ -83,12 +83,64 @@ const password = secretValue.describe(
   "The basic authentication password; write-only, never returned"
 )
 
+const PART_LOCATIONS = ["header", "query"] as const
+
+function partKey(part: { location: string; name: string }): string {
+  if (part.location === "header") return `header:${part.name.toLowerCase()}`
+  return `query:${part.name}`
+}
+
+/** Whether no two parts share a location and name (headers ignoring case). */
+function distinctParts(parts: { location: string; name: string }[]): boolean {
+  return new Set(parts.map(partKey)).size === parts.length
+}
+
+const DISTINCT_PARTS = {
+  message: "Hay dos partes con la misma cabecera o el mismo parámetro",
+}
+
+function partsOf<Value extends z.ZodType>(partValue: Value) {
+  return z
+    .array(
+      z.discriminatedUnion("location", [
+        z.object({
+          location: z.literal(PART_LOCATIONS[0]),
+          name: headerName.describe("The header this part goes in"),
+          value: partValue,
+        }),
+        z.object({
+          location: z.literal(PART_LOCATIONS[1]),
+          name: paramName.describe("The query parameter this part goes in"),
+          value: partValue,
+        }),
+      ])
+    )
+    .min(1)
+    .max(10)
+    .refine(distinctParts, DISTINCT_PARTS)
+}
+
+const partsCreate = partsOf(value).describe(
+  "Every header and query parameter the key sends, each with its value"
+)
+
+const partsUpdate = partsOf(
+  value
+    .optional()
+    .describe(
+      "New value; omit to keep the stored value of the part with the same location and name"
+    )
+).describe(
+  "The whole list of parts; a part without a value keeps the stored value of the part with the same location and name"
+)
+
 const credentialCreate = z
   .discriminatedUnion("kind", [
     z.object({ kind: z.literal("bearer"), token }),
     z.object({ kind: z.literal("header"), headerName, value }),
     z.object({ kind: z.literal("query"), paramName, value }),
     z.object({ kind: z.literal("basic"), username, password }),
+    z.object({ kind: z.literal("custom"), parts: partsCreate }),
   ])
   .describe(
     "The API's credential: where it goes and what it sends; null for an API without authentication"
@@ -124,6 +176,7 @@ export const credentialUpdate = z
         .optional()
         .describe("New password; omit to keep the stored one"),
     }),
+    z.object({ kind: z.literal("custom"), parts: partsUpdate }),
   ])
   .nullable()
   .describe(
@@ -133,6 +186,16 @@ export const credentialUpdate = z
 const allowWrite = z
   .boolean()
   .describe("Whether POST, PUT, PATCH and DELETE operations may be called")
+
+export const readTags = z
+  .array(z.string().min(1).max(200))
+  .max(20)
+  .refine((tags) => new Set(tags).size === tags.length, {
+    message: "Hay etiquetas repetidas",
+  })
+  .describe(
+    "Tags of the document whose operations count as reading whatever their method, so they can be called without allowing writing"
+  )
 
 const id = z.uuid().describe("Id of one of the caller's APIs")
 
@@ -144,6 +207,7 @@ export const openApiInput = {
     baseUrl: baseUrl.default(null),
     credential: credentialCreate.nullable().default(null),
     allowWrite: allowWrite.default(false),
+    readTags: readTags.default([]),
   }),
   update: z.object({
     id,
@@ -155,6 +219,7 @@ export const openApiInput = {
     baseUrl: baseUrl.optional(),
     credential: credentialUpdate.optional(),
     allowWrite: allowWrite.optional(),
+    readTags: readTags.optional(),
   }),
   delete: z.object({ id }),
   refresh: z.object({ id }),

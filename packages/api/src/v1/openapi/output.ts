@@ -28,6 +28,11 @@ const apiFields = {
   fetchedAt: z.string().describe("When the stored document was downloaded"),
   hasCredential: z.boolean().describe("Whether calls carry a credential"),
   allowWrite: z.boolean(),
+  readTags: z
+    .array(z.string())
+    .describe(
+      "Tags of the document whose operations count as reading whatever their method"
+    ),
   status,
   lastUsedAt: z.string().nullable(),
 }
@@ -56,10 +61,18 @@ const api = z.object({
         .string()
         .nullable()
         .describe("For a basic credential: its user"),
+      parts: z
+        .array(
+          z.object({ location: z.enum(["header", "query"]), name: z.string() })
+        )
+        .nullable()
+        .describe(
+          "For a custom credential: each header and query parameter it sets, never their values"
+        ),
     })
     .nullable()
     .describe(
-      "Where its credential goes, never its token, value or password; null without one"
+      "Where its credential goes, never its token, value, password or parts' values; null without one"
     ),
   organizations: z
     .array(organization)
@@ -84,6 +97,11 @@ const operation = z.object({
   summary: z.string().nullable(),
   tags: z.array(z.string()),
   deprecated: z.boolean(),
+  reading: z
+    .boolean()
+    .describe(
+      "Whether it counts as reading (a GET, HEAD or OPTIONS, or one of the API's read tags), so it can be called without allowing writing"
+    ),
 })
 
 export const openApiOutput = {

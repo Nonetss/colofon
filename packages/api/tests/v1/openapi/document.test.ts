@@ -95,6 +95,27 @@ describe("downloadDocument", () => {
     expect(sent[0]?.url).toBe(`${SPEC_URL}?api_key=valor-largo`)
   })
 
+  test("a custom credential sends every header and query parameter", async () => {
+    const { options, sent } = fakeFetch(new Response("{}"))
+    const custom = applicationOf(
+      {
+        kind: "custom",
+        parts: [
+          { location: "header", name: "X-Api-Key", value: "clave-larga" },
+          { location: "header", name: "X-Api-Secret", value: "secreto-largo" },
+          { location: "query", name: "org", value: "acme" },
+        ],
+      },
+      "k"
+    )
+
+    await downloadDocument(SPEC_URL, custom, options)
+
+    expect(sent[0]?.headers.get("x-api-key")).toBe("clave-larga")
+    expect(sent[0]?.headers.get("x-api-secret")).toBe("secreto-largo")
+    expect(sent[0]?.url).toBe(`${SPEC_URL}?org=acme`)
+  })
+
   test("an error status says which", async () => {
     const { options } = fakeFetch(new Response("no", { status: 503 }))
 
@@ -196,6 +217,37 @@ describe("readDocument", () => {
     expect(result.read.serverUrl).toBe("https://legacy.example/api")
     expect(result.read.document.openapi).toStartWith("3.1")
     expect(result.read.operationCount).toBe(1)
+  })
+
+  test("reads a document embedded in a reference page", () => {
+    const document = {
+      openapi: "3.1.0",
+      info: { title: "komodo_client", version: "2.3.3" },
+      paths: { "/read/ListServers": { post: { tags: ["read"] } } },
+    }
+    const page = [
+      "<!doctype html><html><head><title>Docs</title></head><body>",
+      '<script type="application/json" id="config">{"theme":"dark"}</script>',
+      `<script id="api-reference" type="application/json">${JSON.stringify(document)}</script>`,
+      '<script src="https://cdn.example/scalar.js"></script>',
+      "</body></html>",
+    ].join("\n")
+
+    const result = readDocument(page, SPEC_URL)
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.read.title).toBe("komodo_client")
+    expect(result.read.operationCount).toBe(1)
+  })
+
+  test("refuses a page whose JSON blocks hold no document", () => {
+    const page =
+      '<html><script type="application/json">{"a":1}</script><script type="application/json">no json</script></html>'
+
+    const result = readDocument(page, SPEC_URL)
+
+    expect(result.ok).toBe(false)
   })
 
   test("refuses an HTML page and an unsupported version", () => {

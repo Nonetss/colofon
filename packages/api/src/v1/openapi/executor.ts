@@ -14,12 +14,14 @@ import {
 } from "#v1/openapi/credential"
 import { effectiveBaseUrl } from "#v1/openapi/document"
 import {
+  countsAsReading,
   describeOperation,
   filterOperations,
   findOperation,
   type Operation,
   type OperationFilter,
   operationsOf,
+  READING_METHODS,
   requestMediaTypes,
 } from "#v1/openapi/operations"
 import {
@@ -72,12 +74,21 @@ export type ApiCallResponse = {
 export type Outcome<T> = { ok: true; value: T } | { ok: false; message: string }
 
 export type ApiOperationsResult = {
-  /** Every operation matching the filter; the tool shows the first ones. */
-  operations: Operation[]
+  /**
+   * Every operation matching the filter, with whether the API lets it be
+   * called (it allows writing, or the operation counts as reading); the
+   * tool shows the first ones.
+   */
+  operations: (Operation & { callable: boolean })[]
   total: number
 }
 
-const READ_METHODS = ["GET", "HEAD", "OPTIONS"]
+/** Why a read-only API refuses an operation that doesn't count as reading. */
+function readOnlyRefusal(address: string, readTags: readonly string[]) {
+  const methods = `${address} only allows reading methods (GET, HEAD, OPTIONS)`
+  if (readTags.length === 0) return methods
+  return `${methods} and operations tagged ${readTags.join(", ")}`
+}
 
 function refused<T>(message: string): Outcome<T> {
   return { ok: false, message }
@@ -151,7 +162,7 @@ function parameterProblem(
 
 function bodyProblem(operation: Operation, input: ApiCallInput): string | null {
   const hasBody = input.body !== undefined
-  if (hasBody && READ_METHODS.includes(operation.method)) {
+  if (hasBody && READING_METHODS.includes(operation.method)) {
     return `A ${operation.method} takes no body`
   }
   if (!hasBody && operation.requestBody?.required === true) {
@@ -168,13 +179,15 @@ function headerProblem(
     if (isForbiddenHeader(name)) {
       return `The header ${name.toLowerCase()} can't be sent`
     }
-    if (credential?.header?.name === name.toLowerCase()) {
-      return `The API's credential sets the header ${name.toLowerCase()}; don't send it`
+    const lower = name.toLowerCase()
+    if (credential?.headers.some((entry) => entry.name === lower)) {
+      return `The API's credential sets the header ${lower}; don't send it`
     }
   }
-  const queryName = credential?.query?.name
-  if (queryName !== undefined && input.query?.[queryName] !== undefined) {
-    return `The API's credential sets the query parameter ${queryName}; don't send it`
+  for (const entry of credential?.query ?? []) {
+    if (input.query?.[entry.name] !== undefined) {
+      return `The API's credential sets the query parameter ${entry.name}; don't send it`
+    }
   }
   return null
 }
@@ -296,10 +309,8 @@ export async function executeApiCall(
   const found = operationOf(api, address, input.operation)
   if (!found.ok) return found
   const operation = found.value
-  if (!READ_METHODS.includes(operation.method) && !api.allowWrite) {
-    return refused(
-      `${address} only allows reading methods (GET, HEAD, OPTIONS)`
-    )
+  if (!countsAsReading(operation, api.readTags) && !api.allowWrite) {
+    return refused(readOnlyRefusal(address, api.readTags))
   }
   const problem = callProblem(operation, input, application)
   if (problem !== null) return refused(problem)
@@ -312,11 +323,11 @@ export async function executeApiCall(
   if (encoded.contentType !== null && !headers.has("content-type")) {
     headers.set("content-type", encoded.contentType)
   }
-  if (application?.header) {
-    headers.set(application.header.name, application.header.value)
+  for (const entry of application?.headers ?? []) {
+    headers.set(entry.name, entry.value)
   }
-  if (application?.query) {
-    url.searchParams.set(application.query.name, application.query.value)
+  for (const entry of application?.query ?? []) {
+    url.searchParams.set(entry.name, entry.value)
   }
   const mask = createMasker(application?.masked ?? [], "credential")
 
@@ -353,9 +364,12 @@ export async function apiOperations(
 ): Promise<Outcome<ApiOperationsResult>> {
   const target = await resolved(userId, address)
   if (!target.ok) return target
-  const matching = filterOperations(
-    operationsOf(target.value.api.document),
-    filter
+  const { api } = target.value
+  const matching = filterOperations(operationsOf(api.document), filter).map(
+    (operation) => ({
+      ...operation,
+      callable: api.allowWrite || countsAsReading(operation, api.readTags),
+    })
   )
   return { ok: true, value: { operations: matching, total: matching.length } }
 }
