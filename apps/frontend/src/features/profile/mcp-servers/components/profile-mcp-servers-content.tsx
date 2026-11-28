@@ -1,34 +1,232 @@
+import { useMemo, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
+import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
+import { DataTableView } from "@/components/shared/data-display/data-table-view"
+import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
-import { PageHero } from "@/components/shared/layout/page-hero"
+import { HeroCount, PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
-import { SectionHeading } from "@/components/shared/layout/section-heading"
-import { McpConfigEditor } from "@/features/profile/mcp-servers/components/mcp-config-editor"
-import { McpServerCard } from "@/features/profile/mcp-servers/components/mcp-server-card"
+import { ResourceOverview } from "@/components/shared/resource/resource-overview"
+import { Button } from "@/components/ui/button"
+import { McpConfigSheet } from "@/features/profile/mcp-servers/components/mcp-config-sheet"
+import { McpServerDetailSheet } from "@/features/profile/mcp-servers/components/mcp-server-detail-sheet"
+import { McpServerShareDialog } from "@/features/profile/mcp-servers/components/mcp-server-share-dialog"
 import {
-  useMcpConfig,
+  MCP_SERVER_DEFAULT_SORT,
+  MCP_SERVER_NAME_COLUMN,
+  MCP_SERVER_SORT_KEYS,
+  type McpServersRowContext,
+  mcpServerActions,
+  mcpServerColumnLayout,
+  mcpServerColumns,
+  mcpServerSortValues,
+} from "@/features/profile/mcp-servers/definitions/mcp-server-columns.definition"
+import {
+  useMcpServerRestart,
   useMcpServersList,
   useMcpServersStatus,
 } from "@/features/profile/mcp-servers/hooks/use-mcp-servers"
+import type { McpServerItem } from "@/features/profile/mcp-servers/model/types"
+import { useColumnPreferences } from "@/hooks/use-column-preferences"
+import { columnPreferenceProps, useDataTable } from "@/hooks/use-data-table"
+import { useSortQueryParam } from "@/hooks/use-sort-query-param"
+import { useTargetDialog } from "@/hooks/use-target-dialog"
+import { getIcon } from "@/lib/icon-registry"
+import { sortRows } from "@/lib/sort-rows"
+
+const McpServerIcon = getIcon("entities", "mcpServer")
+const SettingsIcon = getIcon("actions", "settings")
+
+const NO_SERVERS: McpServerItem[] = []
+
+function serversOf(
+  data: { servers: McpServerItem[] } | undefined
+): McpServerItem[] {
+  if (data === undefined) return NO_SERVERS
+  return data.servers
+}
+
+function countLabel(count: number): string {
+  if (count === 1) return "servidor"
+  return "servidores"
+}
+
+/** The server a sheet is about, live from the list; null once it's gone. */
+function serverById(
+  servers: McpServerItem[],
+  id: string | null
+): McpServerItem | null {
+  if (id === null) return null
+  const found = servers.find((server) => server.id === id)
+  if (found === undefined) return null
+  return found
+}
 
 /**
- * The admin's hosted MCP servers: the JSON that installs them, as in VS Code
- * or Cursor, and each one's state in the runner, refreshed while the page is
- * open. Agents use them through the site's MCP (`mcp_servers`, `mcp_tools`,
- * `mcp_call`) without installing anything.
+ * The admin's hosted servers once the runner is configured: a table with
+ * each one's state, a sheet with its tools, and the JSON that installs them
+ * in a sheet of its own.
+ */
+function McpServersOverview() {
+  const list = useMcpServersList(true)
+  const restart = useMcpServerRestart()
+  const [configOpen, setConfigOpen] = useState(false)
+  const detailDialog = useTargetDialog<string>()
+  const shareDialog = useTargetDialog<string>()
+
+  const servers = serversOf(list.data)
+  const rowContext: McpServersRowContext = {
+    onOpen: (server) => detailDialog.open(server.id),
+    onShare: (server) => shareDialog.open(server.id),
+    onRestart: (server) => restart.mutate(server.id),
+  }
+  const preferences = useColumnPreferences(
+    "profile-mcp-servers",
+    mcpServerColumnLayout
+  )
+  const [sorting, setSorting] = useSortQueryParam(
+    MCP_SERVER_SORT_KEYS,
+    MCP_SERVER_DEFAULT_SORT
+  )
+  const rows = useMemo(
+    () => sortRows(servers, sorting, mcpServerSortValues),
+    [servers, sorting]
+  )
+  const table = useDataTable({
+    data: rows,
+    columns: mcpServerColumns,
+    getRowId: (server) => server.id,
+    sorting,
+    onSortingChange: setSorting,
+    ...columnPreferenceProps(preferences),
+  })
+  const sharing = serverById(servers, shareDialog.target)
+
+  return (
+    <>
+      <ResourceOverview
+        surface="profile-mcp-servers"
+        heroMeta={
+          <HeroCount
+            segments={[
+              { count: servers.length, label: countLabel(servers.length) },
+            ]}
+          />
+        }
+        heroAction={
+          <Button variant="outline" onClick={() => setConfigOpen(true)}>
+            <SettingsIcon className="size-4" />
+            Editar configuración
+          </Button>
+        }
+        heroChildren={
+          <div className="space-y-3">
+            <Text
+              as="p"
+              variant="compact"
+              tone="muted"
+              className="border-y py-3 leading-relaxed"
+            >
+              Cada servidor corre en el ejecutor de MCP del sitio y arranca la
+              primera vez que se usa. Tus agentes, y los de las organizaciones
+              con las que lo compartas, lo usan desde el MCP del sitio con
+              mcp_servers, mcp_tools y mcp_call, sin instalar nada.
+            </Text>
+            {list.data?.runnerReachable === false && (
+              <Text as="p" variant="compact" tone="destructive">
+                El ejecutor de MCP no responde: el estado de los servidores es
+                desconocido.
+              </Text>
+            )}
+          </div>
+        }
+        query={{
+          data: list.data,
+          isPending: list.isPending,
+          isError: list.isError,
+          refetch: list.refetch,
+        }}
+        loading="Cargando servidores..."
+        error={{
+          icon: <McpServerIcon className="size-6" />,
+          title: "No se pudieron cargar tus servidores MCP",
+        }}
+        isEmpty={(data) => data.servers.length === 0}
+        empty={{
+          icon: <McpServerIcon className="size-6" />,
+          title: "Aún no tienes ninguno",
+          description:
+            "Añádelos en la configuración, con el mismo JSON que usarías en VS Code o Cursor.",
+          action: (
+            <Button onClick={() => setConfigOpen(true)}>
+              Añadir servidores
+            </Button>
+          ),
+        }}
+      >
+        {() => (
+          <DataTableView
+            table={table}
+            label="Tus servidores MCP"
+            idPrefix="profile-mcp-servers"
+            onResetColumns={preferences.reset}
+            renderControl={(server, columnId) => {
+              if (columnId === MCP_SERVER_NAME_COLUMN) {
+                return (
+                  <DataTableIdentityCell
+                    primary={<span className="font-mono">{server.name}</span>}
+                    secondary={server.command}
+                    onOpen={() => detailDialog.open(server.id)}
+                    label={server.name}
+                  />
+                )
+              }
+              return (
+                <RowActions
+                  actions={mcpServerActions}
+                  item={server}
+                  context={rowContext}
+                  accessibleLabel={server.name}
+                />
+              )
+            }}
+          />
+        )}
+      </ResourceOverview>
+
+      <McpConfigSheet open={configOpen} onOpenChange={setConfigOpen} />
+
+      <McpServerDetailSheet
+        server={serverById(servers, detailDialog.target)}
+        onOpenChange={detailDialog.dialogProps.onOpenChange}
+        onShare={(server) => shareDialog.open(server.id)}
+      />
+
+      {sharing !== null && (
+        <McpServerShareDialog
+          key={sharing.id}
+          open
+          onOpenChange={shareDialog.dialogProps.onOpenChange}
+          server={sharing}
+        />
+      )}
+    </>
+  )
+}
+
+/**
+ * The admin's hosted MCP servers, or why the section is off: without the
+ * runner's address and token the backend can't run them.
  */
 export function ProfileMcpServersContent() {
   const status = useMcpServersStatus()
-  const enabled = status.data?.enabled === true
-  const config = useMcpConfig(enabled)
-  const list = useMcpServersList(enabled)
+  if (status.data?.enabled === true) return <McpServersOverview />
 
   return (
     <PageShell>
       <div className="flex flex-col gap-6">
         <PageHero surface="profile-mcp-servers" />
-
         <QueryState
           query={status}
           loading="Cargando..."
@@ -36,59 +234,9 @@ export function ProfileMcpServersContent() {
             title: "No se pudo saber si los servidores MCP están activados.",
           }}
         >
-          {(read) => {
-            if (!read.enabled) {
-              return (
-                <StateCard title="El ejecutor de MCP no está configurado en este servidor (faltan MCP_RUNNER_URL y MCP_RUNNER_TOKEN)." />
-              )
-            }
-            return (
-              <>
-                <section className="flex flex-col gap-3">
-                  <SectionHeading as="h2" title="Configuración" />
-                  <QueryState
-                    query={config}
-                    loading="Cargando la configuración..."
-                    error={{ title: "No se pudo cargar la configuración." }}
-                  >
-                    {(saved) => <McpConfigEditor saved={saved.config} />}
-                  </QueryState>
-                </section>
-
-                <section className="flex flex-col gap-3">
-                  <SectionHeading as="h2" title="Servidores" />
-                  {list.data?.runnerReachable === false && (
-                    <Text as="p" variant="compact" tone="destructive">
-                      El ejecutor de MCP no responde: el estado de los
-                      servidores es desconocido.
-                    </Text>
-                  )}
-                  <QueryState
-                    query={list}
-                    loading="Cargando servidores..."
-                    error={{ title: "No se pudieron cargar los servidores." }}
-                    isEmpty={({ servers }) => servers.length === 0}
-                    empty={{
-                      title:
-                        "Aún no tienes ninguno: añádelo en la configuración de arriba.",
-                    }}
-                  >
-                    {({ servers }) => (
-                      <div className="@container">
-                        <ul className="grid gap-3 @2xl:grid-cols-2 @3xl:grid-cols-3">
-                          {servers.map((server) => (
-                            <li key={server.id} className="flex">
-                              <McpServerCard server={server} />
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </QueryState>
-                </section>
-              </>
-            )
-          }}
+          {() => (
+            <StateCard title="El ejecutor de MCP no está configurado en este servidor (faltan MCP_RUNNER_URL y MCP_RUNNER_TOKEN)." />
+          )}
         </QueryState>
       </div>
     </PageShell>

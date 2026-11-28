@@ -25,7 +25,14 @@ function editorText(draft: string | null, saved: string): string {
  * format. Saving replaces every server; a refusal names the server and the
  * key at fault, under the editor.
  */
-export function McpConfigEditor({ saved }: { saved: string }) {
+export function McpConfigEditor({
+  saved,
+  onSaved,
+}: {
+  saved: string
+  /** Called once a save went through, e.g. to close the sheet. */
+  onSaved?: () => void
+}) {
   const [draft, setDraft] = useState<string | null>(null)
   const save = useMcpConfigSave()
   const text = editorText(draft, saved)
@@ -38,6 +45,7 @@ export function McpConfigEditor({ saved }: { saved: string }) {
     try {
       await save.mutateAsync(text)
       setDraft(null)
+      onSaved?.()
     } catch {
       // The mutation toasted it; the message also stays under the editor.
     }
@@ -56,7 +64,7 @@ export function McpConfigEditor({ saved }: { saved: string }) {
           save.reset()
         }}
         placeholder={PLACEHOLDER}
-        className="min-h-80"
+        className="min-h-96"
         aria-invalid={ariaInvalid}
         aria-describedby="mcp-config-help"
       />

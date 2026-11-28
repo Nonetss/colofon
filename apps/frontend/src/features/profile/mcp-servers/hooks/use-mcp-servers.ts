@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { skipToken, useQuery } from "@tanstack/react-query"
 import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
 import { orpc } from "@/lib/orpc"
 
@@ -24,6 +24,24 @@ export function useMcpServersList(enabled: boolean) {
       enabled,
       refetchInterval: STATE_REFRESH_MS,
       refetchIntervalInBackground: false,
+    })
+  )
+}
+
+function toolsInput(id: string | null) {
+  if (id === null) return skipToken
+  return { id }
+}
+
+/**
+ * The tools one server declares, read once `id` is set. Reading them starts
+ * the server, which can take a while, so a failure isn't asked again.
+ */
+export function useMcpServerTools(id: string | null) {
+  return useQuery(
+    orpc.v1.mcpServer.tools.queryOptions({
+      input: toolsInput(id),
+      retry: false,
     })
   )
 }
