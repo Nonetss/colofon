@@ -1,8 +1,10 @@
 import { Text } from "@/components/shared/brand/typography"
+import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
 import { StatusTag } from "@/components/shared/data-display/status-dot"
 import { Hint } from "@/components/shared/feedback/hint"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
+import { SearchInput } from "@/components/shared/form/search-input"
 import { PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { SectionHeading } from "@/components/shared/layout/section-heading"
@@ -25,13 +27,20 @@ import {
   sharingLabel,
 } from "@/features/profile/secrets/model/secret-labels"
 import {
+  secretTexts,
+  sharedSecretTexts,
+} from "@/features/profile/secrets/model/secret-search"
+import {
   SecretFormDialog,
   type SecretListItem,
   SecretUsageSheet,
+  type SharedSecretItem,
   useSecretDelete,
   useSecretsList,
 } from "@/features/secrets/manage"
 import { useEditDialog } from "@/hooks/use-edit-dialog"
+import { useTextQueryParam } from "@/hooks/use-query-param"
+import { useSearchRows } from "@/hooks/use-search-rows"
 import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
 import { useTargetDialog } from "@/hooks/use-target-dialog"
 import { formatDate } from "@/lib/format"
@@ -42,6 +51,19 @@ const EditIcon = getIcon("actions", "edit")
 const DeleteIcon = getIcon("actions", "delete")
 const HistoryIcon = getIcon("actions", "history")
 const SecretIcon = getIcon("entities", "secret")
+
+const NO_SECRETS: SecretListItem[] = []
+const NO_SHARED_SECRETS: SharedSecretItem[] = []
+
+function ownSecretsOf(data: { secrets: SecretListItem[] } | undefined) {
+  if (data === undefined) return NO_SECRETS
+  return data.secrets
+}
+
+function sharedSecretsOf(data: { shared: SharedSecretItem[] } | undefined) {
+  if (data === undefined) return NO_SHARED_SECRETS
+  return data.shared
+}
 
 function lastUseLabel(secret: SecretListItem): string {
   if (secret.lastUsedAt === null) return "Sin usar"
@@ -56,7 +78,11 @@ function lastUseLabel(secret: SecretListItem): string {
 export function ProfileSecretsContent() {
   const list = useSecretsList()
   const { data } = list
-  const shared = data?.shared ?? []
+  const shared = sharedSecretsOf(data)
+  const own = ownSecretsOf(data)
+  const [query, setQuery] = useTextQueryParam("q", "")
+  const shownOwn = useSearchRows(own, query, secretTexts)
+  const shownShared = useSearchRows(shared, query, sharedSecretTexts)
   const enabled = data?.enabled === true
   const deleteSecret = useSecretDelete()
   const formDialog = useEditDialog<SecretListItem>()
@@ -84,6 +110,16 @@ export function ProfileSecretsContent() {
           }
         />
 
+        {enabled && own.length + shared.length > 0 && (
+          <SearchInput
+            label="Buscar secretos"
+            placeholder="Buscar por nombre, campo u origen"
+            value={query}
+            onValueChange={setQuery}
+            className="max-w-sm"
+          />
+        )}
+
         <QueryState
           query={list}
           loading="Cargando secretos..."
@@ -91,16 +127,25 @@ export function ProfileSecretsContent() {
           isEmpty={(read) => read.enabled && read.secrets.length === 0}
           empty={{ title: "Aún no tienes ninguno." }}
         >
-          {({ enabled, secrets }) => {
+          {({ enabled }) => {
             if (!enabled) {
               return (
                 <StateCard title="Los secretos no están configurados en este servidor (falta SECRETS_ENCRYPTION_KEY)." />
               )
             }
+            if (own.length > 0 && shownOwn.length === 0) {
+              return (
+                <FilteredEmpty
+                  message="Ninguno de tus secretos coincide con la búsqueda."
+                  onClear={() => setQuery("")}
+                  clearLabel="Borrar la búsqueda"
+                />
+              )
+            }
             return (
               <div className="@container">
                 <ul className="grid gap-3 @2xl:grid-cols-2 @3xl:grid-cols-3">
-                  {secrets.map((secret) => (
+                  {shownOwn.map((secret) => (
                     <li key={secret.id} className="flex">
                       <Card className="w-full gap-4 py-4">
                         <CardHeader className="px-4">
@@ -205,7 +250,7 @@ export function ProfileSecretsContent() {
           }}
         </QueryState>
 
-        {enabled && shared.length > 0 && (
+        {enabled && shownShared.length > 0 && (
           <section className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
               <SectionHeading as="h2" title="Compartidos contigo" />
@@ -217,7 +262,7 @@ export function ProfileSecretsContent() {
             </div>
             <div className="@container">
               <ul className="grid gap-3 @2xl:grid-cols-2 @3xl:grid-cols-3">
-                {shared.map((secret) => (
+                {shownShared.map((secret) => (
                   <li
                     key={`${secret.organization.id}-${secret.id}`}
                     className="flex"

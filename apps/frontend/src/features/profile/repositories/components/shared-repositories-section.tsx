@@ -6,8 +6,10 @@ import {
   useSharedRepositoriesList,
   useSharedRepositorySync,
 } from "@/features/profile/repositories/hooks/use-shared-repositories"
+import { sharedRepositoryTexts } from "@/features/profile/repositories/model/repository-search"
 import type { SharedRepository } from "@/features/profile/repositories/model/types"
 import { useTargetDialog } from "@/hooks/use-target-dialog"
+import { searchRows } from "@/lib/text-search"
 
 /** Slug of the repository a pending sync acts on, or `null`. */
 function syncingSlugOf(sync: {
@@ -20,15 +22,17 @@ function syncingSlugOf(sync: {
 
 /**
  * The repositories other users shared with the user through an organization.
- * Hidden while there are none, so most users never see it.
+ * Hidden while there are none, so most users never see it, or while none
+ * matches the page's search.
  */
-export function SharedRepositoriesSection() {
+export function SharedRepositoriesSection({ query }: { query: string }) {
   const list = useSharedRepositoriesList()
   const sync = useSharedRepositorySync()
   const pathDialog = useTargetDialog<SharedRepository>()
 
-  const repositories = list.data
-  if (repositories === undefined || repositories.length === 0) return null
+  if (list.data === undefined) return null
+  const repositories = searchRows(list.data, query, sharedRepositoryTexts)
+  if (repositories.length === 0) return null
 
   const syncingSlug = syncingSlugOf(sync)
 

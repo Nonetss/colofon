@@ -1,5 +1,6 @@
 import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
 import { DataTableView } from "@/components/shared/data-display/data-table-view"
+import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
 import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import { TableSection } from "@/features/profile/shared"
@@ -40,9 +41,11 @@ function secondaryOf(credential: {
 function OwnCredentials({
   credentials,
   context,
+  onClearSearch,
 }: {
   credentials: SshCredentialItem[]
   context: SshEditRowContext<SshCredentialItem>
+  onClearSearch: () => void
 }) {
   const { table, preferences } = useLocalDataTable({
     tableId: "profile-ssh-credentials",
@@ -59,6 +62,13 @@ function OwnCredentials({
       idPrefix="profile-ssh-credentials"
       onResetColumns={preferences.reset}
       scrollClassName="max-h-[70dvh]"
+      emptyMessage={
+        <FilteredEmpty
+          message="Ninguna credencial coincide con la búsqueda."
+          onClear={onClearSearch}
+          clearLabel="Borrar la búsqueda"
+        />
+      }
       rowState={(credential) => ({ muted: credential.unreadable })}
       renderControl={(credential, columnId) => {
         if (columnId === SSH_NAME_COLUMN) {
@@ -131,23 +141,33 @@ function SharedCredentials({
 export function SshCredentialsTab({
   credentials,
   shared,
+  total,
   context,
+  onClearSearch,
 }: {
+  /** The user's credentials that match the search. */
   credentials: SshCredentialItem[]
   shared: SharedSshCredentialItem[]
+  /** How many the user has, searched or not. */
+  total: number
+  onClearSearch: () => void
   context: SshEditRowContext<SshCredentialItem>
 }) {
   return (
     <div className="flex flex-col gap-8">
-      {credentials.length === 0 && (
+      {total === 0 && (
         <StateCard
           icon={<CredentialIcon className="size-6" />}
           title="Aún no tienes credenciales"
           description="Solo se crean aquí: tu IA nunca ve una contraseña ni una clave."
         />
       )}
-      {credentials.length > 0 && (
-        <OwnCredentials credentials={credentials} context={context} />
+      {total > 0 && (
+        <OwnCredentials
+          credentials={credentials}
+          context={context}
+          onClearSearch={onClearSearch}
+        />
       )}
       {shared.length > 0 && (
         <TableSection

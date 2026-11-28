@@ -1,5 +1,6 @@
 import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
 import { DataTableView } from "@/components/shared/data-display/data-table-view"
+import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
 import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import {
@@ -21,9 +22,15 @@ const groupActions = editActions<SshGroupItem>()
 /** The user's server groups: what they share with their organizations. */
 export function SshGroupsTab({
   groups,
+  total,
   context,
+  onClearSearch,
 }: {
+  /** The groups that match the search. */
   groups: SshGroupItem[]
+  /** How many the user has, searched or not. */
+  total: number
+  onClearSearch: () => void
   context: SshEditRowContext<SshGroupItem>
 }) {
   const { table, preferences } = useLocalDataTable({
@@ -35,7 +42,7 @@ export function SshGroupsTab({
     sortValues: sshGroupSortValues,
   })
 
-  if (groups.length === 0) {
+  if (total === 0) {
     return (
       <StateCard
         icon={<GroupIcon className="size-6" />}
@@ -51,6 +58,13 @@ export function SshGroupsTab({
       idPrefix="profile-ssh-groups"
       onResetColumns={preferences.reset}
       scrollClassName="max-h-[70dvh]"
+      emptyMessage={
+        <FilteredEmpty
+          message="Ningún grupo coincide con la búsqueda."
+          onClear={onClearSearch}
+          clearLabel="Borrar la búsqueda"
+        />
+      }
       renderControl={(group, columnId) => {
         if (columnId === SSH_NAME_COLUMN) {
           return (

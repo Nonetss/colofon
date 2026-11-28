@@ -5,6 +5,7 @@ import { DataTableView } from "@/components/shared/data-display/data-table-view"
 import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
+import { SearchInput } from "@/components/shared/form/search-input"
 import { HeroCount, PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { ResourceOverview } from "@/components/shared/resource/resource-overview"
@@ -27,9 +28,12 @@ import {
   useMcpServersList,
   useMcpServersStatus,
 } from "@/features/profile/mcp-servers/hooks/use-mcp-servers"
+import { mcpServerTexts } from "@/features/profile/mcp-servers/model/mcp-server-search"
 import type { McpServerItem } from "@/features/profile/mcp-servers/model/types"
 import { useColumnPreferences } from "@/hooks/use-column-preferences"
 import { columnPreferenceProps, useDataTable } from "@/hooks/use-data-table"
+import { useTextQueryParam } from "@/hooks/use-query-param"
+import { useSearchRows } from "@/hooks/use-search-rows"
 import { useSortQueryParam } from "@/hooks/use-sort-query-param"
 import { useTargetDialog } from "@/hooks/use-target-dialog"
 import { getIcon } from "@/lib/icon-registry"
@@ -89,9 +93,11 @@ function McpServersOverview() {
     MCP_SERVER_SORT_KEYS,
     MCP_SERVER_DEFAULT_SORT
   )
+  const [query, setQuery] = useTextQueryParam("q", "")
+  const shown = useSearchRows(servers, query, mcpServerTexts)
   const rows = useMemo(
-    () => sortRows(servers, sorting, mcpServerSortValues),
-    [servers, sorting]
+    () => sortRows(shown, sorting, mcpServerSortValues),
+    [shown, sorting]
   )
   const table = useDataTable({
     data: rows,
@@ -141,6 +147,17 @@ function McpServersOverview() {
             )}
           </div>
         }
+        filters={
+          servers.length > 0 && (
+            <SearchInput
+              label="Buscar servidores MCP"
+              placeholder="Buscar por nombre o comando"
+              value={query}
+              onValueChange={setQuery}
+              className="max-w-sm"
+            />
+          )
+        }
         query={{
           data: list.data,
           isPending: list.isPending,
@@ -152,7 +169,15 @@ function McpServersOverview() {
           icon: <McpServerIcon className="size-6" />,
           title: "No se pudieron cargar tus servidores MCP",
         }}
-        isEmpty={(data) => data.servers.length === 0}
+        isEmpty={() => shown.length === 0}
+        hasActiveFilters={servers.length > 0 && query.trim() !== ""}
+        filteredEmpty={{
+          icon: <McpServerIcon className="size-6" />,
+          title: "Ningún servidor coincide",
+          description: `No hay servidores que contengan “${query.trim()}”.`,
+          onClear: () => setQuery(""),
+          clearLabel: "Borrar la búsqueda",
+        }}
         empty={{
           icon: <McpServerIcon className="size-6" />,
           title: "Aún no tienes ninguno",

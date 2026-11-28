@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
+import { SearchInput } from "@/components/shared/form/search-input"
 import { HeroCount, PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { Button } from "@/components/ui/button"
@@ -11,7 +12,15 @@ import { SshCredentialsTab } from "@/features/profile/ssh/components/ssh-credent
 import { SshGroupsTab } from "@/features/profile/ssh/components/ssh-groups-tab"
 import { SshServersTab } from "@/features/profile/ssh/components/ssh-servers-tab"
 import {
+  credentialRowTexts,
+  groupTexts,
+  serverTexts,
+  sharedCredentialTexts,
+  sharedServerTexts,
+} from "@/features/profile/ssh/model/ssh-search"
+import {
   type SharedSshCredentialItem,
+  type SharedSshServerItem,
   SshCredentialFormDialog,
   type SshCredentialItem,
   SshGroupFormDialog,
@@ -27,6 +36,8 @@ import {
   useSshServersList,
 } from "@/features/ssh/manage"
 import { useEditDialog } from "@/hooks/use-edit-dialog"
+import { useTextQueryParam } from "@/hooks/use-query-param"
+import { useSearchRows } from "@/hooks/use-search-rows"
 import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
 import { useTargetDialog } from "@/hooks/use-target-dialog"
 import { getIcon } from "@/lib/icon-registry"
@@ -35,9 +46,21 @@ const AddIcon = getIcon("actions", "add")
 
 // Stable empty lists while a query loads, so the tables' rows keep their
 // identity between renders.
+const NO_SERVERS: SshServerItem[] = []
+const NO_SHARED_SERVERS: SharedSshServerItem[] = []
 const NO_GROUPS: SshGroupItem[] = []
 const NO_CREDENTIALS: SshCredentialItem[] = []
 const NO_SHARED_CREDENTIALS: SharedSshCredentialItem[] = []
+
+function ownServersOf(data: { servers: SshServerItem[] } | undefined) {
+  if (data === undefined) return NO_SERVERS
+  return data.servers
+}
+
+function sharedServersOf(data: { shared: SharedSshServerItem[] } | undefined) {
+  if (data === undefined) return NO_SHARED_SERVERS
+  return data.shared
+}
 
 function groupsOf(data: { groups: SshGroupItem[] } | undefined) {
   if (data === undefined) return NO_GROUPS
@@ -69,6 +92,15 @@ type Tab = (typeof TABS)[number]["value"]
 function countLabel(count: number, one: string, many: string): string {
   if (count === 1) return one
   return many
+}
+
+function tabCounts(
+  query: string,
+  totals: Record<Tab, number | undefined>,
+  matches: Record<Tab, number>
+): Record<Tab, number | undefined> {
+  if (query.trim() === "") return totals
+  return matches
 }
 
 /** The count a tab's trigger shows, or nothing before its list loads. */
@@ -106,12 +138,54 @@ export function ProfileSshContent() {
   const groups = useSshGroupsList()
   const credentials = useSshCredentialsList()
   const enabled = servers.data?.enabled === true
-  const counts: Record<Tab, number | undefined> = {
-    servers: servers.data?.servers.length,
-    groups: groups.data?.groups.length,
-    credentials: credentials.data?.credentials.length,
-  }
   const serverCount = servers.data?.servers.length ?? 0
+
+  const [query, setQuery] = useTextQueryParam("q", "")
+  const clearSearch = () => setQuery("")
+  const allServers = ownServersOf(servers.data)
+  const allSharedServers = sharedServersOf(servers.data)
+  const allGroups = groupsOf(groups.data)
+  const allCredentials = ownCredentialsOf(credentials.data)
+  const allSharedCredentials = sharedCredentialsOf(credentials.data)
+  const shownServers = useSearchRows(allServers, query, serverTexts)
+  const shownSharedServers = useSearchRows(
+    allSharedServers,
+    query,
+    sharedServerTexts
+  )
+  const shownGroups = useSearchRows(allGroups, query, groupTexts)
+  const shownCredentials = useSearchRows(
+    allCredentials,
+    query,
+    credentialRowTexts
+  )
+  const shownSharedCredentials = useSearchRows(
+    allSharedCredentials,
+    query,
+    sharedCredentialTexts
+  )
+  const searchable =
+    allServers.length +
+      allSharedServers.length +
+      allGroups.length +
+      allCredentials.length +
+      allSharedCredentials.length >
+    0
+  // While searching, each tab counts its matches, the shared ones included,
+  // so it says where they are.
+  const counts = tabCounts(
+    query,
+    {
+      servers: servers.data?.servers.length,
+      groups: groups.data?.groups.length,
+      credentials: credentials.data?.credentials.length,
+    },
+    {
+      servers: shownServers.length + shownSharedServers.length,
+      groups: shownGroups.length,
+      credentials: shownCredentials.length + shownSharedCredentials.length,
+    }
+  )
 
   const deleteServer = useSshServerDelete()
   const deleteGroup = useSshGroupDelete()
@@ -210,10 +284,21 @@ export function ProfileSshContent() {
                     </TabsTrigger>
                   ))}
                 </TabsList>
+                {searchable && (
+                  <SearchInput
+                    label="Buscar en SSH"
+                    placeholder="Buscar por nombre, host, usuario o grupo"
+                    value={query}
+                    onValueChange={setQuery}
+                    className="mt-4 max-w-sm"
+                  />
+                )}
                 <TabsContent value="servers" className="pt-4">
                   <SshServersTab
-                    servers={serverList.servers}
-                    shared={serverList.shared}
+                    servers={shownServers}
+                    shared={shownSharedServers}
+                    total={allServers.length}
+                    onClearSearch={clearSearch}
                     context={{
                       onUsage: usageSheet.open,
                       onEdit: serverDialog.openEdit,
@@ -223,7 +308,9 @@ export function ProfileSshContent() {
                 </TabsContent>
                 <TabsContent value="groups" className="pt-4">
                   <SshGroupsTab
-                    groups={groupsOf(groups.data)}
+                    groups={shownGroups}
+                    total={allGroups.length}
+                    onClearSearch={clearSearch}
                     context={{
                       onEdit: groupDialog.openEdit,
                       onDelete: confirmGroup.open,
@@ -232,8 +319,10 @@ export function ProfileSshContent() {
                 </TabsContent>
                 <TabsContent value="credentials" className="pt-4">
                   <SshCredentialsTab
-                    credentials={ownCredentialsOf(credentials.data)}
-                    shared={sharedCredentialsOf(credentials.data)}
+                    credentials={shownCredentials}
+                    shared={shownSharedCredentials}
+                    total={allCredentials.length}
+                    onClearSearch={clearSearch}
                     context={{
                       onEdit: credentialDialog.openEdit,
                       onDelete: confirmCredential.open,

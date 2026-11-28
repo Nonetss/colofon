@@ -1,4 +1,5 @@
 import { Text } from "@/components/shared/brand/typography"
+import { SearchInput } from "@/components/shared/form/search-input"
 import { HeroCount } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { ResourceOverview } from "@/components/shared/resource/resource-overview"
@@ -15,13 +16,24 @@ import {
   useMyRepositoryDelete,
   useMyRepositorySync,
 } from "@/features/profile/repositories/hooks/use-my-repositories"
+import { useSharedRepositoriesList } from "@/features/profile/repositories/hooks/use-shared-repositories"
+import { myRepositoryTexts } from "@/features/profile/repositories/model/repository-search"
 import type { MyRepository } from "@/features/profile/repositories/model/types"
 import { useEditDialog } from "@/hooks/use-edit-dialog"
+import { useTextQueryParam } from "@/hooks/use-query-param"
+import { useSearchRows } from "@/hooks/use-search-rows"
 import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
 import { getIcon } from "@/lib/icon-registry"
 
 const ContentRepositoryIcon = getIcon("entities", "contentRepository")
 const AddIcon = getIcon("actions", "add")
+
+const NO_REPOSITORIES: MyRepository[] = []
+
+function ownRepositoriesOf(data: MyRepository[] | undefined) {
+  if (data === undefined) return NO_REPOSITORIES
+  return data
+}
 
 function deleteDescription(repository: MyRepository): string {
   if (repository.hosted) {
@@ -44,7 +56,11 @@ export function ProfileRepositoriesContent() {
       deleteRepository.mutateAsync({ slug: repository.slug }),
   })
 
-  const repositories = list.data ?? []
+  const repositories = ownRepositoriesOf(list.data)
+  const sharedList = useSharedRepositoriesList()
+  const sharedCount = sharedList.data?.length ?? 0
+  const [query, setQuery] = useTextQueryParam("q", "")
+  const shown = useSearchRows(repositories, query, myRepositoryTexts)
   const countLabel = repositories.length === 1 ? "repositorio" : "repositorios"
   const syncingSlug = pendingSlugOf(syncRepository)
   const busySlug = pendingSlugOf(deleteRepository, syncRepository)
@@ -87,6 +103,17 @@ export function ProfileRepositoriesContent() {
             cinco minutos.
           </Text>
         }
+        filters={
+          repositories.length + sharedCount > 0 && (
+            <SearchInput
+              label="Buscar repositorios"
+              placeholder="Buscar por nombre, slug o URL"
+              value={query}
+              onValueChange={setQuery}
+              className="max-w-sm"
+            />
+          )
+        }
         query={{
           data: list.data,
           isPending: list.isPending,
@@ -100,7 +127,15 @@ export function ProfileRepositoriesContent() {
           description:
             "Comprueba tu conexión; si el problema continúa, inténtalo de nuevo más tarde.",
         }}
-        isEmpty={(data) => data.length === 0}
+        isEmpty={() => shown.length === 0}
+        hasActiveFilters={repositories.length > 0 && query.trim() !== ""}
+        filteredEmpty={{
+          icon: <ContentRepositoryIcon className="size-6" />,
+          title: "Ninguno de tus repositorios coincide",
+          description: `No tienes repositorios que contengan “${query.trim()}”.`,
+          onClear: () => setQuery(""),
+          clearLabel: "Borrar la búsqueda",
+        }}
         empty={{
           icon: <ContentRepositoryIcon className="size-6" />,
           title: "Aún no has añadido ninguno",
@@ -111,13 +146,13 @@ export function ProfileRepositoriesContent() {
           ),
         }}
       >
-        {(data) => (
+        {() => (
           <div className="@container">
             <ul
               aria-label="Tus repositorios"
               className="grid gap-4 @3xl:grid-cols-2"
             >
-              {data.map((repository) => (
+              {shown.map((repository) => (
                 <li key={repository.id} className="flex min-w-0">
                   <MyRepositoryCard
                     repository={repository}
@@ -135,7 +170,7 @@ export function ProfileRepositoriesContent() {
         )}
       </ResourceOverview>
 
-      <SharedRepositoriesSection />
+      <SharedRepositoriesSection query={query} />
 
       <GitCredentialsSection />
 

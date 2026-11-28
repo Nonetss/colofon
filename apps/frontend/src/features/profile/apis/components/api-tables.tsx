@@ -1,5 +1,6 @@
 import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
 import { DataTableView } from "@/components/shared/data-display/data-table-view"
+import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
 import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import type { OpenApiItem, SharedOpenApiItem } from "@/features/openapi/manage"
@@ -17,8 +18,13 @@ import {
   sharedApiColumns,
   sharedApiSortValues,
 } from "@/features/profile/apis/definitions/apis-columns.definition"
+import {
+  apiTexts,
+  sharedApiTexts,
+} from "@/features/profile/apis/model/api-search"
 import { TableSection } from "@/features/profile/shared"
 import { useLocalDataTable } from "@/hooks/use-data-table"
+import { useSearchRows } from "@/hooks/use-search-rows"
 import { formatRelativeDay } from "@/lib/format"
 import { getIcon } from "@/lib/icon-registry"
 
@@ -36,9 +42,11 @@ function secondaryOf(api: OpenApiItem): string | null {
 function OwnApis({
   apis,
   context,
+  onClearSearch,
 }: {
   apis: OpenApiItem[]
   context: ApiRowContext
+  onClearSearch: () => void
 }) {
   const { table, preferences } = useLocalDataTable({
     tableId: "profile-apis",
@@ -55,6 +63,13 @@ function OwnApis({
       idPrefix="profile-apis"
       onResetColumns={preferences.reset}
       scrollClassName="max-h-[70dvh]"
+      emptyMessage={
+        <FilteredEmpty
+          message="Ninguna API coincide con la búsqueda."
+          onClear={onClearSearch}
+          clearLabel="Borrar la búsqueda"
+        />
+      }
       rowState={(api) => ({ muted: api.status !== "usable" })}
       renderControl={(api, columnId) => {
         if (columnId === API_NAME_COLUMN) {
@@ -144,14 +159,21 @@ function SharedApis({
 export function ApiTables({
   apis,
   shared,
+  query,
+  onClearSearch,
   context,
   sharedContext,
 }: {
   apis: OpenApiItem[]
   shared: SharedOpenApiItem[]
+  /** The page's search; blank shows every API. */
+  query: string
+  onClearSearch: () => void
   context: ApiRowContext
   sharedContext: SharedApiRowContext
 }) {
+  const shownApis = useSearchRows(apis, query, apiTexts)
+  const shownShared = useSearchRows(shared, query, sharedApiTexts)
   return (
     <div className="flex flex-col gap-8">
       {apis.length === 0 && (
@@ -161,14 +183,20 @@ export function ApiTables({
           description="Da de alta una con la dirección de su documento OpenAPI y, si la necesita, su API key."
         />
       )}
-      {apis.length > 0 && <OwnApis apis={apis} context={context} />}
-      {shared.length > 0 && (
+      {apis.length > 0 && (
+        <OwnApis
+          apis={shownApis}
+          context={context}
+          onClearSearch={onClearSearch}
+        />
+      )}
+      {shownShared.length > 0 && (
         <TableSection
           title="Compartidas contigo"
-          count={shared.length}
+          count={shownShared.length}
           description="APIs que te comparten tus organizaciones. Tu IA las llama por su dirección completa con su credencial, sin verla; solo su propietario las edita."
         >
-          <SharedApis apis={shared} context={sharedContext} />
+          <SharedApis apis={shownShared} context={sharedContext} />
         </TableSection>
       )}
     </div>

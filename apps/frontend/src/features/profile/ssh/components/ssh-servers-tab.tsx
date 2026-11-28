@@ -1,5 +1,6 @@
 import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
 import { DataTableView } from "@/components/shared/data-display/data-table-view"
+import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
 import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import { TableSection } from "@/features/profile/shared"
@@ -36,9 +37,11 @@ function ownTable(servers: SshServerItem[]) {
 function OwnServers({
   servers,
   context,
+  onClearSearch,
 }: {
   servers: SshServerItem[]
   context: SshServerRowContext
+  onClearSearch: () => void
 }) {
   const { table, preferences } = useLocalDataTable(ownTable(servers))
   return (
@@ -48,6 +51,13 @@ function OwnServers({
       idPrefix="profile-ssh-servers"
       onResetColumns={preferences.reset}
       scrollClassName="max-h-[70dvh]"
+      emptyMessage={
+        <FilteredEmpty
+          message="Ningún servidor coincide con la búsqueda."
+          onClear={onClearSearch}
+          clearLabel="Borrar la búsqueda"
+        />
+      }
       renderControl={(server, columnId) => {
         if (columnId === SSH_NAME_COLUMN) {
           return (
@@ -115,22 +125,34 @@ function SharedServers({ servers }: { servers: SharedSshServerItem[] }) {
 export function SshServersTab({
   servers,
   shared,
+  total,
   context,
+  onClearSearch,
 }: {
+  /** The user's servers that match the search. */
   servers: SshServerItem[]
   shared: SharedSshServerItem[]
+  /** How many the user has, searched or not. */
+  total: number
+  onClearSearch: () => void
   context: SshServerRowContext
 }) {
   return (
     <div className="flex flex-col gap-8">
-      {servers.length === 0 && (
+      {total === 0 && (
         <StateCard
           icon={<ServerIcon className="size-6" />}
           title="Aún no tienes servidores"
           description="Crea una credencial y después el servidor, o pídeselo a tu IA con ssh_save_server."
         />
       )}
-      {servers.length > 0 && <OwnServers servers={servers} context={context} />}
+      {total > 0 && (
+        <OwnServers
+          servers={servers}
+          context={context}
+          onClearSearch={onClearSearch}
+        />
+      )}
       {shared.length > 0 && (
         <TableSection
           title="Compartidos contigo"

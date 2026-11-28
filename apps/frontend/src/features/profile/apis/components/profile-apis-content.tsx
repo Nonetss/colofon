@@ -1,5 +1,6 @@
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
+import { SearchInput } from "@/components/shared/form/search-input"
 import { HeroCount, PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { Button } from "@/components/ui/button"
@@ -15,6 +16,7 @@ import {
 } from "@/features/openapi/manage"
 import { ApiTables } from "@/features/profile/apis/components/api-tables"
 import { useEditDialog } from "@/hooks/use-edit-dialog"
+import { useTextQueryParam } from "@/hooks/use-query-param"
 import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
 import { useTargetDialog } from "@/hooks/use-target-dialog"
 import { getIcon } from "@/lib/icon-registry"
@@ -35,6 +37,10 @@ export function ProfileApisContent() {
   const apis = useOpenApisList()
   const enabled = apis.data?.enabled === true
   const apiCount = apis.data?.apis.length ?? 0
+
+  const [query, setQuery] = useTextQueryParam("q", "")
+  const sharedCount = apis.data?.shared.length ?? 0
+  const searchable = enabled && apiCount + sharedCount > 0
 
   const deleteApi = useOpenApiDelete()
   const refreshApi = useOpenApiRefresh()
@@ -69,6 +75,16 @@ export function ProfileApisContent() {
           }
         />
 
+        {searchable && (
+          <SearchInput
+            label="Buscar APIs"
+            placeholder="Buscar por nombre, descripción o URL"
+            value={query}
+            onValueChange={setQuery}
+            className="max-w-sm"
+          />
+        )}
+
         <QueryState
           query={apis}
           loading="Cargando tus APIs..."
@@ -84,6 +100,8 @@ export function ProfileApisContent() {
               <ApiTables
                 apis={apiList.apis}
                 shared={apiList.shared}
+                query={query}
+                onClearSearch={() => setQuery("")}
                 context={{
                   onOperations: operationsSheet.open,
                   onRefresh: (api) =>
