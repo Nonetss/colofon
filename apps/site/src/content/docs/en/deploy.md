@@ -20,7 +20,7 @@ It reads your answers from the terminal even when piped, and asks for:
 2. The **trusted internal git hosts** users may add repositories from (optional; see [Configuration](../configuration/#content)).
 3. The **first admin**: name, email and a password of at least 8 characters.
 
-Then it generates `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET` and `SECRETS_ENCRYPTION_KEY` with `openssl`, writes `.env` with mode `600`, downloads `compose.prod.yml` if it is missing and, if you say so, pulls the images and starts the stack. It refuses to run when a `.env` already exists, so it never overwrites an installation. `PB_REF` (`… | PB_REF=v0.1.0 bash`) picks the branch or tag of `compose.prod.yml` it downloads; the images stay on `:main`.
+Then it generates `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY` and `MCP_RUNNER_TOKEN` with `openssl`, writes `.env` with mode `600`, downloads `compose.prod.yml` if it is missing and, if you say so, pulls the images and starts the stack. It refuses to run when a `.env` already exists, so it never overwrites an installation. `PB_REF` (`… | PB_REF=v0.1.0 bash`) picks the branch or tag of `compose.prod.yml` it downloads; the images stay on `:main`.
 
 ## By hand
 
@@ -36,6 +36,7 @@ Generate the secrets:
 | `POSTGRES_PASSWORD` | `openssl rand -hex 32` |
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 48` |
 | `SECRETS_ENCRYPTION_KEY` (optional) | `openssl rand -base64 32` |
+| `MCP_RUNNER_TOKEN` (optional) | `openssl rand -hex 32` |
 
 Then fill in `.env`, with the database password repeated inside `DATABASE_URL`:
 
@@ -46,6 +47,7 @@ POSTGRES_PASSWORD='…'
 DATABASE_URL='postgresql://postgres:…@db:5432/colofon'
 BETTER_AUTH_SECRET='…'
 SECRETS_ENCRYPTION_KEY='…'
+MCP_RUNNER_TOKEN='…'
 
 ADMIN_NAME='Admin'
 ADMIN_EMAIL='admin@example.com'

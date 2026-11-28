@@ -33,6 +33,7 @@ The backend serves an MCP server at `/mcp` (Streamable HTTP, stateless), named `
 - `skills`, `skill`: list the Agent Skills and read one.
 - `my_repositories`, `add_repository`, `sync`: the user's own repositories and saved credentials (never tokens), add one, and sync one now after pushing instead of waiting for the five-minute refresh.
 - `secrets`, `request`: only when the server has `SECRETS_ENCRYPTION_KEY` set (below).
+- `mcp_servers`, `mcp_tools`, `mcp_call`: only when the server has the MCP runner configured. They list the MCP servers an admin installed on the site (the user's own or shared through an organization), show one's tools and call one, so an agent connected only to Colofon uses them without installing anything.
 
 The API key dialog gives the config for each client with the new key filled in. For Claude Code:
 

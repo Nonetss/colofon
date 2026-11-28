@@ -6,7 +6,7 @@ order: 1
 
 Colofon es una plataforma para documentar sistemas (la infraestructura del trabajo, un proyecto personal o cualquier otra cosa) que sirve igual a las personas y a los agentes de IA. La documentación vive en repositorios git propios, como páginas MDX, un catálogo en YAML y diagramas en JSON. La plataforma los sincroniza, los muestra como un sitio con una barra lateral por repositorio y sirve el mismo contenido a los agentes como Markdown, `llms.txt` y un servidor MCP.
 
-Se distribuye como tres imágenes Docker (gateway, frontend y backend) más PostgreSQL.
+Se distribuye como cuatro imágenes Docker (gateway, frontend, backend y ejecutor de MCP) más PostgreSQL.
 
 ## Principios
 

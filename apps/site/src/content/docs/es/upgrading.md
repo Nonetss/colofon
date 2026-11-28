@@ -13,7 +13,7 @@ docker compose -f compose.prod.yml --env-file .env pull
 docker compose -f compose.prod.yml --env-file .env up -d --remove-orphans
 ```
 
-El backend aplica las migraciones nuevas de la base de datos al arrancar y vuelve a sincronizar todos los repositorios de contenido, así que no hay ningún paso aparte. Actualiza las tres imágenes (gateway, frontend y backend) a la vez: se construyen desde el mismo commit. Antes, haz una [copia de seguridad](../deploy/#copias-de-seguridad).
+El backend aplica las migraciones nuevas de la base de datos al arrancar y vuelve a sincronizar todos los repositorios de contenido, así que no hay ningún paso aparte. Actualiza las cuatro imágenes (gateway, frontend, backend y ejecutor de MCP) a la vez: se construyen desde el mismo commit. Antes, haz una [copia de seguridad](../deploy/#copias-de-seguridad).
 
 Cuando una versión cambia el propio fichero compose, vuelve a descargarlo antes del `pull`:
 

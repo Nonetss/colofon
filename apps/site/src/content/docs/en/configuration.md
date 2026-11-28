@@ -42,6 +42,13 @@ Generate the password with `openssl rand -hex 32`: it ends up inside `DATABASE_U
 
 > Losing or changing `SECRETS_ENCRYPTION_KEY` makes every stored secret unreadable; users have to save them again. Back it up with `.env`.
 
+## Hosted MCP servers
+
+| Variable | What it is |
+| --- | --- |
+| `MCP_RUNNER_TOKEN` | The token the backend sends the MCP runner, and the only variable the runner receives. At least 32 characters (`openssl rand -hex 32`). Optional: without it, hosted MCP servers are off and `/me/mcp` says so. |
+| `MCP_RUNNER_URL` | Where the backend reaches the runner. The compose files set it to `http://mcp-runner:3100`; in native development it is `http://localhost:3100`. |
+
 ## Content
 
 | Variable | What it is |

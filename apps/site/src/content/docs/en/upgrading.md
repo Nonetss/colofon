@@ -13,7 +13,7 @@ docker compose -f compose.prod.yml --env-file .env pull
 docker compose -f compose.prod.yml --env-file .env up -d --remove-orphans
 ```
 
-The backend applies any new database migration when it starts, and syncs every content repository again, so there is no separate step. Upgrade the three images (gateway, frontend and backend) together: they are built from the same commit. Take a [backup](../deploy/#what-to-back-up) first.
+The backend applies any new database migration when it starts, and syncs every content repository again, so there is no separate step. Upgrade the four images (gateway, frontend, backend and MCP runner) together: they are built from the same commit. Take a [backup](../deploy/#what-to-back-up) first.
 
 When a release changes the compose file itself, download it again before pulling:
 

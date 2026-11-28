@@ -44,7 +44,9 @@ const paths: { title: string; hops: Hop[] }[] = [
         tech: "Hono · MCP",
         port: ":3000",
         note: dict.arch.roles.clones,
+        via: "mcp_call",
       },
+      { name: n.runner, tech: dict.arch.roles.runner, port: ":3100" },
     ],
   },
 ]

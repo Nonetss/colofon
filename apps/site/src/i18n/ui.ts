@@ -119,10 +119,10 @@ const en = {
   },
   arch: {
     heading: "How it fits together",
-    lede: "Three app images plus PostgreSQL, run with Docker Compose. Browsers and agents only talk to the Caddy gateway, which sends the API, the MCP and the hosted git repositories to the backend and everything else to the frontend. The backend owns the database and the clones of every content repository.",
+    lede: "Four app images plus PostgreSQL, run with Docker Compose. Browsers and agents only talk to the Caddy gateway, which sends the API, the MCP and the hosted git repositories to the backend and everything else to the frontend. The backend owns the database and the clones of every content repository, and hands the hosted MCP servers' calls to the MCP runner, which sees nothing but its token.",
     diagramTitle: "Topology",
     diagramDesc:
-      "The browser and AI agents reach the Caddy gateway on port 80. The gateway sends /rpc, /api, /git, /mcp, /scalar and /openapi.json to the Hono backend on port 3000 and every other path to the Astro frontend on port 4321. The backend reads and writes PostgreSQL and fetches the content repositories from their git remotes.",
+      "The browser and AI agents reach the Caddy gateway on port 80. The gateway sends /rpc, /api, /git, /mcp, /scalar and /openapi.json to the Hono backend on port 3000 and every other path to the Astro frontend on port 4321. The backend reads and writes PostgreSQL, fetches the content repositories from their git remotes and sends the hosted MCP servers' tool calls to the MCP runner on port 3100, on a network it shares with the backend alone.",
     legendHttp: "Connection, labelled with its protocol or route",
     legendOptional: "Outbound: only for repositories on an external remote",
     published: "published",
@@ -137,6 +137,7 @@ const en = {
       backend: "Backend",
       postgres: "PostgreSQL",
       remote: "Git remotes",
+      runner: "MCP runner",
     },
     roles: {
       frontend: "Astro SSR · React",
@@ -144,6 +145,7 @@ const en = {
       postgres: "users · repositories",
       remote: "GitHub, Gitea…",
       clones: "content clones",
+      runner: "uvx · npx · stdio",
     },
     routing: {
       heading: "Gateway routing",
@@ -312,10 +314,10 @@ const es: Dictionary = {
   },
   arch: {
     heading: "Cómo está montado",
-    lede: "Tres imágenes de la aplicación más PostgreSQL, levantadas con Docker Compose. Navegadores y agentes solo hablan con el gateway Caddy, que manda la API, el MCP y los repositorios git alojados al backend y todo lo demás al frontend. El backend es el dueño de la base de datos y de las copias de cada repositorio de contenido.",
+    lede: "Cuatro imágenes de la aplicación más PostgreSQL, levantadas con Docker Compose. Navegadores y agentes solo hablan con el gateway Caddy, que manda la API, el MCP y los repositorios git alojados al backend y todo lo demás al frontend. El backend es el dueño de la base de datos y de las copias de cada repositorio de contenido, y pasa las llamadas a los servidores MCP alojados al ejecutor de MCP, que solo ve su token.",
     diagramTitle: "Topología",
     diagramDesc:
-      "El navegador y los agentes de IA llegan al gateway Caddy por el puerto 80. El gateway manda /rpc, /api, /git, /mcp, /scalar y /openapi.json al backend Hono en el puerto 3000 y cualquier otra ruta al frontend Astro en el 4321. El backend lee y escribe en PostgreSQL y trae los repositorios de contenido de sus remotos git.",
+      "El navegador y los agentes de IA llegan al gateway Caddy por el puerto 80. El gateway manda /rpc, /api, /git, /mcp, /scalar y /openapi.json al backend Hono en el puerto 3000 y cualquier otra ruta al frontend Astro en el 4321. El backend lee y escribe en PostgreSQL, trae los repositorios de contenido de sus remotos git y manda las llamadas a los servidores MCP alojados al ejecutor de MCP en el puerto 3100, en una red que solo comparte con él.",
     legendHttp: "Conexión, con su protocolo o ruta",
     legendOptional: "Saliente: solo para repositorios en un remoto externo",
     published: "publicado",
@@ -330,6 +332,7 @@ const es: Dictionary = {
       backend: "Backend",
       postgres: "PostgreSQL",
       remote: "Remotos git",
+      runner: "Ejecutor de MCP",
     },
     roles: {
       frontend: "Astro SSR · React",
@@ -337,6 +340,7 @@ const es: Dictionary = {
       postgres: "usuarios · repositorios",
       remote: "GitHub, Gitea…",
       clones: "copias del contenido",
+      runner: "uvx · npx · stdio",
     },
     routing: {
       heading: "Enrutado del gateway",

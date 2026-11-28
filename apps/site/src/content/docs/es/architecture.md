@@ -4,14 +4,15 @@ description: Los servicios del stack, cómo enruta el gateway cada petición y d
 order: 8
 ---
 
-`compose.prod.yml` levanta cuatro servicios en una red de Docker. Solo el gateway publica un puerto; el resto solo es accesible dentro de la red.
+`compose.prod.yml` levanta cinco servicios. Solo el gateway publica un puerto; el resto solo es accesible dentro de las redes de Docker.
 
 | Servicio | Imagen | Hace |
 | --- | --- | --- |
 | `gateway` | `ghcr.io/nonetss/colofon-gateway` | Caddy. La única entrada pública, en `FRONTEND_PORT` (puerto `80` del contenedor). |
 | `frontend` | `ghcr.io/nonetss/colofon-frontend` | Astro renderizado en el servidor, con islas de React: el lector de documentación, `/me` y `/admin`. Puerto `4321`. |
 | `backend` | `ghcr.io/nonetss/colofon-backend` | Hono y oRPC sobre Bun: la API, el servidor git de los repositorios alojados y el MCP. Puerto `3000`. |
-| `db` | `postgres:17` | Usuarios, sesiones, API keys, los repositorios de contenido y las tareas programadas. |
+| `mcp-runner` | `ghcr.io/nonetss/colofon-mcp-runner` | Ejecuta los servidores MCP que los administradores instalan en `/me/mcp` (`uvx`, `npx`, stdio) y pasa sus herramientas al backend. Puerto `3100`, en una red que solo comparte con el backend y con solo `MCP_RUNNER_TOKEN` en su entorno. |
+| `db` | `postgres:17` | Usuarios, sesiones, API keys, los repositorios de contenido, los servidores MCP alojados y las tareas programadas. |
 
 ## Un solo origen
 
@@ -45,6 +46,7 @@ Cada repositorio de contenido es una fila de la base de datos con su URL de git,
 | --- | --- | --- |
 | `content_data` | `/app/.content` | Un clon por repositorio. Desechable: la siguiente sincronización lo reconstruye. |
 | `hosted_data` | `/app/.hosted` | El repositorio bare de cada repositorio alojado en la plataforma, quizá la única copia de su historial. |
+| `mcp_data` | (el servicio `mcp-runner`) | La carpeta de cada servidor MCP alojado y las cachés de `uv` y `npm`. Desechable: los paquetes se vuelven a descargar. |
 | `db_data` | (el servicio `db`) | La base de datos. |
 
 Un repositorio se sincroniza al arrancar, cada cinco minutos, cuando se crea o cambian su URL o su rama, y a petición desde su tarjeta o con la herramienta `sync` del MCP. Uno alojado se sincroniza en cuanto alguien hace push a `/git/<slug>.git`.

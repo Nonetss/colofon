@@ -42,6 +42,13 @@ Genera la contraseña con `openssl rand -hex 32`: acaba dentro de `DATABASE_URL`
 
 > Perder o cambiar `SECRETS_ENCRYPTION_KEY` deja ilegibles todos los secretos guardados, y los usuarios tienen que volver a guardarlos. Haz copia de ella con el `.env`.
 
+## Servidores MCP alojados
+
+| Variable | Qué es |
+| --- | --- |
+| `MCP_RUNNER_TOKEN` | El token que el backend manda al ejecutor de MCP, y la única variable que recibe el ejecutor. Al menos 32 caracteres (`openssl rand -hex 32`). Opcional: sin él, los servidores MCP alojados están desactivados y `/me/mcp` lo dice. |
+| `MCP_RUNNER_URL` | Dónde encuentra el backend al ejecutor. Los compose la ponen a `http://mcp-runner:3100`; en desarrollo nativo es `http://localhost:3100`. |
+
 ## Contenido
 
 | Variable | Qué es |

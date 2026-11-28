@@ -4,14 +4,15 @@ description: The services of the stack, how the gateway routes each request and 
 order: 8
 ---
 
-`compose.prod.yml` runs four services on one Docker network. Only the gateway publishes a port; the rest are reachable only inside the network.
+`compose.prod.yml` runs five services. Only the gateway publishes a port; the rest are reachable only inside Docker's networks.
 
 | Service | Image | Does |
 | --- | --- | --- |
 | `gateway` | `ghcr.io/nonetss/colofon-gateway` | Caddy. The single public entry point, on `FRONTEND_PORT` (container port `80`). |
 | `frontend` | `ghcr.io/nonetss/colofon-frontend` | Astro rendered on the server, with React islands: the documentation reader, `/me` and `/admin`. Port `4321`. |
 | `backend` | `ghcr.io/nonetss/colofon-backend` | Hono and oRPC on Bun: the API, the git server of hosted repositories and the MCP. Port `3000`. |
-| `db` | `postgres:17` | Users, sessions, API keys, the content repositories and the scheduled jobs. |
+| `mcp-runner` | `ghcr.io/nonetss/colofon-mcp-runner` | Runs the MCP servers admins install at `/me/mcp` (`uvx`, `npx`, stdio) and relays their tools to the backend. Port `3100`, on a network shared with the backend alone, with only `MCP_RUNNER_TOKEN` in its environment. |
+| `db` | `postgres:17` | Users, sessions, API keys, the content repositories, the hosted MCP servers and the scheduled jobs. |
 
 ## One origin
 
@@ -45,6 +46,7 @@ Each content repository is a row in the database with its git URL, branch and co
 | --- | --- | --- |
 | `content_data` | `/app/.content` | One clone per repository. Disposable: the next sync rebuilds it. |
 | `hosted_data` | `/app/.hosted` | The bare repository of each repository hosted on the platform, possibly the only copy of its history. |
+| `mcp_data` | (the `mcp-runner` service) | Each hosted MCP server's folder and the `uv` and `npm` caches. Disposable: packages are downloaded again. |
 | `db_data` | (the `db` service) | The database. |
 
 A repository is synced on startup, every five minutes, when it is created or its URL or branch changes, and on demand from its card or the MCP's `sync` tool. A hosted repository is synced as soon as someone pushes to it at `/git/<slug>.git`.

@@ -12,7 +12,7 @@ const n = dict.arch.nodes
 const r = dict.arch.roles
 
 // Topology of the Docker Compose stack (compose.prod.yml), drawn with the
-// site tokens so it follows the theme. Coordinates are in the 1200×410 space
+// site tokens so it follows the theme. Coordinates are in the 1200×500 space
 // (the viewBox crops the empty top 40); every box is 76 high and labelled from
 // its centre.
 interface Box {
@@ -31,6 +31,7 @@ const boxes: Box[] = [
   { x: 640, y: 232, w: 240, name: n.backend, port: ":3000", role: r.backend },
   { x: 960, y: 140, w: 220, name: n.postgres, port: ":5432", role: r.postgres },
   { x: 960, y: 310, w: 220, name: n.remote, role: r.remote },
+  { x: 640, y: 404, w: 240, name: n.runner, port: ":3100", role: r.runner },
 ]
 
 interface Edge {
@@ -68,6 +69,13 @@ const edges: Edge[] = [
     anchor: "start",
   },
   {
+    d: "M760,308 V398",
+    label: "mcp_call",
+    lx: 772,
+    ly: 358,
+    anchor: "start",
+  },
+  {
     d: "M880,286 H920 V348 H954",
     optional: true,
     label: "git",
@@ -79,7 +87,7 @@ const edges: Edge[] = [
 ---
 
 <svg
-  viewBox="0 40 1200 370"
+  viewBox="0 40 1200 460"
   role="img"
   aria-labelledby="arch-diagram-title arch-diagram-desc"
   class:list={["h-auto w-full", className]}
