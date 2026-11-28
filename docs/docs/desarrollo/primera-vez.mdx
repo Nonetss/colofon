@@ -2,9 +2,9 @@
 title: Primera vez
 description: Los pasos para dejar el proyecto listo para arrancar en una copia de trabajo nueva
 commands: [setup-dev, postgres-start]
-env_vars: [database-url, better-auth-secret, secrets-encryption-key, admin-email, admin-name, admin-password]
+env_vars: [database-url, better-auth-secret, secrets-encryption-key, mcp-runner-url, mcp-runner-token, admin-email, admin-name, admin-password]
 order: 1
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 1. Instala las dependencias:
@@ -19,7 +19,7 @@ updated: 2026-10-18
    bun run setup:dev
    ```
 
-   Copia `.env.example` y rellena con `openssl` los secretos (`BETTER_AUTH_SECRET` y `SECRETS_ENCRYPTION_KEY`) y el administrador inicial (`ADMIN_EMAIL=admin@colofon.local`, `ADMIN_NAME=Admin` y una `ADMIN_PASSWORD` aleatoria). El fichero se crea con permisos `600`.
+   Copia `.env.example` y rellena con `openssl` los secretos (`BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY` y `MCP_RUNNER_TOKEN`), activa `MCP_RUNNER_URL=http://localhost:3100` y crea el administrador inicial (`ADMIN_EMAIL=admin@colofon.local`, `ADMIN_NAME=Admin` y una `ADMIN_PASSWORD` aleatoria). El fichero se crea con permisos `600`.
 
 3. **Guarda la contraseña del administrador**, que `setup:dev` imprime al terminar: no queda guardada en ningún otro sitio que el `.env`.
 
@@ -30,6 +30,8 @@ updated: 2026-10-18
 6. La primera vez, [confía en el certificado local](certificado.mdx) del gateway y entra en `https://localhost:4321` con el administrador.
 
 El resto de variables (OIDC, `TRUSTED_GIT_HOSTS`…) son opcionales y vienen comentadas en `.env.example`; están en [Configuración](../configuracion/index.mdx).
+
+Si tu `.env` es anterior al ejecutor de MCP, no lo regeneres: añade a mano `MCP_RUNNER_URL=http://localhost:3100` y `MCP_RUNNER_TOKEN` (`openssl rand -hex 32`).
 
 ## Si algo falla
 

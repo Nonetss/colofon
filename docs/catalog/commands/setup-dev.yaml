@@ -1,6 +1,6 @@
 command: "bun run setup:dev"
 area: "dev"
-purpose: "Crea el .env de la raíz desde .env.example con secretos aleatorios y el admin inicial"
+purpose: "Crea el .env de la raíz desde .env.example con secretos aleatorios, el ejecutor de MCP y el admin inicial"
 page: "desarrollo/primera-vez"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

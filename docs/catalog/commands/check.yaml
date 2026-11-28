@@ -3,4 +3,4 @@ area: "validation"
 purpose: "Biome: formato, lint y orden de imports, corrigiendo lo que puede"
 page: "desarrollo/validacion"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

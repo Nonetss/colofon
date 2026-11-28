@@ -3,4 +3,4 @@ purpose: "Probar en local un stack parecido a producción, construido desde el c
 start: "bun run docker:up"
 page: "docker-despliegue/compose-local"
 source: compose.yml
-updated: 2026-10-18
+updated: 2026-11-28

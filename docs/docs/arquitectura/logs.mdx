@@ -1,10 +1,10 @@
 ---
 title: Logs
 description: Cómo se ven los logs en desarrollo y en producción, cómo seguir una petición y qué nivel lleva cada error
-workspaces: [logger, backend, frontend]
+workspaces: [logger, backend, frontend, mcp-runner]
 env_vars: [log-level, node-env]
 order: 4
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Todos los workspaces usan el mismo logger, `@nonete/logger`, sobre pino, y
@@ -14,11 +14,13 @@ hay trazas ni una interfaz para consultarlos. En Docker se leen con
 
 - **En desarrollo** sale formateado y con colores; **en producción**
   (`NODE_ENV=production`) como JSON, una línea por evento.
-- **Cada línea lleva el campo `service`**: `backend` o `frontend`. Las del
-  contenido llevan además `module: content`.
-- **El nivel mínimo del backend** lo fija `LOG_LEVEL` (por defecto `info`). El
-  frontend registra siempre desde `info` y decide el formato por su propio
-  build (JSON en el compilado, con colores en `astro dev`).
+- **Cada línea lleva el campo `service`**: `backend`, `frontend` o
+  `mcp-runner`. Algunas llevan además `module`: `content` las del contenido y
+  `hosted-mcp` las llamadas a servidores MCP alojados.
+- **El nivel mínimo del backend y del ejecutor de MCP** lo fija `LOG_LEVEL`
+  (por defecto `info`). El frontend registra siempre desde `info` y decide el
+  formato por su propio build (JSON en el compilado, con colores en
+  `astro dev`).
 
 ## Seguir una petición
 
@@ -30,6 +32,16 @@ hay trazas ni una interfaz para consultarlos. En Docker se leen con
 - **Al terminar** se escribe `request completed` con el estado, lo que tardó
   (`latencyMs`) y el usuario (`userId`, `email`), si lo hay. Sale como `info`,
   como `warn` si el estado es 4xx y como `error` si es 5xx.
+
+## Los servidores MCP alojados
+
+- El backend registra cada llamada `mcp_call` con quién la hizo, la API key, el
+  servidor y su dueño, la herramienta, el resultado y la duración, nunca con los
+  argumentos ni la respuesta.
+- El ejecutor registra cuándo arranca, reinicia, falla o para por inactividad
+  cada servidor.
+- Lo que un servidor escribe en `stderr` no va a los logs: el ejecutor guarda
+  sus últimas 100 líneas en memoria y se ven en `/me/mcp`.
 
 ## Errores de los procedimientos
 

@@ -1,6 +1,6 @@
 command: "bun run test"
 area: "validation"
-purpose: "Los tests unitarios de packages/api, packages/content, packages/cron y apps/frontend"
+purpose: "Los tests unitarios de packages/api, packages/content, packages/cron, apps/frontend y apps/mcp-runner"
 page: "desarrollo/validacion"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

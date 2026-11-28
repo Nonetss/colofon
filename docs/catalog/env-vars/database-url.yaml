@@ -4,4 +4,4 @@ required: true
 meaning: "La conexión a PostgreSQL; bun run dev la sustituye por la de su propio servicio db"
 page: "configuracion"
 source: packages/env/src/server.ts
-updated: 2026-10-18
+updated: 2026-11-28

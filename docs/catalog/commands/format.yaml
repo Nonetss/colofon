@@ -1,6 +1,6 @@
 command: "bun run format"
 area: "validation"
-purpose: "Solo el formato de Biome, sin lint"
+purpose: "Biome solo para el formato y el orden de imports, sin lint"
 page: "desarrollo/validacion"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

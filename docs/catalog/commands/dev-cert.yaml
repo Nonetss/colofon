@@ -3,4 +3,4 @@ area: "dev"
 purpose: "Exporta la raíz de la autoridad local del gateway a caddy-local-root.crt"
 page: "desarrollo/certificado"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

@@ -3,4 +3,4 @@ area: "services"
 purpose: "Arranca solo PostgreSQL en 127.0.0.1, para el desarrollo en nativo"
 page: "desarrollo/base-de-datos"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

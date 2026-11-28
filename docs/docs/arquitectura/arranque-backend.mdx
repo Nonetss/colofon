@@ -1,10 +1,10 @@
 ---
 title: Arranque y apagado del backend
 description: Qué hace el backend al arrancar, en qué orden se apaga y por qué sobrevive a la recarga en caliente
-workspaces: [backend, db, cron, content]
+workspaces: [backend, db, cron, content, mcp-runner]
 env_vars: [admin-email, admin-password, admin-name, database-url]
 order: 2
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 ## Al arrancar
@@ -48,6 +48,18 @@ Si un paso falla, lo registra y sigue con el siguiente, y al final sale con
 código 1. Si algo se cuelga, a los 8 segundos sale igualmente con código 1,
 antes de que Docker mande `SIGKILL` (10 segundos por defecto).
 
+## El ejecutor de MCP va aparte
+
+El backend no espera al ejecutor de MCP ni lo comprueba al arrancar, y en los
+compose no depende de él: si no está, todo lo demás funciona y solo fallan los
+servidores alojados.
+
+`apps/mcp-runner` arranca solo con `MCP_RUNNER_TOKEN`; sin un token de al menos
+32 caracteres da un error de validación y no atiende. No arranca ningún servidor hasta
+que se lo piden, y para los que llevan 15 minutos sin uso. Con `SIGINT` o
+`SIGTERM` deja de atender, para todos sus procesos y sale; si algo se cuelga,
+sale a los 8 segundos.
+
 ## Con `bun --hot`
 
 En desarrollo, el script `dev` del backend es `bun run --hot src/index.ts`,
@@ -56,7 +68,8 @@ que vuelve a ejecutar el fichero de entrada con cada cambio (también con un
 seed y el planificador, ni acumular manejadores de señales en cada recarga, el
 servidor y una marca de «ya arrancado» se guardan en `globalThis`, que
 sobrevive a las recargas. El servidor se recarga en el mismo puerto gracias a
-un `id` fijo.
+un `id` fijo. El ejecutor hace lo mismo con sus procesos: sobreviven a la
+recarga y solo se cambian las rutas.
 
 ## Cuando algo falla
 

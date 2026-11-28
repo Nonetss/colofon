@@ -2,32 +2,41 @@
 title: Docker y despliegue
 description: Qué fichero compose usar para cada forma de ejecutar colofon, la regla que comparten todos (solo el gateway publica un puerto) y dónde guardan sus datos
 compose_files: [dev, local, prod, gateway]
-workspaces: [gateway, backend, frontend]
-updated: 2026-10-18
+workspaces: [gateway, backend, frontend, mcp-runner]
+updated: 2026-11-28
 ---
 
 Hay cuatro ficheros compose, uno por forma de ejecutar el proyecto:
 
 <Entities type="compose-files" />
 
-Los tres de la raíz levantan las tres imágenes de la aplicación (frontend, backend y gateway) y una PostgreSQL (`postgres:17`, base de datos `colofon`). `apps/gateway/compose.yml` levanta solo el gateway, en la red del host, delante de las apps arrancadas en nativo ([Desarrollo local](../desarrollo/index.mdx)).
+Los tres de la raíz levantan las cuatro imágenes de la aplicación (frontend, backend, ejecutor de MCP y gateway) y una PostgreSQL (`postgres:17`, base de datos `colofon`). `apps/gateway/compose.yml` levanta solo el gateway, en la red del host, delante de las apps arrancadas en nativo ([Desarrollo local](../desarrollo/index.mdx)).
 
 ## Solo el gateway publica un puerto
 
-En todos los compose, el único servicio con `ports` es el gateway. El frontend, el backend y la base de datos solo se ven dentro de la red del stack (`expose`), y el gateway reparte las peticiones: `/rpc`, `/api`, `/git`, `/mcp`, `/scalar` y `/openapi.json` van al backend, y el resto al frontend ([Arquitectura](../arquitectura/index.mdx)).
+En todos los compose, el único servicio con `ports` es el gateway. El frontend, el backend, el ejecutor de MCP y la base de datos solo se ven dentro de la red del stack (`expose`), y el gateway reparte las peticiones: `/rpc`, `/api`, `/git`, `/mcp`, `/scalar` y `/openapi.json` van al backend, y el resto al frontend ([Arquitectura](../arquitectura/index.mdx)).
 
 - Una ruta pública nueva se añade en `apps/gateway/routes.caddy`, nunca publicando el puerto de otro servicio.
 - La única excepción es de desarrollo: `bun run postgres:start` arranca `db-native` (perfil `native` de `compose.dev.yml`) en `127.0.0.1:5432`, para el backend en nativo.
 
+## El ejecutor de MCP queda aislado
+
+El servicio `mcp-runner` ejecuta programas de terceros (los [servidores MCP alojados](../contenido/mcp-alojados.mdx)), así que los tres compose de la raíz lo tratan aparte:
+
+- **Nunca recibe el `.env`**: su `environment` le pasa solo `MCP_RUNNER_TOKEN`, `LOG_LEVEL` y, fuera de desarrollo, `NODE_ENV`.
+- En `compose.yml` y `compose.prod.yml` está solo en la red `mcp`, que comparte únicamente con el backend: desde él no se resuelven la base de datos, el frontend ni el gateway. En `compose.dev.yml` hay una sola red.
+- El backend no espera a que esté sano. Sin `MCP_RUNNER_TOKEN` el ejecutor no arranca, y el resto de la pila funciona igual.
+
 ## Dónde viven los datos
 
-El backend y la base de datos guardan su estado en tres volúmenes con nombre, iguales en `compose.dev.yml`, `compose.yml` y `compose.prod.yml` (cada uno en su propio proyecto de compose):
+El backend, la base de datos y el ejecutor de MCP guardan su estado en cuatro volúmenes con nombre, iguales en `compose.dev.yml`, `compose.yml` y `compose.prod.yml` (cada uno en su propio proyecto de compose):
 
 | Volumen | Montado en | Qué guarda | ¿Se puede perder? |
 | --- | --- | --- | --- |
 | `db_data` | `/var/lib/postgresql/data` del servicio `db` | La base de datos: usuarios, repositorios de contenido, credenciales, secretos, comentarios… | No |
 | `hosted_data` | `/app/.hosted` del backend | Un repositorio git *bare* por cada repositorio de contenido que aloja la plataforma | No: puede ser la única copia de ese contenido |
 | `content_data` | `/app/.content` del backend | Un clon por repositorio de contenido, el que lee la plataforma | Sí: se vuelve a clonar en la siguiente sincronización |
+| `mcp_data` | `/app/apps/mcp-runner/.data` del ejecutor | La carpeta de cada servidor MCP alojado, las cachés de `uv` y `npm` y los intérpretes de Python que instala `uv` | Las cachés, sí (se vuelven a descargar); los ficheros que un servidor haya escrito en su carpeta, no se recuperan |
 
 Qué es cada clase de repositorio de contenido: [Repositorios](../contenido/repositorios.mdx).
 
@@ -37,7 +46,8 @@ Qué es cada clase de repositorio de contenido: [Repositorios](../contenido/repo
 | --- | --- |
 | Arrancar el stack de desarrollo en Docker o en nativo | [Desarrollo local](../desarrollo/index.mdx) |
 | Probar en local algo parecido a producción | [Producción en local](compose-local.mdx) |
-| Instalar colofon en un servidor y saber qué copiar de seguridad | [Producción](produccion.mdx) |
+| Instalar o actualizar colofon en un servidor y saber qué copiar de seguridad | [Producción](produccion.mdx) |
 | Saber qué llevan las imágenes o qué tocar al añadir un workspace | [Las imágenes](imagenes.mdx) |
 | Saber cuándo se construyen y publican las imágenes y la web del proyecto | [CI](ci.mdx) |
+| Saber qué versión corre una instalación y cómo se publica una | [Versiones](versiones.mdx) |
 | Ver qué variables pone cada compose | [Configuración](../configuracion/index.mdx) |

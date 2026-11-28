@@ -1,0 +1,7 @@
+name: "MCP_RUNNER_URL"
+area: "mcp"
+required: false
+meaning: "Dónde llega el backend al ejecutor de MCP; sin ella o sin MCP_RUNNER_TOKEN, los servidores MCP alojados están apagados"
+page: "configuracion"
+source: packages/env/src/server.ts
+updated: 2026-11-28

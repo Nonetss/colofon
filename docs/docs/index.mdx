@@ -1,12 +1,12 @@
 ---
 title: Documentación de colofon
 description: Qué es colofon, de qué piezas está hecho y por dónde empezar a leer para arrancarlo, cambiarlo o desplegarlo
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
-colofon es una plataforma para documentar sistemas que sirve a la vez a **personas** y a **agentes de IA**. La documentación vive en repositorios de contenido aparte (páginas en MDX, datos en YAML y diagramas en JSON); la plataforma los clona, los valida, los muestra en su lector y se los da a los agentes por `llms.txt`, por su MCP y como skills, sin que la IA vea nunca un secreto.
+colofon es una plataforma para documentar sistemas que sirve a la vez a **personas** y a **agentes de IA**. La documentación vive en repositorios de contenido aparte (páginas en MDX, datos en YAML y diagramas en JSON); la plataforma los clona, los valida, los muestra en su lector y se los da a los agentes por `llms.txt`, por su MCP y como skills. Por ese mismo MCP, un agente puede además [editar la documentación](contenido/edicion-mcp.mdx), llamar a servicios y [APIs](contenido/apis.mdx), ejecutar comandos [por SSH](contenido/ssh.mdx) y usar [servidores MCP alojados](contenido/mcp-alojados.mdx), con credenciales que la plataforma guarda y el modelo no recibe.
 
-Por dentro es un monorepo de TypeScript sobre Bun, coordinado con Turborepo: un frontend Astro y un backend Hono con oRPC detrás de un gateway Caddy, sobre PostgreSQL. Nace de la plantilla `stack` y conserva sus paquetes (`@nonete/*`), sus convenciones y su sistema visual, de modo que el código se puede mover entre los dos repositorios sin reescribirlo. Lo que trajo la plantilla (autenticación, panel de administración, API tipada, planificador de crons, comentarios, iconos de entidad, Docker) sigue aquí; el producto encima es `packages/content` y todo lo que lo rodea.
+Por dentro es un monorepo de TypeScript sobre Bun, coordinado con Turborepo: un frontend Astro y un backend Hono con oRPC detrás de un gateway Caddy, sobre PostgreSQL, más un servicio interno que ejecuta los servidores MCP alojados. Nace de la plantilla `stack` y conserva sus paquetes (`@nonete/*`), sus convenciones y su sistema visual, de modo que el código se puede mover entre los dos repositorios sin reescribirlo. Lo que trajo la plantilla (autenticación, panel de administración, API tipada, planificador de crons, comentarios, iconos de entidad, Docker) sigue aquí; el producto encima es `packages/content` y todo lo que lo rodea.
 
 <Diagram id="arquitectura" />
 
@@ -37,11 +37,14 @@ Cómo se **escribe** un repositorio de contenido no está aquí: lo explican las
 | Saber qué significa una variable del `.env` | [Configuración](configuracion/index.mdx) |
 | Saber qué hace la plataforma con un repositorio de contenido | [Contenido](contenido/index.mdx) |
 | Dar la documentación a una IA: `llms.txt`, MCP, skills y secretos | [Agentes de IA](contenido/agentes.mdx) |
+| Que un agente edite y publique la documentación | [Editar desde el MCP](contenido/edicion-mcp.mdx) |
+| Que un agente use mis servidores, mis APIs o un MCP alojado | [SSH](contenido/ssh.mdx), [APIs](contenido/apis.mdx) y [MCP alojados](contenido/mcp-alojados.mdx) |
 | Añadir un procedimiento a la API | [Añadir un procedimiento](backend-api/anadir-procedimiento.mdx) |
 | Entender quién puede llamar a qué, y las API keys | [Autenticación y permisos](autenticacion/index.mdx) |
 | Programar una tarea | [Crons](crons/index.mdx) |
 | Saber dónde va un componente nuevo del frontend | [Features y slices](frontend/features.mdx) |
-| Instalar colofon en un servidor | [Producción](docker-despliegue/produccion.mdx) |
+| Instalar o actualizar colofon en un servidor | [Producción](docker-despliegue/produccion.mdx) |
+| Saber qué versión corre y cómo se publica una | [Versiones](docker-despliegue/versiones.mdx) |
 | Conocer las reglas de estilo, commits y OpenSpec | [Convenciones](convenciones/index.mdx) |
 | Ver todos los workspaces, variables, comandos y compose | [Catálogo](catalog:workspaces) |
 

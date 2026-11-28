@@ -5,4 +5,4 @@ default: "development"
 meaning: "Entorno de ejecución (development, production o test); en production los logs salen como JSON"
 page: "configuracion"
 source: packages/env/src/server.ts
-updated: 2026-10-18
+updated: 2026-11-28

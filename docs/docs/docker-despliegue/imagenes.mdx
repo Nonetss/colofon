@@ -1,16 +1,16 @@
 ---
 title: Las imágenes
-description: Cómo se construyen las imágenes del backend, el frontend y el gateway, qué llevan dentro y qué hay que tocar al añadir un workspace
-workspaces: [backend, frontend, gateway, db, api]
+description: Cómo se construyen las imágenes del backend, el frontend, el ejecutor de MCP y el gateway, qué llevan dentro y qué hay que tocar al añadir un workspace
+workspaces: [backend, frontend, mcp-runner, gateway, db, api]
 order: 3
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 ## Al añadir un workspace
 
 Un workspace de Bun nuevo necesita, en el mismo cambio:
 
-1. La línea que copia su `package.json` en los cuatro Dockerfiles de las apps: `apps/backend/Dockerfile`, `apps/frontend/Dockerfile` y sus dos `Dockerfile.dev`. Tienen que estar todos los `package.json`, también los de workspaces que la imagen no usa (como `apps/site`), o `bun install --frozen-lockfile` rechaza la instalación.
+1. La línea que copia su `package.json` en los seis Dockerfiles de las apps: el `Dockerfile` y el `Dockerfile.dev` de `apps/backend`, `apps/frontend` y `apps/mcp-runner`. Tienen que estar todos los `package.json`, también los de workspaces que la imagen no usa (como `apps/site`), o `bun install --frozen-lockfile` rechaza la instalación.
 2. Su entrada `sync` en `compose.dev.yml`, en cada servicio que lo importe, o sus cambios no llegarán al contenedor ([Desarrollo local](../desarrollo/index.mdx)).
 3. Si es una app con imagen propia, sus rutas en `.github/workflows/docker-build.yml` ([CI](ci.mdx)).
 
@@ -33,7 +33,19 @@ Las dos carpetas se leen en tiempo de ejecución con rutas relativas al director
 
 ### `Dockerfile.dev`
 
-Cada app tiene un `Dockerfile.dev` para `compose.dev.yml`, con la misma capa de dependencias y su servidor de desarrollo como `CMD` (`bun run --hot src/index.ts` en el backend). El del backend instala también `git`. Producción y CI nunca los usan.
+El backend, el frontend y el ejecutor tienen un `Dockerfile.dev` para `compose.dev.yml`, con la misma capa de dependencias y su servidor de desarrollo como `CMD` (`bun run --hot src/index.ts` en el backend y el ejecutor). El del backend instala también `git`. Producción y CI nunca los usan.
+
+## Ejecutor de MCP
+
+`apps/mcp-runner/Dockerfile` compila igual que el backend (`tsdown` mete todo en `dist/`, sin `node_modules`) y arranca `bun dist/index.mjs` en el puerto 3100. Su imagen final lleva además lo que los servidores alojados necesitan para instalarse y correr:
+
+| Qué | De dónde sale | Para qué |
+| --- | --- | --- |
+| `uv` y `uvx` | `ghcr.io/astral-sh/uv` | Servidores publicados como paquetes de Python |
+| `node`, `npm` y `npx` | `node:22-trixie-slim` | Servidores publicados como paquetes de npm |
+| `git` y `ca-certificates` | `apt-get` | Los que se instalan desde un repositorio |
+
+Corre como el usuario sin privilegios `runner` (uid 10001), dueño de `/app/apps/mcp-runner/.data`, donde se monta `mcp_data`. Los servidores se ejecutan como ese mismo usuario, así que no están aislados entre sí. Su `Dockerfile.dev` lleva las mismas herramientas, pero no cambia de usuario.
 
 ## Gateway
 
@@ -53,4 +65,4 @@ Cada app tiene un `Dockerfile.dev` para `compose.dev.yml`, con la misma capa de 
 
 ## Lo que no entra en el contexto
 
-`.dockerignore` deja fuera `node_modules`, `.git`, las salidas de compilación (todo `dist/`, `.astro`, `.turbo`…), los Dockerfiles, `compose.yml`, los `.content` y `.hosted` del desarrollo en nativo y todo `.env*` salvo `.env.example`.
+`.dockerignore` deja fuera `node_modules`, `.git`, las salidas de compilación (todo `dist/`, `.astro`, `.turbo`…), los Dockerfiles, `compose.yml`, los `.content`, `.hosted` y `apps/mcp-runner/.data` del desarrollo en nativo y todo `.env*` salvo `.env.example`.

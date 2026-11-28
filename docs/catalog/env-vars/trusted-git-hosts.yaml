@@ -4,4 +4,4 @@ required: false
 meaning: "Hosts git internos, separados por comas, desde los que se pueden añadir repositorios aunque resuelvan a una dirección privada"
 page: "contenido/repositorios"
 source: packages/env/src/server.ts
-updated: 2026-10-18
+updated: 2026-11-28

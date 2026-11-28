@@ -3,4 +3,4 @@ area: "dev"
 purpose: "Arranca el gateway de desarrollo en Docker delante de las apps en nativo"
 page: "desarrollo/nativo"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

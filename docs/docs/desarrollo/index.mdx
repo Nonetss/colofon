@@ -1,9 +1,9 @@
 ---
 title: Desarrollo local
 description: Qué necesitas para trabajar en colofon, dónde queda cada servicio en tu máquina y qué comandos hay
-workspaces: [frontend, backend, gateway, site]
+workspaces: [frontend, backend, mcp-runner, gateway, site]
 commands: [dev, dev-local, check-types, check, test]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 colofon se arranca de dos formas equivalentes: [con Docker](docker.mdx) (`bun run dev`) o [en nativo](nativo.mdx) (`bun run dev:local` con el gateway y PostgreSQL en Docker). Las dos sirven la app en `https://localhost:4321` y usan los mismos puertos, así que solo puede estar una en marcha a la vez.
@@ -15,6 +15,8 @@ colofon se arranca de dos formas equivalentes: [con Docker](docker.mdx) (`bun ru
 - `openssl`, que usan los scripts que generan secretos.
 - `git`, que el backend en nativo usa para clonar los repositorios de contenido y la suite de `packages/content` para sus tests. Con Docker ya viene en la imagen del backend.
 
+- `uvx` y `npx`, solo en nativo y solo para probar [servidores MCP alojados](../contenido/mcp-alojados.mdx) que se instalen con ellos. La imagen Docker del ejecutor ya los trae.
+
 No hace falta ningún PostgreSQL propio: el de desarrollo lo levanta el propio proyecto (ver [Base de datos](base-de-datos.mdx)).
 
 ## Dónde está cada cosa
@@ -24,6 +26,7 @@ No hace falta ningún PostgreSQL propio: el de desarrollo lo levanta el propio p
 | `https://localhost:4321` | La app, a través del gateway de desarrollo (HTTPS + HTTP/2). Es el único puerto que se expone y el único origen en el que funciona el inicio de sesión. |
 | `https://localhost:4321/scalar` | La documentación interactiva de la API; requiere sesión de admin. |
 | `:3000` y `:4320` | El backend y `astro dev`, detrás del gateway. Con Docker solo existen en la red interna; en nativo son procesos del host. |
+| `:3100` | El ejecutor de MCP. Solo lo usa el backend: con Docker está en la red interna; en nativo, es otro proceso del host. |
 | `127.0.0.1:5432` | El PostgreSQL de desarrollo en nativo (`bun run postgres:start`), o el puerto de `POSTGRES_PORT`. |
 | `http://localhost:4322/colofon/` | La web pública del proyecto (`apps/site`), solo en nativo (`bun run dev:site` o `bun run dev:local`). |
 

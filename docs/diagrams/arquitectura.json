@@ -1,15 +1,15 @@
 {
   "title": "Arquitectura de colofon",
-  "desc": "El navegador solo habla con el gateway Caddy, que envía las páginas al frontend y las rutas de la API al backend; el backend usa PostgreSQL",
+  "desc": "El navegador solo habla con el gateway Caddy, que envía las páginas al frontend y las rutas de la API al backend; el backend usa PostgreSQL y manda las llamadas a los servidores MCP alojados al ejecutor",
   "width": 808,
-  "height": 232,
+  "height": 328,
   "zones": [
     {
       "id": "client",
       "x": 16,
       "y": 16,
       "w": 176,
-      "h": 200,
+      "h": 296,
       "label": "CLIENTE"
     },
     {
@@ -17,7 +17,7 @@
       "x": 232,
       "y": 16,
       "w": 560,
-      "h": 200,
+      "h": 296,
       "label": "SERVIDOR · COMPOSE"
     }
   ],
@@ -46,6 +46,7 @@
       "w": 144,
       "h": 156,
       "zone": "server",
+      "entity": "workspaces/gateway",
       "needs": ["frontend", "backend"]
     },
     {
@@ -57,7 +58,8 @@
       "y": 40,
       "w": 144,
       "h": 64,
-      "zone": "server"
+      "zone": "server",
+      "page": "frontend"
     },
     {
       "id": "backend",
@@ -69,6 +71,7 @@
       "w": 144,
       "h": 64,
       "zone": "server",
+      "page": "arquitectura/arranque-backend",
       "needs": ["db"]
     },
     {
@@ -81,7 +84,20 @@
       "y": 124,
       "w": 100,
       "h": 80,
-      "zone": "server"
+      "zone": "server",
+      "page": "desarrollo/base-de-datos"
+    },
+    {
+      "id": "runner",
+      "name": "Ejecutor MCP",
+      "sub": "uvx · npx · :3100",
+      "tag": "App",
+      "x": 480,
+      "y": 228,
+      "w": 144,
+      "h": 64,
+      "zone": "server",
+      "page": "contenido/mcp-alojados"
     }
   ],
   "edges": [
@@ -124,6 +140,14 @@
       "points": [[624, 164], [676, 164]],
       "label": "SQL",
       "at": [650, 154]
+    },
+    {
+      "from": "backend",
+      "to": "runner",
+      "points": [[552, 196], [552, 228]],
+      "label": "CON TOKEN",
+      "at": [564, 216],
+      "anchor": "start"
     }
   ]
 }

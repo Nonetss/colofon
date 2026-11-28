@@ -5,4 +5,4 @@ default: "80"
 meaning: "Puerto en el que escucha el gateway dentro de su contenedor"
 page: "arquitectura/peticion"
 source: apps/gateway/Caddyfile
-updated: 2026-10-18
+updated: 2026-11-28

@@ -3,4 +3,4 @@ area: "services"
 purpose: "Para el PostgreSQL del desarrollo en nativo"
 page: "desarrollo/base-de-datos"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

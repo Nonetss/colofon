@@ -3,9 +3,9 @@ title: Producción en local
 description: Qué levanta compose.yml, en qué orden arranca cada servicio y qué variables sobrescribe, para probar en local un stack parecido a producción construido desde tu copia de trabajo
 compose_files: [local]
 commands: [docker-up, docker-build, docker-down, docker-logs]
-env_vars: [frontend-port, postgres-password, better-auth-url, cors-origin, database-url, backend-url, node-env]
+env_vars: [frontend-port, postgres-password, better-auth-url, cors-origin, database-url, backend-url, node-env, mcp-runner-url, mcp-runner-token, log-level]
 order: 1
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 ```bash
@@ -23,17 +23,21 @@ bun run docker:down   # para y elimina los contenedores (los volúmenes se queda
 | `gateway` | `colofon-gateway` | publica `${FRONTEND_PORT:-4444}` → 80 | El único que publica un puerto. Espera a que el frontend esté sano. |
 | `frontend` | `colofon-frontend` | interno 4321 | Astro en SSR, solo accesible a través del gateway. Espera al backend. |
 | `backend` | `colofon-backend` | interno 3000 | Espera a la base de datos. Monta `content_data` en `/app/.content` y `hosted_data` en `/app/.hosted`. |
+| `mcp-runner` | `colofon-mcp-runner` | interno 3100 | Los [servidores MCP alojados](../contenido/mcp-alojados.mdx). Monta `mcp_data` en `/app/apps/mcp-runner/.data`. Solo en la red `mcp`. |
 | `db` | `colofon-db` | ninguno | `postgres:17`, base de datos `colofon`, contraseña `${POSTGRES_PASSWORD:-postgres}`, volumen `db_data`. |
 
-Cada servicio tiene su *healthcheck* (el gateway responde en `/health`, el frontend en `/login`, el backend en `/` y la base de datos con `pg_isready`), y arrancan en orden: base de datos → backend → frontend → gateway. Al arrancar, el backend aplica las migraciones pendientes y crea el administrador si el `.env` trae `ADMIN_*`.
+Cada servicio tiene su *healthcheck* (el gateway responde en `/health`, el frontend en `/login`, el backend en `/`, el ejecutor en `/health` y la base de datos con `pg_isready`), y arrancan en orden: base de datos → backend → frontend → gateway. El ejecutor va por su cuenta: nadie lo espera.
+
+El backend está en dos redes, la de la pila y `mcp`; el ejecutor, solo en `mcp`, y los demás, solo en la de la pila ([El ejecutor de MCP queda aislado](index.mdx#el-ejecutor-de-mcp-queda-aislado)). Al arrancar, el backend aplica las migraciones pendientes y crea el administrador si el `.env` trae `ADMIN_*`.
 
 ## Las variables
 
-Todas las apps leen el `.env` de la raíz (si no existe, compose no se queja, pero el backend no arranca: le faltan las variables obligatorias), y el propio compose sobrescribe lo que cambia dentro de la red de Docker:
+El frontend y el backend leen el `.env` de la raíz (si no existe, compose no se queja, pero el backend no arranca: le faltan las variables obligatorias), y el propio compose sobrescribe lo que cambia dentro de la red de Docker:
 
 - `NODE_ENV=production` en el frontend y el backend, así que los logs salen como JSON.
 - En el frontend, `BACKEND_URL=http://backend:3000` y `CORS_ORIGIN=http://localhost:${FRONTEND_PORT:-4444}`, el origen público con el que construye los enlaces completos de `llms.txt` y de cada `llm.txt`.
-- En el backend, `DATABASE_URL` apunta al servicio `db`, y `BETTER_AUTH_URL` y `CORS_ORIGIN` a `http://localhost:${FRONTEND_PORT:-4444}`.
+- En el backend, `DATABASE_URL` apunta al servicio `db`, `BETTER_AUTH_URL` y `CORS_ORIGIN` a `http://localhost:${FRONTEND_PORT:-4444}`, y `MCP_RUNNER_URL` a `http://mcp-runner:3100`.
+- El ejecutor no lee el `.env`: compose le pasa `NODE_ENV=production`, `LOG_LEVEL` y `MCP_RUNNER_TOKEN`, tomando los dos últimos del `.env` al interpolar.
 
 Lo demás (`BETTER_AUTH_SECRET`, `ADMIN_*`, `SECRETS_ENCRYPTION_KEY`, `TRUSTED_GIT_HOSTS`, OIDC…) sale del `.env` sin cambios ([Configuración](../configuracion/index.mdx)).
 
@@ -42,6 +46,7 @@ Lo demás (`BETTER_AUTH_SECRET`, `ADMIN_*`, `SECRETS_ENCRYPTION_KEY`, `TRUSTED_G
 | Síntoma | Causa | Qué hacer |
 | --- | --- | --- |
 | El backend no llega a estar sano y el gateway no arranca | Falta el `.env` o una variable obligatoria (`BETTER_AUTH_SECRET` de al menos 32 caracteres, por ejemplo) | Mira `bun run docker:logs`; crea el `.env` con `bun run setup:dev` o copiando `.env.example` |
+| `mcp-runner` se reinicia sin parar | Falta `MCP_RUNNER_TOKEN` en el `.env`, o es corto | Añádelo (`openssl rand -hex 32`); si no usas los servidores alojados, el resto funciona igual |
 | El puerto 4444 ya está en uso | Otro proceso lo ocupa | Pon otro `FRONTEND_PORT` en el `.env` |
 | No se puede iniciar sesión desde otra máquina | Las cookies de sesión son `Secure` y sobre `http` solo valen en `localhost` | Pruébalo desde el propio equipo, o pon el stack detrás de https |
 | Un repositorio de una red interna se rechaza al añadirlo | Su host resuelve a una dirección privada | Añade el host a `TRUSTED_GIT_HOSTS` en el `.env` y reinicia el backend |

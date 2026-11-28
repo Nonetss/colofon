@@ -1,9 +1,9 @@
 ---
 title: CI
 description: Qué construyen y publican los workflows de GitHub en cada push a main, las imágenes multi-arquitectura y la web del proyecto en GitHub Pages
-workspaces: [backend, frontend, gateway, site]
+workspaces: [backend, frontend, mcp-runner, gateway, site]
 order: 4
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Hay dos workflows en `.github/workflows/`: `docker-build.yml` publica las imágenes de la aplicación y `pages.yml` publica la web del proyecto. **Ninguno ejecuta lint, tipos ni tests**: eso se valida en local antes del push ([Desarrollo local](../desarrollo/index.mdx)).
@@ -18,9 +18,10 @@ Se ejecuta en cada push a `main`, o a mano desde la pestaña Actions. Un push nu
 | --- | --- |
 | backend | `apps/backend/`, `packages/`, `package.json`, `bun.lock` o `bunfig.toml` |
 | frontend | `apps/frontend/`, `packages/`, `package.json`, `bun.lock` o `bunfig.toml` |
+| mcp-runner | `apps/mcp-runner/`, `packages/`, `package.json`, `bun.lock` o `bunfig.toml` |
 | gateway | `apps/gateway/` |
 
-Si cambia el propio workflow o `.dockerignore`, se reconstruyen las tres. También todas cuando no hay un commit anterior con el que comparar: una ejecución manual, una rama nueva o un *force push*. Si cambian estas reglas, se edita la tabla `PATHS` del workflow.
+Si cambia el propio workflow o `.dockerignore`, se reconstruyen las cuatro. También todas cuando no hay un commit anterior con el que comparar: una ejecución manual, una rama nueva o un *force push*. Si cambian estas reglas, se edita la tabla `PATHS` del workflow.
 
 ### Cómo se construye y publica
 
@@ -29,6 +30,8 @@ Si cambia el propio workflow o `.dockerignore`, se reconstruyen las tres. Tambi�
 3. Ese paso se ejecuta aunque falle el build de otra app, así que una imagen rota no retiene a las demás.
 
 Se autentica con el `GITHUB_TOKEN` del workflow, así que no hay que configurar ningún secreto.
+
+El workflow solo reacciona a `main`: etiquetar una versión no construye imágenes propias, y ningún workflow crea la release de GitHub ([Versiones](versiones.mdx)).
 
 ## La web del proyecto: `pages.yml`
 

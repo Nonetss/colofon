@@ -5,4 +5,4 @@ default: "frontend:4321"
 meaning: "Dónde reenvía el gateway el resto de rutas, al frontend"
 page: "arquitectura/peticion"
 source: apps/gateway/routes.caddy
-updated: 2026-10-18
+updated: 2026-11-28

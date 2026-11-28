@@ -2,9 +2,9 @@
 title: Producción
 description: Cómo instalar colofon en un servidor con scripts/bootstrap.sh, qué genera, qué levanta compose.prod.yml con las imágenes publicadas y qué hay que copiar de seguridad
 compose_files: [prod]
-env_vars: [frontend-port, cors-origin, better-auth-url, database-url, postgres-password, better-auth-secret, secrets-encryption-key, trusted-git-hosts, admin-name, admin-email, admin-password]
+env_vars: [frontend-port, cors-origin, better-auth-url, database-url, postgres-password, better-auth-secret, secrets-encryption-key, trusted-git-hosts, admin-name, admin-email, admin-password, mcp-runner-token, mcp-runner-url]
 order: 2
-updated: 2026-10-18
+updated: 2026-11-28
 open_questions:
   - ¿Hay una forma recomendada de hacer copias de seguridad de una instalación (herramienta, frecuencia, dónde se guardan)? El repositorio no trae ninguna.
 ---
@@ -32,12 +32,12 @@ Hace falta `docker` con el plugin `docker compose`, `openssl` y `curl`.
 7. En uno o dos minutos, entra en la URL pública con el email del administrador. El backend aplica las migraciones y crea el administrador al arrancar: no hay ningún paso manual de base de datos.
 
 <Callout type="warning" title="Guarda la clave de los secretos">
-`SECRETS_ENCRYPTION_KEY` cifra los secretos que los usuarios guardan para la herramienta `request` del MCP. Haz copia de ella junto con la base de datos: si se pierde o se cambia, ningún secreto guardado se puede leer y cada usuario tiene que volver a guardarlos.
+`SECRETS_ENCRYPTION_KEY` cifra los secretos, las credenciales SSH y git y las claves de APIs que guardan los usuarios. Haz copia de ella junto con la base de datos: si se pierde o se cambia, nada de eso se puede leer y cada usuario tiene que volver a guardarlo.
 </Callout>
 
 ## Qué genera
 
-El `.env` lleva `FRONTEND_PORT`, `CORS_ORIGIN` (la URL pública), `POSTGRES_PASSWORD`, `DATABASE_URL` (ya resuelta, apuntando al servicio `db`), `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `TRUSTED_GIT_HOSTS` (o una línea de ejemplo comentada si lo dejaste vacío) y los `ADMIN_*`. Todos los valores van entre comillas simples para que compose los lea tal cual, sin interpolar `$` ni cortar en `#`; consérvalas si lo editas. Qué significa cada variable: [Configuración](../configuracion/index.mdx).
+El `.env` lleva `FRONTEND_PORT`, `CORS_ORIGIN` (la URL pública), `POSTGRES_PASSWORD`, `DATABASE_URL` (ya resuelta, apuntando al servicio `db`), `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `MCP_RUNNER_TOKEN`, `TRUSTED_GIT_HOSTS` (o una línea de ejemplo comentada si lo dejaste vacío) y los `ADMIN_*`. Todos los valores van entre comillas simples para que compose los lea tal cual, sin interpolar `$` ni cortar en `#`; consérvalas si lo editas. Qué significa cada variable: [Configuración](../configuracion/index.mdx).
 
 `TRUSTED_GIT_HOSTS` es la excepción a una regla de seguridad: el backend rechaza un repositorio cuyo host resuelve a una dirección privada, porque lo clonaría desde dentro de tu red. Los hosts de la lista (un Gitea interno, por ejemplo) se aceptan igualmente. Van separados por comas, con el nombre exacto, sin comodines ni puertos.
 
@@ -58,11 +58,14 @@ Por eso nunca se ejecuta dentro de tu copia de trabajo: para probar producción 
 
 ## `compose.prod.yml`
 
-Usa las imágenes publicadas `ghcr.io/nonetss/colofon-{frontend,backend,gateway}:main` ([CI](ci.mdx)) y los mismos cuatro servicios que [`compose.yml`](compose-local.mdx), en una red `colofon` (proyecto `colofon`, contenedores `colofon-<servicio>`). Toda la configuración sale del `.env` del directorio.
+Usa las imágenes publicadas `ghcr.io/nonetss/colofon-{frontend,backend,mcp-runner,gateway}:main` ([CI](ci.mdx)) y los mismos cinco servicios que [`compose.yml`](compose-local.mdx) (proyecto `colofon`, contenedores `colofon-<servicio>`). Toda la configuración sale del `.env` del directorio.
+
+Hay dos redes: `colofon`, para el gateway, el frontend, el backend y la base de datos, y `mcp`, que comparten solo el backend y el ejecutor de MCP. El ejecutor recibe del `.env` únicamente `MCP_RUNNER_TOKEN` y `LOG_LEVEL`.
 
 - **Solo el gateway publica un puerto** (`${FRONTEND_PORT:-4444}` → 80). Delante del servidor va un proxy inverso con https que apunta a ese puerto. Una ruta pública nueva se añade en `routes.caddy`, nunca publicando el puerto de otro servicio.
 - `BETTER_AUTH_URL` se toma de `CORS_ORIGIN`, así que las dos coinciden siempre.
 - La contraseña de PostgreSQL no tiene valor por defecto: sale de `POSTGRES_PASSWORD`.
+- El contenedor del backend es el que abre las conexiones a los [servidores SSH](../contenido/ssh.mdx), las [APIs](../contenido/apis.mdx), los servicios de los [secretos](../contenido/secretos.mdx) y los repositorios git: desde su red tiene que llegar a ellos.
 
 ## Actualizar
 
@@ -73,7 +76,21 @@ docker compose -f compose.prod.yml --env-file .env pull
 docker compose -f compose.prod.yml --env-file .env up -d
 ```
 
-El backend aplica al arrancar las migraciones nuevas que traiga la imagen.
+El backend aplica al arrancar las migraciones nuevas que traiga la imagen. Las cuatro imágenes se publican a partir del mismo repositorio: actualízalas a la vez. Qué versión queda corriendo se ve en el menú de cuenta ([Versiones](versiones.mdx)).
+
+Cuando una versión cambia el propio compose (un servicio nuevo, un volumen), vuelve a descargarlo antes del `pull`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Nonetss/colofon/main/compose.prod.yml -o compose.prod.yml
+```
+
+Una instalación anterior a la 0.7.0 necesita además, antes del `up`, el compose nuevo (que trae `mcp-runner`) y el token del ejecutor:
+
+```bash
+printf 'MCP_RUNNER_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env
+```
+
+Sin él, el contenedor `mcp-runner` se queda reiniciando. La web del proyecto cuenta qué pide cada versión en su página «Actualizar» (`apps/site/src/content/docs/es/upgrading.md`).
 
 ## Qué copiar de seguridad
 
@@ -81,8 +98,13 @@ El repositorio no trae ninguna herramienta de copias. Lo que no se puede perder 
 
 | Qué | Dónde | Por qué |
 | --- | --- | --- |
-| La base de datos | Volumen `db_data` (o una copia con `pg_dump`) | Usuarios, repositorios registrados, credenciales git, secretos cifrados, comentarios |
+| La base de datos | Volumen `db_data` (o una copia con `pg_dump`) | Usuarios, repositorios registrados, credenciales git y SSH, secretos, APIs, servidores MCP alojados, comentarios |
 | Los repositorios alojados | Volumen `hosted_data` (`/app/.hosted` del backend) | Un repositorio que la plataforma aloja puede no tener otra copia |
-| El `.env` | El directorio de la instalación | Sobre todo `SECRETS_ENCRYPTION_KEY`; sin ella los secretos de la base de datos no se pueden leer |
+| El `.env` | El directorio de la instalación | Sobre todo `SECRETS_ENCRYPTION_KEY`; sin ella lo cifrado de la base de datos no se puede leer |
+| Los ficheros de los servidores MCP alojados, si alguno guarda datos | Volumen `mcp_data` (`/app/apps/mcp-runner/.data` del ejecutor) | Son la única copia de lo que un servidor escriba en su carpeta |
 
 El volumen `content_data` (`/app/.content`) no necesita copia: son clones que el backend vuelve a hacer en la siguiente sincronización.
+
+<Callout type="warning" title="La copia de la base de datos lleva tokens en claro">
+Las variables de entorno de los servidores MCP alojados y las URL de repositorio que lleven credenciales se guardan sin cifrar, tokens incluidos. Protege las copias de la base de datos como cualquier credencial.
+</Callout>

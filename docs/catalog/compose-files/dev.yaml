@@ -3,4 +3,4 @@ purpose: "Desarrollo con recarga en caliente, con su propia base de datos"
 start: "bun run dev"
 page: "desarrollo/docker"
 source: compose.dev.yml
-updated: 2026-10-18
+updated: 2026-11-28

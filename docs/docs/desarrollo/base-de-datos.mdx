@@ -1,12 +1,12 @@
 ---
 title: Base de datos
-description: Qué PostgreSQL usa el desarrollo, dónde guarda los datos y cómo se cambia el esquema
+description: Qué PostgreSQL usa el desarrollo, dónde guarda los datos, qué tablas hay y cómo se cambia el esquema
 workspaces: [db]
 commands: [postgres-start, postgres-stop, db-studio, db-generate, db-custom, db-push, db-migrate]
 compose_files: [dev]
-env_vars: [database-url, postgres-port, postgres-password]
+env_vars: [database-url, postgres-port, postgres-password, secrets-encryption-key]
 order: 5
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 El desarrollo usa su propio PostgreSQL 17, en Docker, definido en `compose.dev.yml` con la misma imagen, base de datos (`colofon`) y healthcheck que la pila tipo producción:
@@ -22,6 +22,25 @@ La base de datos empieza vacía: el backend aplica las migraciones y crea el adm
 > No apuntes `DATABASE_URL` a la base de datos de producción.
 
 `bun run db:studio` abre Drizzle Studio para explorar los datos de la base de datos de `DATABASE_URL`. Como el resto de comandos de Drizzle, lee el `.env` de la raíz, así que necesita la base de datos publicada en el host (`bun run postgres:start`).
+
+## Qué guarda
+
+El esquema está en `packages/db/src/schema/`, una carpeta por dominio.
+
+| Carpeta | Tablas | Qué son |
+| --- | --- | --- |
+| `auth` | `user`, `session`, `account`, `verification`, `organization`, `organization_role`, `team`, `team_member`, `member`, `invitation`, `apikey` | Las de Better Auth: usuarios, sesiones, organizaciones y API keys |
+| `content` | `content_repository`, `content_repository_share` | Los [repositorios de contenido](../contenido/repositorios.mdx), su bloqueo de edición desde el MCP y lo que puede hacer cada organización |
+| `git-credential` | `git_credential` | Las credenciales git guardadas |
+| `secret` | `secret`, `secret_share`, `secret_usage` | Los [secretos](../contenido/secretos.mdx), con quién se comparten y su registro de uso |
+| `ssh` | `ssh_credential`, `ssh_credential_share`, `ssh_server`, `ssh_server_group`, `ssh_server_group_member`, `ssh_server_group_share`, `ssh_usage` | Las credenciales, los servidores y los grupos [SSH](../contenido/ssh.mdx), y su registro de uso |
+| `openapi` | `open_api`, `open_api_share`, `open_api_credential` | Las [APIs](../contenido/apis.mdx) registradas, con su documento descargado y su clave |
+| `mcp-server` | `mcp_server`, `mcp_server_share` | Los [servidores MCP alojados](../contenido/mcp-alojados.mdx) y con quién se comparten |
+| `cron` | `cron_job`, `cron_run` | Las tareas programadas y sus ejecuciones |
+| `comment` | `comments` | Los comentarios |
+| `entity-icon` | `entity_icons` | Los iconos de entidad |
+
+Las contraseñas, claves y tokens de `secret`, `git_credential`, `ssh_credential` y `open_api_credential` se guardan cifrados con `SECRETS_ENCRYPTION_KEY`. El `env` de `mcp_server` y una URL de repositorio que lleve credenciales se guardan sin cifrar.
 
 ## Cambiar el esquema
 

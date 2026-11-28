@@ -1,10 +1,10 @@
 ---
 title: Trampas habituales
 description: Por qué el backend no arranca, no se puede iniciar sesión o un contenedor no encuentra a otro, y cómo arreglarlo
-env_vars: [admin-email, better-auth-secret, secrets-encryption-key, better-auth-url, cors-origin, trusted-git-hosts, postgres-port, backend-url, database-url, gateway-http-port, backend-http-upstream, frontend-http-upstream]
+env_vars: [admin-email, better-auth-secret, secrets-encryption-key, better-auth-url, cors-origin, trusted-git-hosts, postgres-port, backend-url, database-url, mcp-runner-url, mcp-runner-token, gateway-http-port, backend-http-upstream, frontend-http-upstream]
 commands: [setup-dev, postgres-start]
 order: 1
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 | Síntoma | Causa | Qué hacer |
@@ -16,14 +16,19 @@ updated: 2026-10-18
 | El retorno de OIDC va a una dirección que no existe | `BETTER_AUTH_URL` apunta al puerto del backend y no al origen público | Ponle el mismo valor que `CORS_ORIGIN` |
 | Los enlaces de `llms.txt` llevan otro origen o `http` en vez de `https` | El frontend no tiene `CORS_ORIGIN` y usa el de la petición, que detrás de un proxy TLS puede venir mal | Define `CORS_ORIGIN` con la URL pública |
 | Añadir un repositorio de un servidor git interno se rechaza | Su host resuelve a una dirección privada y no está en `TRUSTED_GIT_HOSTS` | Añade el nombre exacto del host a `TRUSTED_GIT_HOSTS` y reinicia el backend |
-| Los secretos o las credenciales git aparecen desactivados | Falta `SECRETS_ENCRYPTION_KEY` | Defínela (ver [Configuración](index.mdx)) |
+| Los secretos, SSH, las APIs o las credenciales git aparecen desactivados | Falta `SECRETS_ENCRYPTION_KEY` | Defínela (ver [Configuración](index.mdx)) |
+| `/me/mcp` dice que el ejecutor de MCP no está configurado | El backend no tiene `MCP_RUNNER_URL` o `MCP_RUNNER_TOKEN` | Define las dos; `bun run setup:dev` las escribe en un `.env` nuevo |
+| El contenedor `mcp-runner` se reinicia sin parar, o `bun run dev:local` muestra un error de validación en `mcp-runner` | Falta `MCP_RUNNER_TOKEN` o tiene menos de 32 caracteres | Genera uno con `openssl rand -hex 32` y añádelo al `.env` |
+| El backend no arranca y el error nombra `MCP_RUNNER_TOKEN` | Está definido con menos de 32 caracteres | Usa uno más largo, o quítalo para apagar los servidores alojados |
+| `/me/mcp` dice que el ejecutor no responde | `MCP_RUNNER_URL` no lleva a un ejecutor en marcha, o los dos no tienen el mismo token | Arráncalo, corrige la URL (`http://localhost:3100` en nativo) o iguala `MCP_RUNNER_TOKEN` |
 | `bun run postgres:start` falla porque el puerto 5432 está ocupado | Ya hay otro PostgreSQL en la máquina | Pon otro puerto en `POSTGRES_PORT` y el mismo en `DATABASE_URL` |
 
 ## Las direcciones entre contenedores no van en el `.env`
 
 Cuando las apps corren en contenedores, los compose sobrescriben las
 direcciones con los nombres de servicio: `BACKEND_URL` del frontend pasa a
-`http://backend:3000` en los tres compose, y `DATABASE_URL` del backend apunta
+`http://backend:3000` en los tres compose, `MCP_RUNNER_URL` del backend a
+`http://mcp-runner:3100` también en los tres, y `DATABASE_URL` del backend apunta
 al servicio `db` en `compose.dev.yml` y `compose.yml`. `compose.yml` además
 fija `CORS_ORIGIN` y `BETTER_AUTH_URL` a `http://localhost` con su
 `FRONTEND_PORT`. El `.env` de desarrollo siempre usa `localhost`.

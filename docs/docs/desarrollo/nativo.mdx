@@ -3,10 +3,10 @@ title: En nativo
 description: Arrancar el frontend y el backend como procesos de tu máquina, con el gateway y PostgreSQL en Docker
 commands: [postgres-start, postgres-stop, gateway, dev-local, dev-frontend, dev-backend, dev-site]
 compose_files: [gateway, dev]
-workspaces: [frontend, backend, site, gateway]
-env_vars: [database-url, postgres-port]
+workspaces: [frontend, backend, mcp-runner, site, gateway]
+env_vars: [database-url, postgres-port, mcp-runner-url, mcp-runner-token]
 order: 3
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 ```bash
@@ -17,11 +17,17 @@ bun run dev:local       # frontend, backend y la web del proyecto con Turbo
 
 - **El gateway es obligatorio**: es el único que sirve `https://localhost:4321`. `astro dev` escucha en `:4320` y el inicio de sesión solo funciona en el origen del gateway. Corre en Docker con la red del host (`apps/gateway/compose.yml`) y reenvía al backend en `localhost:3000` y a `astro dev` en `localhost:4320`.
 - **PostgreSQL** es el servicio `db-native` de `compose.dev.yml` (perfil `native`), publicado solo en `127.0.0.1`, en el puerto 5432 o en `POSTGRES_PORT`. Se para con `bun run postgres:stop`, que conserva los datos (ver [Base de datos](base-de-datos.mdx)).
-- **`dev:local` es `turbo watch dev`**: arranca todo workspace con script `dev`, que hoy son el frontend (`:4320`), el backend (`:3000`, con `bun --hot`) y la web del proyecto (`apps/site`, en `:4322`). Antes construye las dependencias (`^build`).
-- **Una sola app**: `bun run dev:frontend`, `bun run dev:backend` o `bun run dev:site`.
+- **`dev:local` es `turbo watch dev`**: arranca todo workspace con script `dev`, que hoy son el frontend (`:4320`), el backend (`:3000`, con `bun --hot`), el ejecutor de MCP (`:3100`, con `bun --hot`) y la web del proyecto (`apps/site`, en `:4322`). Antes construye las dependencias (`^build`).
+- **Una sola app**: `bun run dev:frontend`, `bun run dev:backend` o `bun run dev:site`. El ejecutor de MCP no tiene un script propio en la raíz.
 - **Los repositorios de contenido** se clonan en `.content/` y los alojados viven en `.hosted/`, las dos en la raíz del repositorio e ignoradas por git. Necesitas `git` instalado en tu máquina.
 
 No puedes tener a la vez el modo nativo y el [de Docker](docker.mdx): usan los mismos puertos.
+
+## El ejecutor de MCP en nativo
+
+Lee `MCP_RUNNER_TOKEN` del `.env` de la raíz, y el backend lo encuentra con `MCP_RUNNER_URL=http://localhost:3100`; `bun run setup:dev` escribe las dos. Sin token, el ejecutor da un error de validación y los servidores alojados quedan apagados.
+
+Sus procesos corren en tu máquina, así que `uvx`, `npx` o el comando que pida cada servidor tienen que estar en tu `PATH`. Lo que guarda queda en `apps/mcp-runner/.data` (ignorado por git).
 
 ## La web del proyecto
 
@@ -36,4 +42,5 @@ No puedes tener a la vez el modo nativo y el [de Docker](docker.mdx): usan los m
 | El backend no conecta con la base de datos | PostgreSQL no está en marcha, o `DATABASE_URL` no usa el puerto de `POSTGRES_PORT` | `bun run postgres:start`, y si cambiaste `POSTGRES_PORT`, cambia también el puerto de `DATABASE_URL` |
 | `postgres:start` falla porque el 5432 está ocupado | Ya tienes otro PostgreSQL en ese puerto | Pon otro puerto en `POSTGRES_PORT` y en `DATABASE_URL` |
 | Un puerto está ocupado al arrancar | `bun run dev` está en marcha | Para el otro modo antes de arrancar este |
+| Un servidor MCP alojado falla al arrancar en nativo | Su comando (`uvx`, `npx`…) no está en tu `PATH` | Instálalo; el detalle sale en `/me/mcp`, al abrir el servidor |
 | Falla la sincronización de un repositorio de contenido | No hay `git` en tu máquina | Instálalo |

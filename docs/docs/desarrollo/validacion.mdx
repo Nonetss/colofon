@@ -1,10 +1,10 @@
 ---
 title: Validar un cambio
 description: Los comandos que comprueban un cambio antes de subirlo y cómo funcionan los tests sin base de datos ni red
-workspaces: [api, content, cron, frontend, db]
+workspaces: [api, content, cron, frontend, mcp-runner, db]
 commands: [check-types, check, format, tailwind-check, tailwind-fix, test]
 order: 6
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 ```bash
@@ -14,14 +14,14 @@ bun run tailwind:check  # clases de Tailwind mal escritas o redundantes (tailwin
 bun run test            # los tests unitarios
 ```
 
-- Un solo workspace: `bun run --filter @nonete/api check-types`, o `turbo run test --filter=@nonete/api` para una sola suite (`@nonete/api`, `@nonete/content`, `@nonete/cron` o `frontend`).
+- Un solo workspace: `bun run --filter @nonete/api check-types`, o `turbo run test --filter=@nonete/api` para una sola suite (`@nonete/api`, `@nonete/content`, `@nonete/cron`, `frontend` o `mcp-runner`).
 - `bun run format` solo formatea y ordena los imports, sin lint; `bun run tailwind:fix` arregla las clases que `tailwind:check` marca, en `apps/frontend` y `apps/site`.
 - `check-types` incluye `astro check` del frontend y de la web del proyecto (`apps/site`).
 - No hay git hooks ni un CI que ejecute nada de esto: el CI solo construye las imágenes Docker y publica la web del proyecto. Se valida en local antes de hacer push.
 
 ## Los tests
 
-`bun run test` ejecuta, con Turbo, las cuatro suites de `bun test --only-failures` que hay. Solo imprime los fallos y los totales; `bun test` dentro de un workspace lista cada test.
+`bun run test` ejecuta, con Turbo, las cinco suites de `bun test --only-failures` que hay. Solo imprime los fallos y los totales; `bun test` dentro de un workspace lista cada test.
 
 | Suite | Qué prueba |
 | --- | --- |
@@ -29,6 +29,7 @@ bun run test            # los tests unitarios
 | `packages/content/tests/` | El contrato del contenido (meta-esquema, catálogo, skills), los clones y el alojamiento git, las páginas (MDX, cabeceras, búsqueda, páginas del catálogo), los diagramas, los estilos y los esquemas del editor |
 | `packages/cron/tests/` | El planificador, el servicio de crons, las expresiones cron y la sincronización de los jobs declarados |
 | `apps/frontend/tests/unit/` | Los helpers de `src/lib`, los hooks, los componentes compartidos y algunas features, sobre happy-dom |
+| `apps/mcp-runner/tests/` | El conjunto de procesos y la API del ejecutor de MCP, contra un servidor stdio de pruebas (`tests/fixtures/fake-server.ts`) |
 
 No hay tests del backend (`apps/backend`) ni de la web del proyecto, ni tests de extremo a extremo.
 
@@ -36,10 +37,11 @@ No hay tests del backend (`apps/backend`) ni de la web del proyecto, ni tests de
 
 No se conectan a la base de datos, no hacen peticiones de red y no necesitan nada arrancado, ni siquiera un `.env`:
 
-- **`packages/api/tests/setup.ts`** se carga antes que nada y **sobrescribe** las variables de entorno con valores de mentira: `DATABASE_URL` apunta a un puerto cerrado y las variables opcionales (administrador, OIDC, `SECRETS_ENCRYPTION_KEY`) se vacían. Así importar `@nonete/auth` o `@nonete/db` no falla al validar el entorno y nunca toca tu base de datos real.
+- **`packages/api/tests/setup.ts`** se carga antes que nada y **sobrescribe** las variables de entorno con valores de mentira: `DATABASE_URL` apunta a un puerto cerrado y las variables opcionales (administrador, OIDC, `SECRETS_ENCRYPTION_KEY`, `MCP_RUNNER_URL` y `MCP_RUNNER_TOKEN`) se vacían. Así importar `@nonete/auth` o `@nonete/db` no falla al validar el entorno y nunca toca tu base de datos real.
 - **La base de datos es falsa**: `@nonete/db/testing` da un `fakeDb` en el que cada test encola los resultados de sus consultas y después comprueba las escrituras.
 - **Los procedimientos** se ejecutan con `call(procedimiento, input, { context })` de oRPC, que pasa por los mismos middlewares que una petición real, con contextos de `tests/fixtures/context.ts`.
 - **`packages/content`** trabaja sobre carpetas temporales y ejecuta el `git` real contra repositorios *bare* en una carpeta temporal, por `file://`: necesita `git` instalado, pero nada sale de tu máquina.
+- **`apps/mcp-runner`** arranca de verdad ese servidor de pruebas como proceso hijo; su `tests/setup.ts` pone un token de mentira.
 - **`apps/frontend/tests/unit/setup.ts`** registra una ventana de happy-dom en el origen de desarrollo y fija la zona horaria a UTC.
 
 La carpeta `tests/` de cada suite replica la de `src/`. Un procedimiento, helper, hook o componente nuevo o cambiado lleva sus tests en el mismo cambio; qué test acompaña a cada tipo de cambio está en la skill `stack` (`.agents/skills/stack/references/writing-unit-tests.md`, y el montaje de cada suite en `testing.md`).

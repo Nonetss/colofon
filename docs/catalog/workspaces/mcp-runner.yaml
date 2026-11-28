@@ -1,0 +1,7 @@
+path: "apps/mcp-runner"
+package: "mcp-runner"
+kind: "app"
+purpose: "El servicio interno que ejecuta los servidores MCP alojados como procesos stdio, solo para el backend"
+page: "contenido/mcp-alojados"
+source: manual
+updated: 2026-11-28

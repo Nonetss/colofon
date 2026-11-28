@@ -4,4 +4,4 @@ required: false
 meaning: "Client id del proveedor OIDC; el inicio de sesión OIDC solo se activa con las tres OIDC_*"
 page: "autenticacion"
 source: packages/env/src/server.ts
-updated: 2026-10-18
+updated: 2026-11-28

@@ -5,7 +5,7 @@ commands: [dev-cert, gateway]
 compose_files: [dev, gateway]
 workspaces: [gateway]
 order: 4
-updated: 2026-10-18
+updated: 2026-11-28
 open_questions:
   - "El gateway nativo (apps/gateway/compose.yml, proyecto stack-dev) guarda su autoridad en el volumen stack-dev_gateway_data, pero bun run dev:cert lee colofon-dev_gateway_data, el de compose.dev.yml: ¿se renombra el proyecto del gateway nativo a colofon-dev para que compartan autoridad, como dicen sus comentarios?"
 ---

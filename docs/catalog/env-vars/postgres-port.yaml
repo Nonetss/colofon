@@ -5,4 +5,4 @@ default: "5432"
 meaning: "Puerto del host en el que bun run postgres:start publica la base de datos de desarrollo"
 page: "desarrollo/base-de-datos"
 source: compose.dev.yml
-updated: 2026-10-18
+updated: 2026-11-28

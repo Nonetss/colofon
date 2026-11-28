@@ -3,4 +3,4 @@ purpose: "Solo el gateway de desarrollo, delante de las apps arrancadas en nativ
 start: "bun run gateway"
 page: "desarrollo/nativo"
 source: apps/gateway/compose.yml
-updated: 2026-10-18
+updated: 2026-11-28

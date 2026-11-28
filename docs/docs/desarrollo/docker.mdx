@@ -3,10 +3,10 @@ title: Con Docker
 description: Arrancar la pila de desarrollo en contenedores con recarga en caliente, y qué pasa al editar cada fichero
 commands: [dev, dev-down]
 compose_files: [dev]
-env_vars: [backend-url, database-url, postgres-password]
-workspaces: [frontend, backend, gateway]
+env_vars: [backend-url, database-url, postgres-password, mcp-runner-url, mcp-runner-token]
+workspaces: [frontend, backend, mcp-runner, gateway]
 order: 2
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 ```bash
@@ -14,9 +14,9 @@ bun run dev        # construye, arranca y vigila cambios; Ctrl+C para parar
 bun run dev:down   # elimina los contenedores
 ```
 
-Levanta con `compose.dev.yml` (proyecto `colofon-dev`) el frontend (`astro dev` en `:4320`), el backend (`bun --hot`), el gateway (con `Caddyfile.dev`, que sirve la app en `https://localhost:4321`) y PostgreSQL 17 (el servicio `db`).
+Levanta con `compose.dev.yml` (proyecto `colofon-dev`) el frontend (`astro dev` en `:4320`), el backend (`bun --hot`), el ejecutor de MCP (`bun --hot` en `:3100`), el gateway (con `Caddyfile.dev`, que sirve la app en `https://localhost:4321`) y PostgreSQL 17 (el servicio `db`).
 
-- **Solo el gateway publica un puerto**, como en producción. Las apps y PostgreSQL quedan en la red interna de la pila y se encuentran por nombre de servicio: el compose sobrescribe `BACKEND_URL` y `DATABASE_URL`, y el resto sale del `.env` sin cambios.
+- **Solo el gateway publica un puerto**, como en producción. Las apps y PostgreSQL quedan en la red interna de la pila y se encuentran por nombre de servicio: el compose sobrescribe `BACKEND_URL`, `DATABASE_URL` y `MCP_RUNNER_URL`, y el resto sale del `.env` sin cambios. El ejecutor es la excepción: no recibe el `.env`, solo `MCP_RUNNER_TOKEN` y `LOG_LEVEL`.
 - **Trae su propia base de datos**: el backend espera a que `db` esté sana y se conecta a ella diga lo que diga el `.env` (ver [Base de datos](base-de-datos.mdx)).
 - **No se monta el repositorio**: `docker compose watch` copia tus cambios dentro de los contenedores. Solo hay volúmenes con nombre:
 
@@ -25,6 +25,7 @@ Levanta con `compose.dev.yml` (proyecto `colofon-dev`) el frontend (`astro dev` 
 | `db_data` | Los datos de PostgreSQL, compartidos con el `db-native` del modo nativo. |
 | `content_data` | Los clones de los repositorios de contenido (`/app/.content`), que se pueden volver a clonar. |
 | `hosted_data` | Los repositorios *bare* de los repositorios alojados en la plataforma (`/app/.hosted`): pueden ser la única copia de ese contenido. |
+| `mcp_data` | Las carpetas de los servidores MCP alojados y las cachés de `uv` y `npm`, para descargar cada paquete una sola vez. |
 | `frontend_vite_cache` | La caché de dependencias optimizadas de Vite, para que un `bun run dev` nuevo no recargue la primera página. |
 | `gateway_data` | La autoridad de certificación local del gateway (ver [Confiar en el certificado local](certificado.mdx)). |
 
@@ -40,6 +41,8 @@ Levanta con `compose.dev.yml` (proyecto `colofon-dev`) el frontend (`astro dev` 
 | `apps/frontend/src`, `apps/frontend/public` y el `src` de los paquetes que usa el frontend (`api`, `auth`, `env`, `logger`) | Se sincroniza y la recarga en caliente de `astro dev` lo recoge |
 | `apps/backend/src` | Se sincroniza y `bun --hot` lo recarga |
 | El `src` de los paquetes que usa el backend (`api`, `auth`, `content`, `cron`, `db`, `env`, `logger`) y `packages/api/skills` | Se sincroniza y se reinicia el backend, en unos segundos (`bun --hot` no recargaba esos cambios) |
+| `apps/mcp-runner/src` | Se sincroniza y `bun --hot` lo recarga sin parar los servidores que está ejecutando |
+| `packages/env/src` o `packages/logger/src` (los usa también el ejecutor) | Se reinicia además el ejecutor |
 | `apps/frontend/astro.config.mjs`, `apps/gateway/Caddyfile.dev`, `apps/gateway/routes.caddy` | Se sincroniza y se reinicia ese servicio |
 | `package.json`, `bun.lock` o el `package.json` de una app | Se reconstruyen las imágenes afectadas |
 
@@ -52,6 +55,7 @@ Las skills de la plataforma de `packages/api/skills/` que sirve el backend no ti
 
 | Síntoma | Causa | Qué hacer |
 | --- | --- | --- |
+| El servicio `mcp-runner` da un error de validación al arrancar | Tu `.env` no tiene `MCP_RUNNER_TOKEN` (de al menos 32 caracteres) | Añádelo con `openssl rand -hex 32`; el resto de la pila funciona sin él |
 | Un puerto está ocupado al arrancar | El modo nativo (o su gateway) está en marcha y usa los mismos puertos | Para el otro modo antes de arrancar este |
 | Cambias código y el contenedor no lo recoge | La carpeta no tiene entrada `sync` en `compose.dev.yml` | Añádela |
 | El backend tarda en arrancar o no arranca | Espera a que `db` pase su healthcheck (`pg_isready`) | Mira los logs de `db` en la salida de `bun run dev` |

@@ -1,11 +1,11 @@
 ---
 title: El camino de una petición
 description: Qué hace cada pieza cuando abres una página, qué ruta va a cada app y por qué todo se sirve desde un solo origen
-workspaces: [gateway, frontend, backend]
-env_vars: [backend-url, cors-origin, backend-http-upstream, frontend-http-upstream]
+workspaces: [gateway, frontend, backend, mcp-runner]
+env_vars: [backend-url, cors-origin, backend-http-upstream, frontend-http-upstream, mcp-runner-url, mcp-runner-token]
 compose_files: [dev, gateway]
 order: 1
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Ejemplo: abres `/admin/users` en el navegador.
@@ -73,6 +73,24 @@ van comprimidas), añade cabeceras de seguridad básicas y quita la cabecera
   push a cualquier repositorio alojado (ver
   [Repositorios](../contenido/repositorios.mdx)).
 
+## Lo que sale del backend
+
+Una llamada de un agente al MCP puede acabar fuera de la aplicación. Esas
+conexiones las abre el backend (y, para los servidores alojados, el ejecutor),
+así que lo que importa es qué alcanza su red, no la del agente.
+
+| Qué | Quién conecta |
+| --- | --- |
+| Clonar, actualizar y publicar repositorios de contenido externos | El backend, con `git` |
+| La herramienta `request`, con los [secretos](../contenido/secretos.mdx) del usuario | El backend, por HTTP |
+| Descargar un documento OpenAPI y llamar a sus [APIs](../contenido/apis.mdx) | El backend, por HTTP |
+| Comandos [SSH](../contenido/ssh.mdx) | El backend, por SSH |
+| Un [servidor MCP alojado](../contenido/mcp-alojados.mdx) | El backend llama al ejecutor en `MCP_RUNNER_URL` con `Authorization: Bearer <MCP_RUNNER_TOKEN>`, y el ejecutor habla por stdio con el proceso |
+| Saber si hay una [versión nueva](../docker-despliegue/versiones.mdx) | El backend, a la API de GitHub |
+
+El ejecutor no tiene ruta en el gateway ni publica puerto: el navegador y el
+agente nunca hablan con él.
+
 ## Un solo origen
 
 El navegador lo ve todo bajo el mismo dominio, así que no hay peticiones
@@ -92,3 +110,4 @@ Una ruta pública nueva se añade en `apps/gateway/routes.caddy`, nunca publican
 | El inicio de sesión no guarda la cookie | Estás entrando por `:4320` o `:3000` en lugar de por el gateway | Entra siempre por `https://localhost:4321` en desarrollo |
 | `git clone` de un repositorio alojado da 404 en desarrollo | Estás usando `:4320`: el proxy de `astro dev` no reenvía `/git` | Usa la URL del gateway, `https://localhost:4321/git/<slug>.git` |
 | Un agente recibe `401` en `/mcp` o en un `llm.txt` | No envía la cabecera `x-api-key`, o la key no es válida | Crea una API key en `/me/api-keys` y envíala en `x-api-key` |
+| El agente no ve `mcp_call`, o `/me/mcp` dice que el ejecutor no está configurado | El backend no tiene `MCP_RUNNER_URL` y `MCP_RUNNER_TOKEN` | Define las dos (ver [Configuración](../configuracion/index.mdx)) |

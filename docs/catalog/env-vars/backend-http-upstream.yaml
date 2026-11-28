@@ -5,4 +5,4 @@ default: "backend:3000"
 meaning: "Dónde reenvía el gateway las rutas del backend"
 page: "arquitectura/peticion"
 source: apps/gateway/routes.caddy
-updated: 2026-10-18
+updated: 2026-11-28

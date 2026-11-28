@@ -3,4 +3,4 @@ area: "dev"
 purpose: "Quita los contenedores del stack de desarrollo"
 page: "desarrollo/docker"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

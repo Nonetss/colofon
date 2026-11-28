@@ -10,8 +10,8 @@ fields:
     description: El nombre tal como se escribe en el .env
   area:
     type: enum
-    values: [runtime, database, auth, secrets, content, services, web, gateway, compose]
-    description: "La sección de .env.example en la que está; web: las variables de cliente de packages/env/src/web.ts; compose: la base de datos y el puerto publicado de los compose"
+    values: [runtime, database, auth, secrets, mcp, content, services, web, gateway, compose]
+    description: "La sección de .env.example en la que está; mcp: los servidores MCP alojados; web: las variables de cliente de packages/env/src/web.ts; compose: la base de datos y el puerto publicado de los compose"
   required:
     type: boolean
     description: Si el backend o el frontend no arrancan sin ella

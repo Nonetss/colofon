@@ -3,4 +3,4 @@ area: "docker"
 purpose: "Construye y arranca en segundo plano el stack tipo producción de compose.yml"
 page: "docker-despliegue/compose-local"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

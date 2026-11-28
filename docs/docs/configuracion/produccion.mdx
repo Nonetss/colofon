@@ -1,11 +1,11 @@
 ---
 title: El .env de producción
 description: Qué escribe scripts/bootstrap.sh en el .env de un servidor y por qué nunca se ejecuta dentro de la copia de trabajo
-env_vars: [frontend-port, cors-origin, trusted-git-hosts, admin-name, admin-email, admin-password, postgres-password, database-url, better-auth-secret, secrets-encryption-key, better-auth-url]
+env_vars: [frontend-port, cors-origin, trusted-git-hosts, admin-name, admin-email, admin-password, postgres-password, database-url, better-auth-secret, secrets-encryption-key, better-auth-url, mcp-runner-token, mcp-runner-url]
 compose_files: [prod]
 commands: [docker-up]
 order: 2
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Un despliegue tiene **su propio `.env`**, junto a `compose.prod.yml`, en el
@@ -20,7 +20,7 @@ desde el que se lanza (ver
 | Pregunta el puerto del host y la URL pública | `FRONTEND_PORT` (por defecto `4444`), `CORS_ORIGIN` |
 | Pregunta los servidores git internos de confianza (opcional) | `TRUSTED_GIT_HOSTS`; si se deja vacío, queda una línea comentada de ejemplo |
 | Pregunta las credenciales del admin | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (8 caracteres como mínimo) |
-| Genera secretos aleatorios con `openssl` | `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY` |
+| Genera secretos aleatorios con `openssl` | `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `MCP_RUNNER_TOKEN` |
 | Escribe con valores fijos | `DATABASE_URL`, que apunta al servicio `db` del compose |
 
 - Los valores van entre comillas simples para que docker compose los lea tal
@@ -28,7 +28,13 @@ desde el que se lanza (ver
   editas; por eso las respuestas no pueden llevar una comilla simple.
 - El fichero se crea con permisos `600`.
 - `BETTER_AUTH_URL` no se escribe: `compose.prod.yml` le da el valor de
-  `CORS_ORIGIN`. `NODE_ENV=production` también lo pone el compose.
+  `CORS_ORIGIN`. `NODE_ENV=production` y `MCP_RUNNER_URL` también los pone el
+  compose.
+- Del fichero, el ejecutor de MCP solo recibe `MCP_RUNNER_TOKEN` (y
+  `LOG_LEVEL` si lo añades).
+- Un `.env` escrito antes de que existiera el ejecutor no tiene el token: hay
+  que añadirlo a mano (ver
+  [Actualizar](../docker-despliegue/produccion.mdx#actualizar)).
 - Si la URL pública es `http://` y no es `localhost`, el script avisa de que
   no se podrá iniciar sesión (las cookies son `Secure`) y pide confirmación.
 - Para una base de datos externa, se cambia la línea de `DATABASE_URL` y se
@@ -48,5 +54,5 @@ producción en local usa otro directorio, o `bun run docker:up` aquí, que usa
 `compose.yml` con tu `.env` de desarrollo.
 
 <Callout type="warning" title="Copias de seguridad">
-Guarda `SECRETS_ENCRYPTION_KEY` junto con las copias de la base de datos. Sin ella, los secretos y las credenciales git guardados por los usuarios no se pueden descifrar.
+Guarda `SECRETS_ENCRYPTION_KEY` junto con las copias de la base de datos. Sin ella, los secretos, las credenciales SSH y git y las claves de APIs que guardaron los usuarios no se pueden descifrar.
 </Callout>

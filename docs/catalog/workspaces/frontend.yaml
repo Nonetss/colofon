@@ -1,7 +1,7 @@
 path: "apps/frontend"
 package: "frontend"
 kind: "app"
-purpose: "El lector de la documentación y el área /admin: Astro en SSR con islas React, Tailwind y shadcn/ui sobre Base UI"
+purpose: "El lector de la documentación, el área /admin y el perfil en /me: Astro en SSR con islas React, Tailwind y shadcn/ui sobre Base UI"
 page: "frontend"
 source: manual
-updated: 2026-10-18
+updated: 2026-11-28

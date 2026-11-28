@@ -2,7 +2,7 @@ name: "LOG_LEVEL"
 area: "runtime"
 required: false
 default: "info"
-meaning: "Severidad mínima de los logs (fatal, error, warn, info, debug o trace)"
+meaning: "Severidad mínima de los logs del backend y del ejecutor de MCP (fatal, error, warn, info, debug o trace)"
 page: "arquitectura/logs"
 source: packages/env/src/server.ts
-updated: 2026-10-18
+updated: 2026-11-28

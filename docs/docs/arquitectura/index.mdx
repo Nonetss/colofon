@@ -1,13 +1,14 @@
 ---
 title: Arquitectura
 description: Las piezas de colofon, qué hace cada una y por qué el navegador solo habla con el gateway
-workspaces: [frontend, backend, site, gateway, api, auth, config, content, cron, db, env, logger]
-updated: 2026-10-18
+workspaces: [frontend, backend, mcp-runner, site, gateway, api, auth, config, content, cron, db, env, logger]
+updated: 2026-11-28
 ---
 
 colofon es un monorepo de TypeScript que corre sobre Bun y se coordina con
 Turborepo. El navegador solo habla con el gateway, que manda la API, el MCP y
-el servidor git al backend y todo lo demás al frontend.
+el servidor git al backend y todo lo demás al frontend. Detrás del backend, sin
+ruta pública, queda el ejecutor de MCP, que corre los servidores MCP alojados.
 
 <Diagram id="arquitectura" />
 
@@ -21,14 +22,17 @@ el servidor git al backend y todo lo demás al frontend.
   sobre Base UI; habla con la API mediante un cliente oRPC tipado y TanStack
   Query. `apps/backend` es la API: un servidor Hono sobre Bun que monta los
   procedimientos de `packages/api`, el MCP de documentación (`/mcp`) y el
-  servidor git de los repositorios alojados (`/git/…`). `apps/site` es la web
+  servidor git de los repositorios alojados (`/git/…`). `apps/mcp-runner` es un
+  servicio interno (Bun y Hono, puerto 3100) que arranca los servidores MCP
+  alojados como procesos hijos y solo atiende al backend (ver
+  [MCP alojados](../contenido/mcp-alojados.mdx)). `apps/site` es la web
   estática del proyecto, que se publica en GitHub Pages y no forma parte de la
   app en marcha.
 - **Los paquetes** (`packages/`) son librerías compartidas con el prefijo
   `@nonete/`. `@nonete/content` lee y valida los repositorios de contenido (ver
   [Contenido](../contenido/index.mdx)); el resto (API, autenticación, base de
-  datos, crons, logger, entorno y `tsconfig` base) son los de cualquier
-  proyecto de la plantilla.
+  datos, crons, logger, entorno y `tsconfig` base) vienen de la plantilla y
+  crecen con las funciones del producto.
 - **Lo que no es workspace** no tiene `package.json`: el gateway (`apps/gateway`)
   solo tiene las rutas de Caddy (`routes.caddy`), el `Caddyfile` de
   producción, el `Caddyfile.dev` de desarrollo, su `compose.yml` y su
@@ -38,15 +42,17 @@ Además de las apps, el backend usa una base de datos PostgreSQL (con Drizzle)
 y guarda en disco, bajo la raíz del repositorio, los clones de los
 repositorios de contenido (`.content/`) y los repositorios que aloja la propia
 plataforma (`.hosted/`); en Docker son los volúmenes `content_data` y
-`hosted_data`.
+`hosted_data`. El ejecutor de MCP no usa la base de datos: guarda las carpetas de
+sus servidores y las cachés de `uv` y `npm` en `apps/mcp-runner/.data` (el
+volumen `mcp_data`).
 
 ## Los paquetes no se compilan
 
 Cada paquete se publica como código TypeScript tal cual y las apps lo importan
 directamente: su script `build` es literalmente `true`. Así no hay pasos
 intermedios y cualquier cambio en un paquete se ve al momento en la app que lo
-usa. Solo se compilan las apps: el backend con `tsdown` y el frontend con
-`astro build`.
+usa. Solo se compilan las apps: el backend y el ejecutor de MCP con `tsdown`, y
+el frontend y la web del proyecto con `astro build`.
 
 ## ¿Dónde encuentro…?
 

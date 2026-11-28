@@ -1,7 +1,7 @@
 name: "ADMIN_EMAIL"
 area: "auth"
 required: false
-meaning: "Email del admin que el backend crea al arrancar cuando están las tres variables ADMIN_*"
+meaning: "Email del admin que el backend crea al arrancar si está definida junto a ADMIN_PASSWORD; los crons declarados en código corren como ese usuario"
 page: "autenticacion"
 source: packages/env/src/server.ts
-updated: 2026-10-18
+updated: 2026-11-28

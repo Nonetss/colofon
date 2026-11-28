@@ -1,6 +1,6 @@
 command: "bun run dev:local"
 area: "dev"
-purpose: "Arranca todas las apps en nativo con turbo watch"
+purpose: "Arranca en nativo, con turbo watch, todos los workspaces que tienen script dev"
 page: "desarrollo/nativo"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

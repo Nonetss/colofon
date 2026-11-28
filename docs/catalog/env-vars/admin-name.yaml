@@ -1,7 +1,8 @@
 name: "ADMIN_NAME"
 area: "auth"
 required: false
-meaning: "Nombre de ese admin, con el que también corren los crons declarados en código"
+default: "Admin"
+meaning: "Nombre de ese admin"
 page: "autenticacion"
 source: packages/env/src/server.ts
-updated: 2026-10-18
+updated: 2026-11-28

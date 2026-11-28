@@ -4,4 +4,4 @@ required: false
 meaning: "URL base del emisor OIDC; el backend añade /.well-known/openid-configuration"
 page: "autenticacion"
 source: packages/env/src/server.ts
-updated: 2026-10-18
+updated: 2026-11-28

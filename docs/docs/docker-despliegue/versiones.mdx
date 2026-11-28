@@ -1,0 +1,42 @@
+---
+title: Versiones
+description: Qué versión dice correr una instalación, cómo se publica una nueva y cuándo se avisa a los administradores de que hay otra
+workspaces: [api, frontend]
+order: 5
+updated: 2026-11-28
+open_questions:
+  - ¿Quién publica la release de GitHub de cada versión y con qué pasos? /tag solo crea la etiqueta y ningún workflow crea la release, que es lo que lee el aviso de versión nueva.
+---
+
+La versión que corre se ve al final del menú de cuenta. Es la constante `APP_VERSION` de `packages/api/src/v1/release/feed.ts`, que viaja dentro de la imagen del backend.
+
+## Publicar una versión
+
+El comando `/tag vX.Y.Z` de los agentes (`.claude/commands/tag.md`) hace estos pasos, con el árbol de git limpio:
+
+1. Ejecuta `scripts/set-version.sh vX.Y.Z`, que escribe el número en `APP_VERSION`. Acepta `0.5.0` o `v0.5.0`.
+2. Si cambió algo, commitea solo ese fichero como `chore(release): set the app version to <versión>`.
+3. Crea una etiqueta anotada sobre ese commit, con el resumen de lo cambiado desde la etiqueta anterior.
+4. Pregunta antes de hacer push de la etiqueta.
+
+Sin el comando, hay que hacer lo mismo a mano y en ese orden: primero la versión y su commit, después la etiqueta. Al revés, la etiqueta apunta a un código que dice ser la versión anterior.
+
+Las imágenes no llevan etiqueta de versión: el [CI](ci.mdx) las construye en los push a `main` y las publica como `latest`, `main` y `main-<sha>`. Por eso una imagen `:main` posterior a una versión puede traer cambios nuevos y seguir mostrando el mismo número.
+
+Para dejar una instalación fija, cambia en `compose.prod.yml` las cuatro líneas `image:` de colofon a la misma etiqueta `main-<sha>`.
+
+## El aviso de versión nueva
+
+Solo para administradores: cuando la última release publicada en GitHub es más nueva que la que corre, el menú de cuenta lleva un punto y un enlace «Versión X.Y.Z disponible» a esa release. Colofon no se actualiza solo: se hace como en [Actualizar](produccion.mdx#actualizar).
+
+- Lo responde el procedimiento `v1.release.status`. Cualquier usuario con sesión recibe la versión que corre; solo para un administrador el backend consulta GitHub.
+- El backend guarda la respuesta 6 horas, y un fallo 30 minutos.
+- La release solo cuenta si su etiqueta es una versión `X.Y.Z`, con o sin `v`.
+
+## Si algo falla
+
+| Síntoma | Causa | Qué hacer |
+| --- | --- | --- |
+| No aparece el aviso aunque haya una etiqueta nueva | Se lee la última release publicada, no las etiquetas; o la respuesta anterior sigue guardada | Publica la release en GitHub y espera, o reinicia el backend |
+| Nunca aparece el aviso | El backend no llega a `api.github.com`; lo registra como `Could not look up the latest release` | Dale salida a esa dirección, o ignora el aviso: nada más depende de él |
+| `set-version.sh` sale con `Usage:` | La versión no es `mayor.menor.parche` | Escríbela como `0.5.0` o `v0.5.0` |

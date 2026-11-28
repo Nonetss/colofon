@@ -1,7 +1,7 @@
 path: "packages/api"
 package: "@nonete/api"
 kind: "package"
-purpose: "Los procedimientos de la API: contrato oRPC, validación, lógica y permisos"
+purpose: "Los procedimientos de la API (contrato oRPC, validación, lógica y permisos), el MCP de documentación y las skills de la plataforma"
 page: "backend-api"
 source: manual
-updated: 2026-10-18
+updated: 2026-11-28

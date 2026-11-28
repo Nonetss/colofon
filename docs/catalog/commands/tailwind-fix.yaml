@@ -3,4 +3,4 @@ area: "validation"
 purpose: "Corrige las clases de Tailwind de apps/frontend y apps/site con tailwint"
 page: "desarrollo/validacion"
 source: package.json
-updated: 2026-10-18
+updated: 2026-11-28

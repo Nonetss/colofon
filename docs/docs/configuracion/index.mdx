@@ -1,10 +1,10 @@
 ---
 title: Configuración
 description: El único .env de la raíz, quién lo lee, cómo lo encuentra cada workspace y qué significa cada variable
-workspaces: [env]
-env_vars: [node-env, database-url, better-auth-url, better-auth-secret, cors-origin, backend-url, secrets-encryption-key, trusted-git-hosts, oidc-discovery-url, skip-env-validation, public-server-url]
+workspaces: [env, mcp-runner]
+env_vars: [node-env, database-url, better-auth-url, better-auth-secret, cors-origin, backend-url, secrets-encryption-key, mcp-runner-url, mcp-runner-token, trusted-git-hosts, oidc-discovery-url, skip-env-validation, public-server-url]
 commands: [setup-dev]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Todo el proyecto se configura con **un único fichero `.env` en la raíz**. No
@@ -42,6 +42,13 @@ que ya existe. Las que más se confunden:
   inicio de sesión con un proveedor OIDC solo si están las tres.
   `OIDC_DISCOVERY_URL` es la URL base del emisor (`https://idp.example.com`);
   el backend le añade `/.well-known/openid-configuration`.
+- **`MCP_RUNNER_URL`** y `MCP_RUNNER_TOKEN` encienden los
+  [servidores MCP alojados](../contenido/mcp-alojados.mdx) solo si el backend
+  tiene las dos. La URL es dónde está el ejecutor (`http://localhost:3100` en
+  nativo; los compose ponen `http://mcp-runner:3100`) y el token, de al menos 32
+  caracteres (`openssl rand -hex 32`), es el mismo en el backend y en el
+  ejecutor. Sin ellas, `/me/mcp` lo dice y el MCP no ofrece `mcp_servers`,
+  `mcp_tools` ni `mcp_call`.
 - **`TRUSTED_GIT_HOSTS`** lista, separados por comas y sin comodines, los
   servidores git internos desde los que un usuario puede añadir repositorios.
   Cualquier otro host que resuelva a una dirección privada se rechaza, porque
@@ -49,8 +56,22 @@ que ya existe. Las que más se confunden:
 - **`SKIP_ENV_VALIDATION`** desactiva la validación. Solo para builds y tareas
   de CLI; los Dockerfiles lo usan al compilar.
 
+## Qué apaga `SECRETS_ENCRYPTION_KEY`
+
+Es el Base64 de exactamente 32 bytes (`openssl rand -base64 32`) y cifra todo lo
+que los usuarios guardan para que la plataforma lo use por ellos. Sin ella:
+
+| Función | Qué pasa |
+| --- | --- |
+| [Secretos](../contenido/secretos.mdx) | `/me/secrets` lo dice y el MCP no ofrece `secrets` ni `request` |
+| [SSH](../contenido/ssh.mdx) (sus credenciales) | `/me/ssh` lo dice y el MCP no ofrece las herramientas SSH |
+| [APIs OpenAPI](../contenido/apis.mdx) (sus claves) | `/me/apis` lo dice y el MCP no ofrece las herramientas de APIs |
+| Credenciales git guardadas | No se pueden guardar, y los formularios de repositorio piden el login dentro de la URL |
+
+Los servidores MCP alojados no dependen de ella.
+
 <Callout type="warning" title="Guarda la clave de los secretos">
-`SECRETS_ENCRYPTION_KEY` (el Base64 de 32 bytes, `openssl rand -base64 32`) cifra los secretos de los usuarios que usa la herramienta `request` del MCP y las credenciales git guardadas. Sin ella, esas funciones están apagadas. Perderla o cambiarla deja ilegible todo lo guardado, que habría que volver a guardar: haz copia de ella junto con la base de datos y no la reutilices entre entornos.
+Perderla o cambiarla deja ilegible todo lo guardado, que habría que volver a guardar; no hay ninguna herramienta para volver a cifrarlo. Haz copia de ella junto con la base de datos y no la reutilices entre entornos.
 </Callout>
 
 ## Quién lo lee
@@ -58,16 +79,17 @@ que ya existe. Las que más se confunden:
 | Lector | Qué valida |
 | --- | --- |
 | `packages/env/src/server.ts` (`@nonete/env/server`) | Las variables del backend y de los paquetes, con zod. Si falta una obligatoria o no tiene el formato esperado, el backend no arranca. |
+| `packages/env/src/mcp-runner.ts` (`@nonete/env/mcp-runner`) | Lo único que lee el ejecutor de MCP: `MCP_RUNNER_TOKEN` (obligatorio para él), `NODE_ENV` y `LOG_LEVEL`. |
 | `packages/db/drizzle.config.ts` | `DATABASE_URL`, para los comandos de Drizzle. |
 | `apps/frontend/astro.config.mjs` | Las variables de servidor del frontend (`BACKEND_URL` y `CORS_ORIGIN`), con `astro:env`. |
-| Los compose | Las suyas: `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `FRONTEND_PORT` y las del gateway. |
+| Los compose | Las suyas (`POSTGRES_PASSWORD`, `POSTGRES_PORT`, `FRONTEND_PORT` y las del gateway) y las que pasan una a una al ejecutor (`MCP_RUNNER_TOKEN`, `LOG_LEVEL`). |
 
 `packages/env/src/web.ts` (`@nonete/env/web`) valida `PUBLIC_SERVER_URL`, pero
 hoy no lo importa nadie.
 
 ## Cómo se encuentra el fichero
 
-- `@nonete/env/server` y `drizzle.config.ts` abren `../../.env` **relativo a
+- `@nonete/env/server`, `@nonete/env/mcp-runner` y `drizzle.config.ts` abren `../../.env` **relativo a
   su directorio de trabajo**. Funciona porque todos los workspaces están dos
   niveles por debajo de la raíz y Turbo y `bun --filter` ejecutan los scripts
   desde ahí.
@@ -79,6 +101,9 @@ Consecuencias:
 - Una variable ya definida en el entorno del proceso **gana** al fichero.
 - Si el fichero no existe no pasa nada. Es lo que ocurre en los contenedores,
   donde las variables las ponen los compose.
+- El contenedor del ejecutor de MCP no recibe el `.env`: solo las variables que
+  su `environment` nombra, para que los procesos que ejecuta no puedan leer la
+  base de datos ni la clave de los secretos.
 - Si ejecutas un script del backend desde otro directorio (por ejemplo
   `bun apps/backend/src/index.ts` desde la raíz), no encontrará el `.env`.
 
