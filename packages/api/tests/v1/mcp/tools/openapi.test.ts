@@ -19,8 +19,9 @@ function text(result: CallToolResult): string {
   return first.text
 }
 
-function operation(index: number): Operation {
+function operation(index: number): Operation & { callable: boolean } {
   return {
+    callable: true,
     id: `op${index}`,
     method: "GET",
     path: `/items/${index}`,
@@ -61,6 +62,7 @@ function access(overrides: Partial<OpenApiAccess["executor"]> = {}) {
           fetchedAt: "2026-01-01T00:00:00.000Z",
           hasCredential: true,
           allowWrite: false,
+          readTags: ["read"],
           status: "credential-unreadable",
           lastUsedAt: null,
           organization: { id: "org-1", name: "Infra", slug: "infra" },
@@ -82,6 +84,7 @@ describe("apis", () => {
     expect(shown).toContain("## infra/metricas")
     expect(shown).toContain("Shared with you by Ana")
     expect(shown).toContain("reading methods only")
+    expect(shown).toContain("plus any operation tagged read")
     expect(shown).toContain("Unusable:")
     expect(result.structuredContent).toMatchObject({
       apis: [{ address: "infra/metricas", ownerName: "Ana" }],
@@ -110,6 +113,29 @@ describe("api_operations", () => {
     expect(shown).toContain("`op99`")
     expect(shown).not.toContain("`op100`")
     expect(shown).toContain("third party")
+  })
+
+  test("marks the operations a read-only API can't call", async () => {
+    const result = await apiOperationsTool({
+      openapi: access({
+        operations: async () => ({
+          ok: true,
+          value: {
+            operations: [
+              { ...operation(1), method: "POST", callable: false },
+              { ...operation(2), method: "POST" },
+            ],
+            total: 2,
+          },
+        }),
+      }),
+      origin,
+      input: { address: "komodo" },
+    })
+
+    const shown = text(result)
+    expect(shown).toContain("`op1` POST /items/1: (not callable")
+    expect(shown).toContain("- `op2` POST /items/2\n")
   })
 
   test("an unknown API is a tool error", async () => {
@@ -172,6 +198,7 @@ describe("api_save and api_delete", () => {
               fetchedAt: "2026-01-01T00:00:00.000Z",
               hasCredential: true,
               allowWrite: false,
+              readTags: [],
               status: "usable",
               lastUsedAt: null,
               specUrl: "https://playbook.example/api/openapi.json",
@@ -183,6 +210,7 @@ describe("api_save and api_delete", () => {
                 headerName: "X-Api-Key",
                 paramName: null,
                 username: null,
+                parts: null,
               },
               organizations: [],
               createdAt: "2026-01-01T00:00:00.000Z",
@@ -204,6 +232,60 @@ describe("api_save and api_delete", () => {
     expect(shown).toContain("- Key: header X-Api-Key")
     expect(shown).toContain("- Operations: 81")
     expect(shown).toContain("reading methods only")
+  })
+
+  test("a custom key shows every header and query parameter, never a value", async () => {
+    const result = await apiSaveTool({
+      openapi: access({
+        save: async () => ({
+          ok: true,
+          value: {
+            created: false,
+            api: {
+              id: "api-2",
+              name: "komodo",
+              description: null,
+              effectiveBaseUrl: "https://komodo.acme.lan",
+              title: "komodo_client",
+              version: "2.3.3",
+              operationCount: 363,
+              fetchedAt: "2026-01-01T00:00:00.000Z",
+              hasCredential: true,
+              allowWrite: false,
+              readTags: ["read"],
+              status: "usable",
+              lastUsedAt: null,
+              specUrl: "https://komodo.acme.lan/docs",
+              baseUrl: null,
+              fetchError: null,
+              fetchErrorAt: null,
+              credential: {
+                kind: "custom",
+                headerName: null,
+                paramName: null,
+                username: null,
+                parts: [
+                  { location: "header", name: "X-Api-Key" },
+                  { location: "header", name: "X-Api-Secret" },
+                  { location: "query", name: "org" },
+                ],
+              },
+              organizations: [],
+              createdAt: "2026-01-01T00:00:00.000Z",
+              updatedAt: "2026-01-01T00:00:00.000Z",
+            },
+          },
+        }),
+      }),
+      origin,
+      input: { name: "komodo", readTags: ["read"] },
+    })
+
+    const shown = text(result)
+    expect(shown).toContain(
+      "- Key: headers X-Api-Key, X-Api-Secret; query parameters org"
+    )
+    expect(shown).toContain("plus any operation tagged read")
   })
 
   test("a refusal is a tool error with its reason", async () => {

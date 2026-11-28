@@ -9,6 +9,7 @@ import {
   credentialUpdate,
   description as descriptionInput,
   name as nameInput,
+  readTags,
   specUrl as specUrlInput,
 } from "#v1/openapi/input"
 
@@ -110,13 +111,18 @@ export const apiSaveInput = z.object({
   credential: credentialUpdate
     .optional()
     .describe(
-      "The API's key: { kind: bearer, token }, { kind: header, headerName, value }, { kind: query, paramName, value } or { kind: basic, username, password }. Omit to keep it, null to remove it; on update, omitted parts keep the stored ones, but a new or changed kind needs them all"
+      "The API's key: { kind: bearer, token }, { kind: header, headerName, value }, { kind: query, paramName, value }, { kind: basic, username, password } or, for several headers and query parameters, { kind: custom, parts: [{ location: header | query, name, value }] }. Omit to keep it, null to remove it; on update, omitted parts keep the stored ones (a custom part without a value keeps the stored value of the part with the same location and name), but a new or changed kind needs them all"
     ),
   allowWrite: z
     .boolean()
     .optional()
     .describe(
       "Whether POST, PUT, PATCH and DELETE operations may be called; false for a new API unless set"
+    ),
+  readTags: readTags
+    .optional()
+    .describe(
+      "Tags of its document whose operations count as reading whatever their method, so they can be called without allowWrite (such as read for an API whose reads are POST); omit to keep them"
     ),
 })
 
@@ -144,6 +150,11 @@ export const apisOutput = z.object({
       baseUrl: z.string().nullable(),
       operationCount: z.number(),
       allowWrite: z.boolean(),
+      readTags: z
+        .array(z.string())
+        .describe(
+          "Tags whose operations count as reading, callable without allowWrite"
+        ),
       status: z.string(),
       organization: z
         .object({ name: z.string(), slug: z.string() })
@@ -176,6 +187,7 @@ type ListedApi = {
   baseUrl: string | null
   operationCount: number
   allowWrite: boolean
+  readTags: string[]
   status: string
   sharedBy: {
     organization: { name: string; slug: string }
@@ -193,6 +205,7 @@ function fromOwn(api: OwnApi): ListedApi {
     baseUrl: api.effectiveBaseUrl,
     operationCount: api.operationCount,
     allowWrite: api.allowWrite,
+    readTags: api.readTags,
     status: api.status,
     sharedBy: null,
   }
@@ -208,6 +221,7 @@ function fromShared(api: SharedApi): ListedApi {
     baseUrl: api.effectiveBaseUrl,
     operationCount: api.operationCount,
     allowWrite: api.allowWrite,
+    readTags: api.readTags,
     status: api.status,
     sharedBy: {
       organization: {
@@ -242,14 +256,11 @@ function apiBlock(api: ListedApi): string[] {
   if (api.description !== null) lines.push(api.description, "")
   const title = titleOf(api)
   if (title !== null) lines.push(`- Document: ${title}`)
-  const methods = api.allowWrite
-    ? "every method"
-    : "reading methods only (GET, HEAD, OPTIONS)"
   const baseUrl = api.baseUrl ?? "none"
   lines.push(
     `- Base URL: ${baseUrl}`,
     `- Operations: ${api.operationCount}`,
-    `- Methods: ${methods}`
+    `- Methods: ${methodsText(api.allowWrite, api.readTags)}`
   )
   const unusable = STATUS_TEXT[api.status]
   if (unusable !== undefined) lines.push(`- Unusable: ${unusable}`)
@@ -266,6 +277,7 @@ function structuredOf(api: ListedApi) {
     baseUrl: api.baseUrl,
     operationCount: api.operationCount,
     allowWrite: api.allowWrite,
+    readTags: api.readTags,
     status: api.status,
   }
   if (api.sharedBy === null) return listed
@@ -337,6 +349,7 @@ export async function apiOperationsTool({
     if (each.summary !== null) extras.push(each.summary)
     if (each.tags.length > 0) extras.push(`[${each.tags.join(", ")}]`)
     if (each.deprecated) extras.push("(deprecated)")
+    if (!each.callable) extras.push("(not callable: the API is read-only)")
     lines.push(operationLine(each.id, each.method, each.path, extras))
   }
   lines.push(
@@ -409,6 +422,7 @@ export async function apiCallTool({
 }
 
 type SavedCredential = SavedApi["api"]["credential"]
+type SavedCredentialParts = NonNullable<SavedCredential>["parts"]
 
 /** Where the saved API's key goes, never the key. */
 function keyLine(credential: SavedCredential): string {
@@ -418,7 +432,23 @@ function keyLine(credential: SavedCredential): string {
     return `query parameter ${credential.paramName}`
   }
   if (credential.kind === "basic") return `basic, user ${credential.username}`
+  if (credential.kind === "custom") return customKeyLine(credential.parts)
   return "bearer token"
+}
+
+/** The headers and query parameters a custom key sets, never their values. */
+function customKeyLine(parts: SavedCredentialParts): string {
+  if (parts === null) return "custom"
+  const headers = parts
+    .filter((part) => part.location === "header")
+    .map((part) => part.name)
+  const query = parts
+    .filter((part) => part.location === "query")
+    .map((part) => part.name)
+  const places: string[] = []
+  if (headers.length > 0) places.push(`headers ${headers.join(", ")}`)
+  if (query.length > 0) places.push(`query parameters ${query.join(", ")}`)
+  return places.join("; ")
 }
 
 function savedTitle(api: SavedApi["api"]): string {
@@ -427,9 +457,11 @@ function savedTitle(api: SavedApi["api"]): string {
   return `${api.title} ${api.version}`
 }
 
-function methodsText(allowWrite: boolean): string {
+function methodsText(allowWrite: boolean, readTags: string[]): string {
   if (allowWrite) return "every method"
-  return "reading methods only (GET, HEAD, OPTIONS)"
+  const reading = "reading methods only (GET, HEAD, OPTIONS)"
+  if (readTags.length === 0) return reading
+  return `${reading}, plus any operation tagged ${readTags.join(", ")}`
 }
 
 function savedText(saved: SavedApi): string {
@@ -443,7 +475,7 @@ function savedText(saved: SavedApi): string {
     `- Base URL: ${baseUrl}`,
     `- Operations: ${api.operationCount}`,
     `- Key: ${keyLine(api.credential)}`,
-    `- Methods: ${methodsText(api.allowWrite)}`,
+    `- Methods: ${methodsText(api.allowWrite, api.readTags)}`,
   ]
   if (api.fetchError !== null) {
     lines.push(`- Last refresh failed: ${api.fetchError}`)
