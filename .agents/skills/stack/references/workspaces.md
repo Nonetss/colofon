@@ -32,6 +32,12 @@ Bun workspaces are `apps/*` and `packages/*` (root `package.json`). `bunfig.toml
 - The tour shows captures of the running app reading `doc-example`, in `src/assets/screenshots/` (`src/lib/screens.ts`). Every screen ships as a pair, `<name>.webp` and `<name>-dark.webp` (its `dark` field), 2400×1500; the frame and the lightbox show the one for the site's `.dark` theme. The site opens in the dark theme unless the visitor picked light. The design tokens and faces mirror `apps/frontend/src/styles/theme.css`, and `src/components/Logo.astro` is the app's mark.
 - Dev `astro dev --port 4322` (`bun run dev:site`). Check `astro check`.
 
+### `apps/mcp-runner`
+
+- Bun + Hono on `:3100`: runs the hosted MCP servers admins install in `/me/mcp` as child processes, and relays tool listings and calls to them for the backend (`README.md` there; the `mcp-runner` OpenSpec capability). No database, no users, no public route: every request carries the bearer `MCP_RUNNER_TOKEN` and the server's configuration (`{ name, revision, command, args, env }`).
+- `src/pool.ts` holds the processes (one per server id, on `globalThis` so `bun --hot` keeps them; idle stop after 15 minutes; start, call and listing timeouts; the last 100 stderr lines), `src/transport.ts` spawns them over stdio with exactly the environment it is given, `src/app.ts` is the API and `src/index.ts` serves it. Env through `@nonete/env/mcp-runner` (only `MCP_RUNNER_TOKEN`, `NODE_ENV`, `LOG_LEVEL`), logs through `@nonete/logger/factory`.
+- Each server's folder and the `uv`/`npm` caches live in `.data/` (gitignored; the `mcp_data` volume in compose). Tests (`bun test`) drive the pool and the API with the stdio server in `tests/fixtures/fake-server.ts`.
+
 ### `apps/gateway` (not a workspace)
 
 - Docker assets only: `routes.caddy`, `Caddyfile`, `Caddyfile.dev`, `Dockerfile` (`caddy:2-alpine`, copies the three into `/etc/caddy`, runs `Caddyfile`), and a dev `compose.yml` (host network for the native apps, `localhost` upstreams, runs `Caddyfile.dev`) started by `bun run gateway`. `routes.caddy` is the only place that maps requests to apps.

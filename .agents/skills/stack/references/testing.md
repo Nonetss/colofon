@@ -12,7 +12,7 @@ Live checks of `/scalar`, `/openapi.json`, `/rpc` or the UI happen only when the
 
 ## Unit suites — `bun run test`
 
-`turbo test --log-order=grouped --ui=stream` runs every workspace `test` script and exits non-zero on any failure. Four workspaces have one, each run with `bun test --only-failures`: `packages/api`, `packages/content`, `packages/cron` and `apps/frontend`.
+`turbo test --log-order=grouped --ui=stream` runs every workspace `test` script and exits non-zero on any failure. Five workspaces have one, each run with `bun test --only-failures`: `packages/api`, `packages/content`, `packages/cron`, `apps/frontend` and `apps/mcp-runner` (which spawns its own stdio test server, `tests/fixtures/fake-server.ts`, but reaches no network or service).
 
 The run is kept quiet so a green run is a few lines per suite: Turbo prints each suite's output as one block instead of interleaving them, and `bun test` hides passing tests (failures still print with their diff, then the pass/fail counts). Running `bun test` directly inside a workspace lists every test.
 
