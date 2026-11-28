@@ -21,6 +21,13 @@ Cuando una versión cambia el propio fichero compose, vuelve a descargarlo antes
 curl -fsSL https://raw.githubusercontent.com/Nonetss/colofon/main/compose.prod.yml -o compose.prod.yml
 ```
 
+## Al pasar a la 0.8.0
+
+La 0.8.0 añade los servidores SSH: un agente conectado al MCP ejecuta comandos en las máquinas del usuario con credenciales que nunca ve (consulta [Agentes](../agents/#comandos-por-ssh)). Basta con la actualización de siempre: el compose y el `.env` no cambian, y el backend crea las tablas nuevas al arrancar.
+
+- Necesita `SECRETS_ENCRYPTION_KEY`, como los secretos. Sin ella, `/me/ssh` dice que SSH no está configurado y el MCP no lista las herramientas SSH.
+- Las conexiones SSH las abre el propio contenedor del backend, así que tiene que llegar desde su red a los hosts y puertos de los servidores.
+
 ## Al pasar a la 0.7.0
 
 La 0.7.0 añade los servidores MCP alojados y un servicio nuevo en el compose, `mcp-runner`. En una instalación anterior, antes del `up`:

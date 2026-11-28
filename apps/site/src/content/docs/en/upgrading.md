@@ -21,6 +21,13 @@ When a release changes the compose file itself, download it again before pulling
 curl -fsSL https://raw.githubusercontent.com/Nonetss/colofon/main/compose.prod.yml -o compose.prod.yml
 ```
 
+## Moving to 0.8.0
+
+0.8.0 adds SSH servers: an agent connected to the MCP runs commands on the user's machines with credentials it never sees (see [Agents](../agents/#commands-over-ssh)). The usual upgrade is enough: the compose file and `.env` don't change, and the backend creates the new tables when it starts.
+
+- It needs `SECRETS_ENCRYPTION_KEY`, like the secrets. Without it `/me/ssh` says SSH is not configured and the MCP doesn't list the SSH tools.
+- The backend container opens the SSH connections itself, so it must reach the servers' hosts and ports from its network.
+
 ## Moving to 0.7.0
 
 0.7.0 adds hosted MCP servers and a new service in the compose file, `mcp-runner`. On an older install, before `up`:
