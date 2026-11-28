@@ -1,0 +1,120 @@
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core"
+
+import { organization, user } from "#schema/auth"
+
+/**
+ * An HTTP API a user's agent may call, read from its OpenAPI document. The
+ * document is stored as downloaded (upgraded to OpenAPI 3) so calls don't
+ * depend on its host. Its credential, when it needs one, is its own row in
+ * `open_api_credential`.
+ */
+export const openApi = pgTable(
+  "open_api",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    specUrl: text("spec_url").notNull(),
+    // Overrides the document's servers when set.
+    baseUrl: text("base_url"),
+    allowWrite: boolean("allow_write").default(false).notNull(),
+    document: jsonb("document").$type<Record<string, unknown>>().notNull(),
+    title: text("title"),
+    version: text("version"),
+    // The base URL the document declares, resolved; null when it has none.
+    serverUrl: text("server_url"),
+    operationCount: integer("operation_count").default(0).notNull(),
+    fetchedAt: timestamp("fetched_at").notNull(),
+    // The last refresh's failure, kept until a refresh succeeds.
+    fetchError: text("fetch_error"),
+    fetchErrorAt: timestamp("fetch_error_at"),
+    lastUsedAt: timestamp("last_used_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("open_api_userId_name_idx").on(table.userId, table.name),
+  ]
+)
+
+/**
+ * An organization an API is shared with: its members' agents can call it
+ * with its credential, while its owner still belongs to that organization.
+ * Within one organization the names of the APIs shared with it are unique
+ * (checked by the API, not here).
+ */
+export const openApiShare = pgTable(
+  "open_api_share",
+  {
+    apiId: uuid("api_id")
+      .notNull()
+      .references(() => openApi.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.apiId, table.organizationId] }),
+    index("open_api_share_organization_id_idx").on(table.organizationId),
+  ]
+)
+
+/**
+ * The credential one API is called with, at most one per API. `kind` says
+ * where it goes: "bearer" (`Authorization: Bearer`), "header" (`headerName`),
+ * "query" (`paramName`) or "basic" (`username` plus a password). The token,
+ * value or password is encrypted into `ciphertext` (AES-256-GCM under
+ * `SECRETS_ENCRYPTION_KEY`, bound to the row's id and its API's owner) and
+ * never leaves the backend; only a call of its API decrypts it.
+ */
+export const openApiCredential = pgTable(
+  "open_api_credential",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    apiId: uuid("api_id")
+      .notNull()
+      .references(() => openApi.id, { onDelete: "cascade" }),
+    // The API's owner, which the ciphertext is bound to.
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // "bearer" | "header" | "query" | "basic".
+    kind: text("kind").notNull(),
+    // Set only for the kind that uses it.
+    headerName: text("header_name"),
+    paramName: text("param_name"),
+    username: text("username"),
+    // Base64 of iv ‖ ciphertext ‖ tag.
+    ciphertext: text("ciphertext").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [uniqueIndex("open_api_credential_api_id_idx").on(table.apiId)]
+)
+
+export type OpenApi = typeof openApi.$inferSelect
+export type NewOpenApi = typeof openApi.$inferInsert
+export type OpenApiShare = typeof openApiShare.$inferSelect
+export type OpenApiCredential = typeof openApiCredential.$inferSelect
+export type NewOpenApiCredential = typeof openApiCredential.$inferInsert

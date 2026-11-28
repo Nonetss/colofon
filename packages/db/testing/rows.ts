@@ -7,6 +7,8 @@ import type {
   invitation,
   mcpServer,
   member,
+  openApi,
+  openApiCredential,
   organization,
   secret,
   secretUsage,
@@ -35,6 +37,8 @@ export type GitCredentialRow = typeof gitCredential.$inferSelect
 export type SecretRow = typeof secret.$inferSelect
 export type SecretUsageRow = typeof secretUsage.$inferSelect
 export type McpServerRow = typeof mcpServer.$inferSelect
+export type OpenApiCredentialRow = typeof openApiCredential.$inferSelect
+export type OpenApiRow = typeof openApi.$inferSelect
 export type SshCredentialRow = typeof sshCredential.$inferSelect
 export type SshServerRow = typeof sshServer.$inferSelect
 export type SshServerGroupRow = typeof sshServerGroup.$inferSelect
@@ -356,6 +360,52 @@ export function sshUsageRow(overrides: Partial<SshUsageRow> = {}): SshUsageRow {
     detail: null,
     durationMs: 40,
     createdAt: NOW,
+    ...overrides,
+  }
+}
+
+export function openApiCredentialRow(
+  overrides: Partial<OpenApiCredentialRow> = {}
+): OpenApiCredentialRow {
+  return {
+    id: "00000000-0000-4000-8000-0000000000a1",
+    apiId: "00000000-0000-4000-8000-0000000000b1",
+    userId: "user-id",
+    kind: "bearer",
+    headerName: null,
+    paramName: null,
+    username: null,
+    ciphertext: "",
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  }
+}
+
+export function openApiRow(overrides: Partial<OpenApiRow> = {}): OpenApiRow {
+  return {
+    id: "00000000-0000-4000-8000-0000000000b1",
+    userId: "user-id",
+    name: "tiempo",
+    description: null,
+    specUrl: "https://api.tiempo.example/openapi.json",
+    baseUrl: null,
+    allowWrite: false,
+    document: {
+      openapi: "3.1.0",
+      info: { title: "Tiempo", version: "1" },
+      paths: {},
+    },
+    title: "Tiempo",
+    version: "1",
+    serverUrl: "https://api.tiempo.example/v2",
+    operationCount: 0,
+    fetchedAt: NOW,
+    fetchError: null,
+    fetchErrorAt: null,
+    lastUsedAt: null,
+    createdAt: NOW,
+    updatedAt: NOW,
     ...overrides,
   }
 }

@@ -47,6 +47,7 @@ export const relations = defineRelations(schema, (r) => ({
     mcpServerShares: r.many.mcpServerShare(),
     sshCredentialShares: r.many.sshCredentialShare(),
     sshServerGroupShares: r.many.sshServerGroupShare(),
+    openApiShares: r.many.openApiShare(),
   },
   organizationRole: {
     organization: r.one.organization({
@@ -222,6 +223,34 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     organization: r.one.organization({
       from: r.sshServerGroupShare.organizationId,
+      to: r.organization.id,
+    }),
+  },
+  openApi: {
+    owner: r.one.user({
+      from: r.openApi.userId,
+      to: r.user.id,
+    }),
+    credential: r.one.openApiCredential({
+      from: r.openApi.id,
+      to: r.openApiCredential.apiId,
+      optional: true,
+    }),
+    shares: r.many.openApiShare(),
+  },
+  openApiCredential: {
+    api: r.one.openApi({
+      from: r.openApiCredential.apiId,
+      to: r.openApi.id,
+    }),
+  },
+  openApiShare: {
+    api: r.one.openApi({
+      from: r.openApiShare.apiId,
+      to: r.openApi.id,
+    }),
+    organization: r.one.organization({
+      from: r.openApiShare.organizationId,
       to: r.organization.id,
     }),
   },
