@@ -118,10 +118,11 @@ export const sshServerColumns = server.columns([
       cell: (info) => <Mono>{info.getValue()}</Mono>,
     }
   ),
-  server.display({
+  server.accessor((row) => credentialNames(row).join(", "), {
     id: "credential",
     header: "Credencial",
     size: 170,
+    enableSorting: true,
     meta: { label: "Credencial", reorderable: true },
     cell: (info) => (
       <SshChips
@@ -130,10 +131,11 @@ export const sshServerColumns = server.columns([
       />
     ),
   }),
-  server.display({
+  server.accessor((row) => row.groups.length, {
     id: "groups",
     header: "Grupos",
-    size: 200,
+    size: 220,
+    enableSorting: true,
     meta: { label: "Grupos", reorderable: true },
     cell: (info) => (
       <SshChips
@@ -161,6 +163,8 @@ export const sshServerSortValues: Partial<
   name: (row) => row.name,
   status: (row) => STATUS_ORDER[row.status],
   connection: (row) => connectionLabel(usernameOf(row), row.host, row.port),
+  credential: (row) => credentialNames(row).join(", "),
+  groups: (row) => row.groups.length,
   lastUsedAt: (row) => row.lastUsedAt,
 }
 
@@ -225,10 +229,11 @@ export const sharedSshServerColumns = shared.columns([
     meta: { label: "Conexión", reorderable: true },
     cell: (info) => <Mono>{info.getValue()}</Mono>,
   }),
-  shared.display({
+  shared.accessor((row) => row.organization.name, {
     id: "organization",
     header: "Organización",
     size: 180,
+    enableSorting: true,
     meta: { label: "Organización", reorderable: true },
     cell: (info) => (
       <SshChips
@@ -256,6 +261,7 @@ export const sharedSshServerSortValues: Partial<
   name: (row) => row.address,
   status: (row) => STATUS_ORDER[row.status],
   connection: (row) => connectionLabel(row.username, row.host, row.port),
+  organization: (row) => row.organization.name,
   owner: (row) => row.ownerName,
 }
 

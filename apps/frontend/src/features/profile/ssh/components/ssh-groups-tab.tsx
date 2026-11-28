@@ -4,6 +4,7 @@ import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import {
   editActions,
+  SSH_ACTIONS_COLUMN,
   SSH_NAME_COLUMN,
   type SshEditRowContext,
   sshGroupColumnLayout,
@@ -67,6 +68,7 @@ export function SshGroupsTab({
             />
           )
         }
+        if (columnId !== SSH_ACTIONS_COLUMN) return null
         return (
           <RowActions
             actions={groupActions}

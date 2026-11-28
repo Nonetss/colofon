@@ -5,6 +5,7 @@ import { StateCard } from "@/components/shared/feedback/state-card"
 import { SshTableSection } from "@/features/profile/ssh/components/ssh-table-section"
 import {
   editActions,
+  SSH_ACTIONS_COLUMN,
   SSH_NAME_COLUMN,
   type SshEditRowContext,
   sharedSshCredentialColumnLayout,
@@ -76,6 +77,7 @@ function OwnCredentials({
             />
           )
         }
+        if (columnId !== SSH_ACTIONS_COLUMN) return null
         return (
           <RowActions
             actions={credentialActions}

@@ -4,6 +4,7 @@ import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import { SshTableSection } from "@/features/profile/ssh/components/ssh-table-section"
 import {
+  SSH_ACTIONS_COLUMN,
   SSH_NAME_COLUMN,
   type SshServerRowContext,
   sharedSshServerColumnLayout,
@@ -64,6 +65,7 @@ function OwnServers({
             />
           )
         }
+        if (columnId !== SSH_ACTIONS_COLUMN) return null
         return (
           <RowActions
             actions={sshServerActions}
