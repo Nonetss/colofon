@@ -34,6 +34,9 @@ export function SegmentedPicker<T extends string>({
     >
       {options.map((option) => {
         const selected = option.value === value
+        const stateClassName = selected
+          ? "border-foreground bg-foreground text-background"
+          : "border-input text-muted-foreground hover:bg-muted/40 hover:text-foreground"
         const cell = (
           // biome-ignore lint/a11y/useSemanticElements: native radios cannot carry this compact cell treatment.
           <button
@@ -47,20 +50,17 @@ export function SegmentedPicker<T extends string>({
               textVariants({ role: "compact" }),
               "flex h-8 items-center justify-center rounded-md border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
               mono && "font-mono tabular-nums",
-              selected
-                ? "border-foreground bg-foreground text-background"
-                : "border-input text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+              stateClassName
             )}
           >
             {option.label}
           </button>
         )
-        return option.title ? (
+        if (!option.title) return cell
+        return (
           <Hint key={option.value} label={option.title}>
             {cell}
           </Hint>
-        ) : (
-          cell
         )
       })}
     </div>

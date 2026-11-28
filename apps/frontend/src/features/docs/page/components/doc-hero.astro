@@ -52,16 +52,15 @@ const chipLink =
                     /
                   </span>
                 )}
-                {link.href !== null ? (
+                {link.href !== null && (
                   <a
                     href={link.href}
                     class="rounded-sm transition-colors hover:text-foreground"
                   >
                     {link.title}
                   </a>
-                ) : (
-                  <span>{link.title}</span>
                 )}
+                {link.href === null && <span>{link.title}</span>}
               </li>
             ))}
           </ol>
@@ -113,14 +112,13 @@ const chipLink =
         <dt class:list={[eyebrow, "mr-1"]}>{field.label}</dt>
         {field.values.map((value) => (
           <dd>
-            {value.href ? (
+            {!!value.href && (
               <a href={value.href} class:list={[chip, chipLink]}>
                 <CopyLinkIcon className="size-3 text-primary" />
                 {value.text}
               </a>
-            ) : (
-              <span class={chip}>{value.text}</span>
             )}
+            {!value.href && <span class={chip}>{value.text}</span>}
           </dd>
         ))}
       </div>

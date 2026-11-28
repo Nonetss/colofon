@@ -43,11 +43,11 @@ export function FormField({
     <div className={cn("min-w-0 space-y-2", className)}>
       <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
       {children}
-      {hint ? (
+      {Boolean(hint) && (
         <Text as="p" variant="meta" tone="muted">
           {hint}
         </Text>
-      ) : null}
+      )}
     </div>
   )
 }

@@ -42,13 +42,7 @@ export function MetadataCell(
   const { label, children, action, tone = "default", className } = props
   const asDl = props.as === "dl"
 
-  const valueClass = cn(
-    "mt-1.5",
-    textVariants({
-      role: "body",
-      tone: tone === "destructive" ? "destructive" : "default",
-    })
-  )
+  const valueClass = cn("mt-1.5", textVariants({ role: "body", tone }))
 
   if (asDl) {
     if (action) {
@@ -133,13 +127,11 @@ export function MetadataList({
     className
   )
 
+  const Grid = asDefinitionList ? "dl" : "div"
+
   return (
     <div className="@container min-w-0">
-      {asDefinitionList ? (
-        <dl className={gridClass}>{children}</dl>
-      ) : (
-        <div className={gridClass}>{children}</div>
-      )}
+      <Grid className={gridClass}>{children}</Grid>
     </div>
   )
 }

@@ -208,6 +208,7 @@ function FileRow({
 }) {
   const ref = useRef<HTMLButtonElement>(null)
   const Icon = ICONS.file
+  const ariaCurrent = isOpen ? "page" : undefined
 
   // Keep the open file in view when the tree first shows it.
   useEffect(() => {
@@ -218,7 +219,7 @@ function FileRow({
     <button
       ref={ref}
       type="button"
-      aria-current={isOpen ? "page" : undefined}
+      aria-current={ariaCurrent}
       className={cn(
         ROW,
         "hover:bg-muted",

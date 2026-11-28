@@ -176,6 +176,11 @@ export function DocTableToolbar({
     event.stopPropagation()
     onQueryChange("")
   }
+  // One button that changes its face, so it keeps the focus when toggled.
+  const fullscreenLabel = fullscreen
+    ? "Cerrar pantalla completa"
+    : "Pantalla completa"
+  const FullscreenToggleIcon = fullscreen ? CloseIcon : FullscreenIcon
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -213,22 +218,14 @@ export function DocTableToolbar({
             icon={CopyLinkIcon}
             text={viewLink}
           />
-          {fullscreen ? (
-            <ToolbarAction
-              label="Cerrar pantalla completa"
-              icon={CloseIcon}
-              onClick={onFullscreen}
-            />
-          ) : (
-            <ToolbarAction
-              label="Pantalla completa"
-              icon={FullscreenIcon}
-              onClick={onFullscreen}
-            />
-          )}
+          <ToolbarAction
+            label={fullscreenLabel}
+            icon={FullscreenToggleIcon}
+            onClick={onFullscreen}
+          />
         </div>
       </div>
-      {chips.length > 0 ? (
+      {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {chips.map((chip) => (
             <Button
@@ -253,7 +250,7 @@ export function DocTableToolbar({
             Quitar filtros
           </Button>
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

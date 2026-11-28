@@ -80,14 +80,14 @@ export function RowActionItems<TItem, TContext>({
 
         return (
           <Fragment key={action.key}>
-            {needsSeparator ? <DropdownMenuSeparator /> : null}
+            {needsSeparator && <DropdownMenuSeparator />}
             <DropdownMenuItem
               variant={variant}
               disabled={action.disabled?.(item, context)}
               aria-label={itemLabel}
               onClick={() => action.onSelect(item, context)}
             >
-              {Icon ? <Icon className="size-4" /> : null}
+              {Icon !== null && <Icon className="size-4" />}
               {label}
             </DropdownMenuItem>
           </Fragment>

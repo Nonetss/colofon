@@ -2,24 +2,28 @@ import { useQuery } from "@tanstack/react-query"
 import { adminUserKeys } from "@/lib/admin-user-keys"
 import { authClient, unwrapAuth } from "@/lib/auth-client"
 
-async function countUsers(filter?: {
+interface UserCountFilter {
   filterField: string
   filterValue: string | boolean
-}) {
-  const data = await unwrapAuth(
-    authClient.admin.listUsers({
-      query: {
-        limit: 1,
-        ...(filter
-          ? {
-              filterField: filter.filterField,
-              filterValue: filter.filterValue,
-              filterOperator: "eq",
-            }
-          : {}),
-      },
-    })
-  )
+}
+
+/** One user is enough: only the answer's `total` is read. */
+function listOneUser(filter: UserCountFilter | undefined) {
+  if (filter === undefined) {
+    return authClient.admin.listUsers({ query: { limit: 1 } })
+  }
+  return authClient.admin.listUsers({
+    query: {
+      limit: 1,
+      filterField: filter.filterField,
+      filterValue: filter.filterValue,
+      filterOperator: "eq",
+    },
+  })
+}
+
+async function countUsers(filter?: UserCountFilter) {
+  const data = await unwrapAuth(listOneUser(filter))
   return data.total
 }
 

@@ -54,9 +54,10 @@ export function useSurfaceSearchRecords({
     ),
   })
 
-  return targets.flatMap(({ surface, source, trail }, index) => {
+  const groups: SiteNavSearchGroup[] = []
+  for (const [index, { surface, source, trail }] of targets.entries()) {
     const entries = results[index]?.data
-    if (!entries?.length) return []
+    if (!entries?.length) continue
     const heading = surfaceSearchSources[source].heading
     const icon = resolveIconRef(surface.icon)
     const items = entries.flatMap((entry) => {
@@ -77,6 +78,7 @@ export function useSurfaceSearchRecords({
         },
       ]
     })
-    return items.length > 0 ? [{ label: heading, items }] : []
-  })
+    if (items.length > 0) groups.push({ label: heading, items })
+  }
+  return groups
 }

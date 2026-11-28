@@ -30,6 +30,26 @@ interface ContentRepositoryCardProps {
   busy: boolean
 }
 
+/** Where the content comes from: the platform itself or a git URL. */
+function RepositorySource({ repository }: { repository: ContentRepository }) {
+  if (repository.hosted) {
+    return (
+      <MetadataCell as="dl" label="Alojado en la plataforma">
+        <Text variant="compact" tone="muted">
+          Clónalo y haz push con la URL de abajo.
+        </Text>
+      </MetadataCell>
+    )
+  }
+  return (
+    <MetadataCell as="dl" label="Repositorio git">
+      <Text variant="data" className="block truncate">
+        {repository.url}
+      </Text>
+    </MetadataCell>
+  )
+}
+
 /**
  * One content repository: who it is, where it comes from, how its last sync
  * went and, at the bottom, the catalog URL writers paste into their editor.
@@ -82,19 +102,7 @@ export function ContentRepositoryCard({
 
       <div className="@container border-t px-4 py-3">
         <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-[minmax(0,1fr)_auto]">
-          {repository.hosted ? (
-            <MetadataCell as="dl" label="Alojado en la plataforma">
-              <Text variant="compact" tone="muted">
-                Clónalo y haz push con la URL de abajo.
-              </Text>
-            </MetadataCell>
-          ) : (
-            <MetadataCell as="dl" label="Repositorio git">
-              <Text variant="data" className="block truncate">
-                {repository.url}
-              </Text>
-            </MetadataCell>
-          )}
+          <RepositorySource repository={repository} />
           <MetadataCell as="dl" label="Rama">
             <Text variant="data" className="block truncate">
               {repository.ref}

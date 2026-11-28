@@ -35,6 +35,14 @@ export function SignUpContent() {
 
   const invalid = error ? true : undefined
   const describedBy = error ? ERROR_ID : undefined
+  const submitContent = loading ? (
+    <>
+      <LoadingIcon className="size-4 animate-spin" aria-hidden="true" />
+      Creando cuenta…
+    </>
+  ) : (
+    "Crear cuenta"
+  )
 
   return (
     <Card className="dash-enter mx-auto w-full max-w-md gap-0 py-0">
@@ -118,7 +126,7 @@ export function SignUpContent() {
             />
           </FormField>
 
-          {error ? (
+          {Boolean(error) && (
             <Text
               as="p"
               variant="meta"
@@ -128,20 +136,10 @@ export function SignUpContent() {
             >
               {error}
             </Text>
-          ) : null}
+          )}
 
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? (
-              <>
-                <LoadingIcon
-                  className="size-4 animate-spin"
-                  aria-hidden="true"
-                />
-                Creando cuenta…
-              </>
-            ) : (
-              "Crear cuenta"
-            )}
+            {submitContent}
           </Button>
         </form>
       </CardContent>

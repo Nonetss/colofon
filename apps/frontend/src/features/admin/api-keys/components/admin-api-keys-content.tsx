@@ -79,6 +79,7 @@ export function AdminApiKeysContent() {
     onSortingChange: setSorting,
     ...columnPreferenceProps(preferences),
   })
+  const countLabel = apiKeys.length === 1 ? "clave" : "claves"
 
   return (
     <>
@@ -92,7 +93,7 @@ export function AdminApiKeysContent() {
             segments={[
               {
                 count: apiKeys.length,
-                label: apiKeys.length === 1 ? "clave" : "claves",
+                label: countLabel,
               },
             ]}
           />

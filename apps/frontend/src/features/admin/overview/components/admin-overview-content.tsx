@@ -11,6 +11,22 @@ import { getIcon } from "@/lib/icon-registry"
 const ForwardIcon = getIcon("navigation", "forward")
 const UsersIcon = getIcon("admin", "users")
 
+/** One figure of the overview, or its placeholder while it loads. */
+function StatValue({
+  isPending,
+  count,
+}: {
+  isPending: boolean
+  count: number | undefined
+}) {
+  if (isPending) return <Skeleton className="mt-2 h-8 w-14" />
+  return (
+    <Text as="p" variant="stat" className="mt-1.5">
+      {count ?? 0}
+    </Text>
+  )
+}
+
 export function AdminOverviewContent() {
   const { data, isPending } = useAdminStats()
 
@@ -30,39 +46,24 @@ export function AdminOverviewContent() {
             {
               key: "total",
               label: "Usuarios totales",
-              value: ({ data, isPending }) =>
-                isPending ? (
-                  <Skeleton className="mt-2 h-8 w-14" />
-                ) : (
-                  <Text as="p" variant="stat" className="mt-1.5">
-                    {data?.total ?? 0}
-                  </Text>
-                ),
+              value: ({ data, isPending }) => (
+                <StatValue isPending={isPending} count={data?.total} />
+              ),
             },
             {
               key: "admins",
               label: "Administradores",
-              value: ({ data, isPending }) =>
-                isPending ? (
-                  <Skeleton className="mt-2 h-8 w-14" />
-                ) : (
-                  <Text as="p" variant="stat" className="mt-1.5">
-                    {data?.admins ?? 0}
-                  </Text>
-                ),
+              value: ({ data, isPending }) => (
+                <StatValue isPending={isPending} count={data?.admins} />
+              ),
             },
             {
               key: "banned",
               label: "Usuarios baneados",
               tone: "destructive",
-              value: ({ data, isPending }) =>
-                isPending ? (
-                  <Skeleton className="mt-2 h-8 w-14" />
-                ) : (
-                  <Text as="p" variant="stat" className="mt-1.5">
-                    {data?.banned ?? 0}
-                  </Text>
-                ),
+              value: ({ data, isPending }) => (
+                <StatValue isPending={isPending} count={data?.banned} />
+              ),
             },
           ]}
         />

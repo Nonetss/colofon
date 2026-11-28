@@ -64,6 +64,7 @@ export function CopyButton({
 
   const Icon = copied ? CheckIcon : CopyIcon
   const displayedLabel = labelOf(copied, label, copiedLabel)
+  const iconSizeClassName = size === "icon-xs" ? "size-3.5" : "size-4"
 
   return (
     <Hint label={displayedLabel}>
@@ -75,7 +76,7 @@ export function CopyButton({
         onClick={onClick}
         className={cn("text-muted-foreground", className)}
       >
-        <Icon className={size === "icon-xs" ? "size-3.5" : "size-4"} />
+        <Icon className={iconSizeClassName} />
       </Button>
     </Hint>
   )

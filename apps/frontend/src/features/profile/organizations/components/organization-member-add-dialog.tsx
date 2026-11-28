@@ -106,11 +106,12 @@ export function OrganizationMemberAddDialog({
             onValueChange={setSearch}
           />
           <CommandList ref={setListRoot} className="max-h-56">
-            {candidates.isPending ? (
+            {candidates.isPending && (
               <Text as="p" tone="muted" className="py-6 text-center">
                 Cargando usuarios...
               </Text>
-            ) : (
+            )}
+            {!candidates.isPending && (
               <>
                 <CommandEmpty>{emptyLabelOf(search)}</CommandEmpty>
                 <CommandGroup>

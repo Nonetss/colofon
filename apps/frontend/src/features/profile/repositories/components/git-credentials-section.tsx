@@ -46,6 +46,11 @@ function ReplaceTokenDialog({
     onOpenChange(false)
   }
 
+  const description =
+    credential === null
+      ? undefined
+      : `${credential.username} en ${credential.host}. Los repositorios que la usan lo recogen en su próxima sincronización.`
+
   return (
     <FormDialog
       open={open}
@@ -53,11 +58,7 @@ function ReplaceTokenDialog({
         if (!replace.isPending) onOpenChange(next)
       }}
       title="Cambiar el token"
-      description={
-        credential === null
-          ? undefined
-          : `${credential.username} en ${credential.host}. Los repositorios que la usan lo recogen en su próxima sincronización.`
-      }
+      description={description}
       onSubmit={handleSubmit}
       isPending={replace.isPending}
       submitLabel="Guardar"

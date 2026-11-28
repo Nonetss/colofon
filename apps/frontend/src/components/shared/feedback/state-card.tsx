@@ -38,9 +38,10 @@ export function StateCard({
         className
       )}
     >
-      {spinner ? (
+      {spinner && (
         <LoadingIcon className="size-6 animate-spin text-muted-foreground" />
-      ) : icon ? (
+      )}
+      {!spinner && Boolean(icon) && (
         <div
           className={cn(
             "dash-pop flex size-10 items-center justify-center text-muted-foreground",
@@ -50,7 +51,7 @@ export function StateCard({
         >
           {icon}
         </div>
-      ) : null}
+      )}
 
       <div className="relative">
         <Text
@@ -60,7 +61,7 @@ export function StateCard({
         >
           {title}
         </Text>
-        {description ? (
+        {Boolean(description) && (
           <Text
             as="p"
             variant="body"
@@ -69,9 +70,9 @@ export function StateCard({
           >
             {description}
           </Text>
-        ) : null}
+        )}
       </div>
-      {action ? <div className="relative mt-1">{action}</div> : null}
+      {Boolean(action) && <div className="relative mt-1">{action}</div>}
     </div>
   )
 }

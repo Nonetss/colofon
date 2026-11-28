@@ -33,10 +33,11 @@ export function RepositorySelect({
     detail: repository.sharedBy ?? undefined,
   }))
   const value = scopeValue(scope)
+  const selected = value === ALL_SCOPE ? undefined : value
   return (
     <SearchableCombobox
       options={options}
-      value={value === ALL_SCOPE ? undefined : value}
+      value={selected}
       onChange={(next) => onChange(scopeOf(next))}
       placeholder="Todos"
       searchPlaceholder="Buscar repositorio…"

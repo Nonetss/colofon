@@ -112,6 +112,9 @@ export function UserAvatar({
   const seed = (displayName?.trim() || email?.trim() || "anon").toLowerCase()
   const initials = initialsFor(seed)
   const slot = slotFor(seed)
+  const image = imageUrl ? (
+    <AvatarImage src={imageUrl} alt={shownName(displayName, email, "")} />
+  ) : null
 
   return (
     <AvatarPrimitive
@@ -119,9 +122,7 @@ export function UserAvatar({
       className={cn(SIZE_TO_REM[size], className)}
       aria-label={shownName(displayName, email, "Avatar")}
     >
-      {imageUrl ? (
-        <AvatarImage src={imageUrl} alt={shownName(displayName, email, "")} />
-      ) : null}
+      {image}
       <AvatarFallback
         className={cn(
           "font-medium tracking-tight",

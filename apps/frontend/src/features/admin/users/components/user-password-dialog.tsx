@@ -34,6 +34,9 @@ export function UserPasswordDialog({
   const setUserPassword = useUserPasswordSet()
   const open = !!userId
   const form = useDialogForm(open, emptyValues)
+  const description = userLabel
+    ? `Establece una nueva contraseña para ${userLabel}.`
+    : "Establece una nueva contraseña."
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -50,11 +53,7 @@ export function UserPasswordDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Cambiar contraseña"
-      description={
-        userLabel
-          ? `Establece una nueva contraseña para ${userLabel}.`
-          : "Establece una nueva contraseña."
-      }
+      description={description}
       onSubmit={handleSubmit}
       isPending={setUserPassword.isPending}
       submitLabel="Guardar"

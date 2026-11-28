@@ -46,12 +46,15 @@ export function ListActionBar({
     }
   }, [isMobile, visible])
 
+  const positionClassName = visible ? "translate-y-0" : "translate-y-full"
+  const filtersLabel = filterCount > 0 ? `Filtros · ${filterCount}` : "Filtros"
+
   return (
     <div
       className={cn(
         "fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t bg-background/95 px-4 pt-3 backdrop-blur-sm transition-transform duration-200 ease-out md:hidden",
         "pb-[calc(0.75rem+env(safe-area-inset-bottom))]",
-        visible ? "translate-y-0" : "translate-y-full",
+        positionClassName,
         className
       )}
     >
@@ -62,7 +65,7 @@ export function ListActionBar({
         onClick={onOpenFilters}
       >
         <FiltersIcon className="size-4" />
-        {filterCount > 0 ? `Filtros · ${filterCount}` : "Filtros"}
+        {filtersLabel}
       </Button>
       {sortSlot}
     </div>

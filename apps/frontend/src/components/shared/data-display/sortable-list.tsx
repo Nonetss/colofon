@@ -246,12 +246,13 @@ export function useSortableList<T>({
         overIndex,
         draggedHeight,
       })
+      const className =
+        id === activeId
+          ? "relative z-20 bg-card shadow-md ring-1 ring-foreground/10"
+          : undefined
       return {
         "data-sortable-id": id,
-        className:
-          id === activeId
-            ? "relative z-20 bg-card shadow-md ring-1 ring-foreground/10"
-            : undefined,
+        className,
         style,
       }
     },

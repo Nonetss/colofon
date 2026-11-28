@@ -30,7 +30,7 @@ export function SectionHeading({
   const heading = (
     <Text as={as} variant="label" tone="muted">
       {title}
-      {count === undefined ? null : (
+      {count !== undefined && (
         <>
           {" "}
           <span className="font-normal normal-case tracking-normal tabular-nums">
@@ -42,7 +42,8 @@ export function SectionHeading({
   )
 
   if (!action) {
-    return className ? <div className={className}>{heading}</div> : heading
+    if (!className) return heading
+    return <div className={className}>{heading}</div>
   }
 
   return (

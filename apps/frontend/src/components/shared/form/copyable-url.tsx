@@ -31,17 +31,17 @@ export function CopyableUrl({
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      {stackedLabel ? (
+      {stackedLabel && (
         <Text as="p" variant="label" tone="muted">
           {label}
         </Text>
-      ) : null}
+      )}
       <div className="flex min-w-0 items-center gap-2 rounded-md bg-muted py-1 pr-1 pl-2.5">
-        {inlineLabel ? (
+        {inlineLabel && (
           <Text variant="label" tone="muted" className="shrink-0">
             {label}
           </Text>
-        ) : null}
+        )}
         <Text variant="data" className="min-w-0 flex-1 truncate">
           {url}
         </Text>

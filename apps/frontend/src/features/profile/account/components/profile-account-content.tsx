@@ -33,6 +33,12 @@ function currentUser(session: { user: User } | null, initial: User): User {
   return session.user
 }
 
+function roleLabelOf(role: string): string {
+  if (role === "admin") return "Administrador"
+  if (role === "pending") return "Pendiente"
+  return "Usuario"
+}
+
 export function ProfileAccountContent({
   user: initialUser,
 }: ProfileAccountPageProps) {
@@ -49,12 +55,7 @@ export function ProfileAccountContent({
   const role = roleOf(user)
   const { createdAt, emailVerified } = user
 
-  const roleLabel =
-    role === "admin"
-      ? "Administrador"
-      : role === "pending"
-        ? "Pendiente"
-        : "Usuario"
+  const roleLabel = roleLabelOf(role)
 
   return (
     <PageShell>
@@ -75,12 +76,12 @@ export function ProfileAccountContent({
               className="mt-1.5 flex items-center gap-2"
             >
               <StatusTag dotTone="primary">{roleLabel}</StatusTag>
-              {emailVerified ? (
+              {emailVerified && (
                 <>
                   <span className="text-border">·</span>
                   Verificado
                 </>
-              ) : null}
+              )}
             </Text>
           </div>
         </div>
@@ -148,7 +149,7 @@ export function ProfileAccountContent({
               hidden: ({ createdAt }) => !createdAt,
               value: ({ createdAt }) => (
                 <span className="tabular-nums">
-                  {createdAt ? formatDate(createdAt) : null}
+                  {!!createdAt && formatDate(createdAt)}
                 </span>
               ),
             },

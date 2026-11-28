@@ -98,12 +98,11 @@ export function DataTableColGroup<TData extends RowData>({
   const filler = columns.find((column) => column.getCanResize())
   return (
     <colgroup>
-      {columns.map((column) => (
-        <col
-          key={column.id}
-          style={column === filler ? undefined : { width: column.getSize() }}
-        />
-      ))}
+      {columns.map((column) => {
+        const style =
+          column === filler ? undefined : { width: column.getSize() }
+        return <col key={column.id} style={style} />
+      })}
     </colgroup>
   )
 }
@@ -306,7 +305,7 @@ export function DataTableHeader<TData extends RowData>({
                 dragging && "opacity-50"
               )}
             >
-              {showTarget ? (
+              {showTarget && (
                 <span
                   aria-hidden
                   className={cn(
@@ -315,9 +314,9 @@ export function DataTableHeader<TData extends RowData>({
                     target.side === "after" && "right-0"
                   )}
                 />
-              ) : null}
+              )}
               <span className="flex w-full min-w-0 items-center justify-between gap-1">
-                {sortable ? (
+                {sortable && (
                   <button
                     type="button"
                     onClick={() => column.toggleSorting(sorted === "asc")}
@@ -331,28 +330,29 @@ export function DataTableHeader<TData extends RowData>({
                     </span>
                     <SortIcon sorted={sorted} />
                   </button>
-                ) : (
+                )}
+                {!sortable && (
                   <span className="block truncate">
                     <table.FlexRender header={header} />
                   </span>
                 )}
-                {filter ? (
+                {filter !== undefined && (
                   <DataTableColumnFilter
                     label={label}
                     filter={filter}
                     sort={filterSort}
                     placement="header"
                   />
-                ) : null}
+                )}
               </span>
-              {column.getCanResize() ? (
+              {column.getCanResize() && (
                 <ResizeHandle
                   table={table}
                   header={header}
                   label={label}
                   divider={divider}
                 />
-              ) : null}
+              )}
             </TableHead>
           )
         })}

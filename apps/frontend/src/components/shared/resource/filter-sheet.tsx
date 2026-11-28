@@ -12,7 +12,8 @@ function confirmLabel(resultCount: number | null | undefined) {
   if (resultCount === null) return "Ver resultados"
   if (resultCount === undefined) return "Cargando…"
   if (resultCount === 0) return "Sin resultados"
-  return `Ver ${resultCount} resultado${resultCount === 1 ? "" : "s"}`
+  const pluralSuffix = resultCount === 1 ? "" : "s"
+  return `Ver ${resultCount} resultado${pluralSuffix}`
 }
 
 /**
@@ -58,7 +59,7 @@ export function FilterSheet({
       >
         <SheetHeader className="flex-row items-center justify-between space-y-0 border-b pb-3">
           <SheetTitle>{title}</SheetTitle>
-          {onClear ? (
+          {onClear !== undefined && (
             <Button
               type="button"
               variant="ghost"
@@ -68,7 +69,7 @@ export function FilterSheet({
             >
               Limpiar
             </Button>
-          ) : null}
+          )}
         </SheetHeader>
         <div className="flex-1 overflow-y-auto p-4">{children}</div>
         <SheetFooter className="border-t bg-background pb-[calc(1rem+env(safe-area-inset-bottom))]">

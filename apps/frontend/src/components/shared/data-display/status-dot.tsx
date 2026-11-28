@@ -83,10 +83,11 @@ export function StatusTag({
       tone="muted"
       className={cn("flex items-center gap-1.5", className)}
     >
-      {dotTone ? <StatusDot tone={dotTone} pulse={pulse} /> : null}
+      {dotTone !== undefined && <StatusDot tone={dotTone} pulse={pulse} />}
       {children}
     </Text>
   )
 
-  return title ? <Hint label={title}>{tag}</Hint> : tag
+  if (!title) return tag
+  return <Hint label={title}>{tag}</Hint>
 }

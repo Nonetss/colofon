@@ -212,10 +212,10 @@ export function DocTable({ dom }: { dom: DomTable }) {
       })}
       {createPortal(
         <>
-          {filtered.length === 0 ? (
+          {filtered.length === 0 && (
             <DocTableEmpty onClear={() => setState(withoutFilters)} />
-          ) : null}
-          {showPager ? (
+          )}
+          {showPager && (
             <DocTablePager
               pageIndex={state.pagination.pageIndex}
               pageCount={pageCount}
@@ -228,7 +228,7 @@ export function DocTable({ dom }: { dom: DomTable }) {
                 table.setPageIndex(0)
               }}
             />
-          ) : null}
+          )}
         </>,
         dom.foot
       )}

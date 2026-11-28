@@ -126,6 +126,52 @@ export function SuggestInput({
   const showDropdown =
     visible && dropdownPos !== null && (isLoading || suggestions.length > 0)
 
+  const labelClassName =
+    labelStyle === "medium" ? "font-medium" : "font-mono tabular-nums"
+
+  const renderOptions = () => {
+    if (isLoading) {
+      return (
+        <Text as="p" variant="compact" tone="muted" className="px-3 py-2">
+          Buscando sugerencias…
+        </Text>
+      )
+    }
+    return suggestions.map((suggestion, index) => {
+      const stateClassName =
+        index === highlightedIndex
+          ? "bg-accent text-accent-foreground"
+          : "hover:bg-accent/60"
+      return (
+        <button
+          key={suggestion.key}
+          id={`${listId}-${index}`}
+          type="button"
+          role="option"
+          tabIndex={-1}
+          aria-selected={index === highlightedIndex}
+          className={cn(
+            textVariants({ role: "compact" }),
+            "flex w-full min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left outline-none transition-colors",
+            stateClassName
+          )}
+          onMouseEnter={() => setHighlightedIndex(index)}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => choose(suggestion)}
+        >
+          <span className={cn("w-full truncate", labelClassName)}>
+            {suggestion.label}
+          </span>
+          {Boolean(suggestion.detail) && (
+            <Text variant="meta-sm" tone="muted" className="w-full truncate">
+              {suggestion.detail}
+            </Text>
+          )}
+        </button>
+      )
+    })
+  }
+
   const dropdown = showDropdown ? (
     <div
       id={listId}
@@ -138,50 +184,17 @@ export function SuggestInput({
       }}
       className="z-50 max-h-60 overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md"
     >
-      {isLoading ? (
-        <Text as="p" variant="compact" tone="muted" className="px-3 py-2">
-          Buscando sugerencias…
-        </Text>
-      ) : (
-        suggestions.map((suggestion, index) => (
-          <button
-            key={suggestion.key}
-            id={`${listId}-${index}`}
-            type="button"
-            role="option"
-            tabIndex={-1}
-            aria-selected={index === highlightedIndex}
-            className={cn(
-              textVariants({ role: "compact" }),
-              "flex w-full min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left outline-none transition-colors",
-              index === highlightedIndex
-                ? "bg-accent text-accent-foreground"
-                : "hover:bg-accent/60"
-            )}
-            onMouseEnter={() => setHighlightedIndex(index)}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => choose(suggestion)}
-          >
-            <span
-              className={cn(
-                "w-full truncate",
-                labelStyle === "medium"
-                  ? "font-medium"
-                  : "font-mono tabular-nums"
-              )}
-            >
-              {suggestion.label}
-            </span>
-            {suggestion.detail ? (
-              <Text variant="meta-sm" tone="muted" className="w-full truncate">
-                {suggestion.detail}
-              </Text>
-            ) : null}
-          </button>
-        ))
-      )}
+      {renderOptions()}
     </div>
   ) : null
+
+  const controlledListId = visible ? listId : undefined
+  const activeDescendantId =
+    visible && activeSuggestion ? `${listId}-${highlightedIndex}` : undefined
+  const portal =
+    typeof document !== "undefined" && dropdown
+      ? createPortal(dropdown, document.body)
+      : null
 
   return (
     <div ref={containerRef} className="relative">
@@ -196,13 +209,9 @@ export function SuggestInput({
         aria-label={ariaLabel}
         role="combobox"
         aria-autocomplete="list"
-        aria-controls={visible ? listId : undefined}
+        aria-controls={controlledListId}
         aria-expanded={visible}
-        aria-activedescendant={
-          visible && activeSuggestion
-            ? `${listId}-${highlightedIndex}`
-            : undefined
-        }
+        aria-activedescendant={activeDescendantId}
         onFocus={() => setOpen(true)}
         onChange={(event) => {
           onValueChange(event.target.value)
@@ -231,9 +240,7 @@ export function SuggestInput({
           }
         }}
       />
-      {typeof document !== "undefined" && dropdown
-        ? createPortal(dropdown, document.body)
-        : null}
+      {portal}
     </div>
   )
 }

@@ -25,6 +25,7 @@ if (user === null) return Astro.redirect("/login")
 // Mirrors what SidebarProvider writes on toggle, so the sidebar opens in the
 // state the user left it instead of flashing open before collapsing.
 const sidebarOpen = Astro.cookies.get("sidebar_state")?.value !== "false"
+const scrollToTopMarker = scrollToTop ? "" : undefined
 ---
 
 <html lang="es">
@@ -40,12 +41,9 @@ const sidebarOpen = Astro.cookies.get("sidebar_state")?.value !== "false"
       const prefersDark = window.matchMedia(
         "(prefers-color-scheme: dark)"
       ).matches
+      const systemTheme = prefersDark ? "dark" : "light"
       const theme =
-        stored === "light" || stored === "dark"
-          ? stored
-          : prefersDark
-            ? "dark"
-            : "light"
+        stored === "light" || stored === "dark" ? stored : systemTheme
       document.documentElement.classList.toggle("dark", theme === "dark")
     }
     applyTheme()
@@ -71,7 +69,7 @@ const sidebarOpen = Astro.cookies.get("sidebar_state")?.value !== "false"
       <div
         class="flex min-h-0 flex-1 flex-col gap-4"
         transition:animate={fade({ duration: "0.2s" })}
-        data-scroll-to-top={scrollToTop ? "" : undefined}
+        data-scroll-to-top={scrollToTopMarker}
       >
         <slot />
       </div>

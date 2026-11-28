@@ -99,11 +99,11 @@ function DialogField<TValues extends object>({
               )
             }
           />
-          {descriptor.description ? (
+          {Boolean(descriptor.description) && (
             <Text as="label" htmlFor={id}>
               {descriptor.description}
             </Text>
-          ) : null}
+          )}
         </div>
       </FormField>
     )
@@ -113,9 +113,9 @@ function DialogField<TValues extends object>({
   const invalid = error ? true : undefined
   const describedBy = error ? errorId : undefined
 
-  return (
-    <FormField label={descriptor.label} htmlFor={id} hint={descriptor.hint}>
-      {descriptor.kind === "textarea" ? (
+  const renderControl = () => {
+    if (descriptor.kind === "textarea") {
+      return (
         <Textarea
           id={id}
           value={textOf(value)}
@@ -133,7 +133,10 @@ function DialogField<TValues extends object>({
           aria-invalid={invalid}
           aria-describedby={describedBy}
         />
-      ) : descriptor.kind === "select" ? (
+      )
+    }
+    if (descriptor.kind === "select") {
+      return (
         <Select
           items={descriptor.options}
           value={textOf(value)}
@@ -154,29 +157,34 @@ function DialogField<TValues extends object>({
             ))}
           </SelectContent>
         </Select>
-      ) : (
-        <Input
-          id={id}
-          type={descriptor.kind}
-          value={textOf(value)}
-          onChange={(event) =>
-            onChange(
-              asFieldValue<TValues[FieldKey<TValues, string>]>(
-                event.target.value
-              )
-            )
-          }
-          placeholder={descriptor.placeholder}
-          required={descriptor.required}
-          minLength={descriptor.minLength}
-          maxLength={descriptor.maxLength}
-          autoComplete={descriptor.autoComplete}
-          autoFocus={descriptor.autoFocus}
-          aria-invalid={invalid}
-          aria-describedby={describedBy}
-        />
-      )}
-      {error ? (
+      )
+    }
+    return (
+      <Input
+        id={id}
+        type={descriptor.kind}
+        value={textOf(value)}
+        onChange={(event) =>
+          onChange(
+            asFieldValue<TValues[FieldKey<TValues, string>]>(event.target.value)
+          )
+        }
+        placeholder={descriptor.placeholder}
+        required={descriptor.required}
+        minLength={descriptor.minLength}
+        maxLength={descriptor.maxLength}
+        autoComplete={descriptor.autoComplete}
+        autoFocus={descriptor.autoFocus}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
+      />
+    )
+  }
+
+  return (
+    <FormField label={descriptor.label} htmlFor={id} hint={descriptor.hint}>
+      {renderControl()}
+      {Boolean(error) && (
         <Text
           as="p"
           variant="compact"
@@ -186,7 +194,7 @@ function DialogField<TValues extends object>({
         >
           {error}
         </Text>
-      ) : null}
+      )}
     </FormField>
   )
 }

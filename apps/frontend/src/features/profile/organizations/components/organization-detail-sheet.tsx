@@ -142,6 +142,7 @@ function InvitationsSection({
   onInvite: () => void
 }) {
   const cancel = useInvitationCancel()
+  const hasInvitations = organization.invitations.length > 0
   const { table, preferences } = useLocalDataTable({
     tableId: "profile-organization-invitations",
     rows: organization.invitations,
@@ -163,11 +164,12 @@ function InvitationsSection({
           </Button>
         }
       />
-      {organization.invitations.length === 0 ? (
+      {!hasInvitations && (
         <Text as="p" tone="muted">
           No hay invitaciones pendientes.
         </Text>
-      ) : (
+      )}
+      {hasInvitations && (
         <DataTableView
           table={table}
           label="Invitaciones pendientes"
@@ -216,6 +218,39 @@ export function OrganizationDetailSheet({
   })
 
   const organization = detail.data
+  const subtitle =
+    organization === undefined
+      ? "Cargando..."
+      : `/${organization.slug} · ${ROLE_LABELS[organization.role]}`
+  const loadingTitle = detail.isError
+    ? "No se pudo cargar la organización"
+    : "Cargando organización..."
+
+  /** Both bodies share one slot: the sections once the organization loads. */
+  function renderBody() {
+    if (organization === undefined) {
+      return (
+        <div className="p-4">
+          <StateCard spinner={detail.isPending} title={loadingTitle} />
+        </div>
+      )
+    }
+    return (
+      <div className="flex flex-col gap-6 px-4 pb-6">
+        <MembersSection
+          organization={organization}
+          onAdd={() => setAddOpen(true)}
+          onRemove={removeDialog.open}
+        />
+        {canManageMembers(organization.role) && (
+          <InvitationsSection
+            organization={organization}
+            onInvite={() => setInviteOpen(true)}
+          />
+        )}
+      </div>
+    )
+  }
 
   return (
     <>
@@ -231,37 +266,10 @@ export function OrganizationDetailSheet({
               {organization?.name ?? "Organización"}
             </SheetTitle>
             <SheetDescription className={textVariants({ role: "compact" })}>
-              {organization === undefined
-                ? "Cargando..."
-                : `/${organization.slug} · ${ROLE_LABELS[organization.role]}`}
+              {subtitle}
             </SheetDescription>
           </SheetHeader>
-          {organization === undefined ? (
-            <div className="p-4">
-              <StateCard
-                spinner={detail.isPending}
-                title={
-                  detail.isError
-                    ? "No se pudo cargar la organización"
-                    : "Cargando organización..."
-                }
-              />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-6 px-4 pb-6">
-              <MembersSection
-                organization={organization}
-                onAdd={() => setAddOpen(true)}
-                onRemove={removeDialog.open}
-              />
-              {canManageMembers(organization.role) && (
-                <InvitationsSection
-                  organization={organization}
-                  onInvite={() => setInviteOpen(true)}
-                />
-              )}
-            </div>
-          )}
+          {renderBody()}
         </SheetContent>
       </Sheet>
 

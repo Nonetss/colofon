@@ -63,6 +63,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
           {themeModeOptions.map((option) => {
             const Icon = option.icon
             const active = option.value === mode
+            const iconTone = active ? "text-primary" : "text-muted-foreground"
             return (
               <DropdownMenuItem
                 key={option.value}
@@ -74,21 +75,18 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
               >
                 <Icon
                   aria-hidden
-                  className={cn(
-                    "size-3.5 shrink-0",
-                    active ? "text-primary" : "text-muted-foreground"
-                  )}
+                  className={cn("size-3.5 shrink-0", iconTone)}
                 />
                 <MenuItemText
                   label={option.label}
                   description={option.description}
                 />
-                {active ? (
+                {active && (
                   <CheckIcon
                     className="size-3.5 shrink-0 text-primary"
                     aria-hidden
                   />
-                ) : null}
+                )}
               </DropdownMenuItem>
             )
           })}

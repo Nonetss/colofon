@@ -143,6 +143,8 @@ export function SecretFormDialog({
     createSecret.isPending || updateSecret.isPending || shareSecret.isPending
   const copy = dialogCopy(secret)
   const { values, errors } = form
+  const nameInvalid = errors.name ? true : undefined
+  const originsInvalid = errors.origins ? true : undefined
 
   const saveSecret = () => {
     if (secret === null) return createSecret.mutateAsync(createInputOf(values))
@@ -208,7 +210,7 @@ export function SecretFormDialog({
                 className="font-mono"
                 autoComplete="off"
                 spellCheck={false}
-                aria-invalid={errors.name ? true : undefined}
+                aria-invalid={nameInvalid}
               />
               <FieldError message={errors.name} />
             </FormField>
@@ -239,7 +241,7 @@ export function SecretFormDialog({
               rows={3}
               className="font-mono"
               spellCheck={false}
-              aria-invalid={errors.origins ? true : undefined}
+              aria-invalid={originsInvalid}
             />
             <FieldError message={errors.origins} />
           </FormField>

@@ -100,14 +100,12 @@ export function BranchRefField({
     )
   }
 
+  const refInputHint = branches.isFetching
+    ? "Leyendo las ramas del repositorio…"
+    : textHint
+
   return (
-    <FormField
-      label="Ref"
-      htmlFor={FIELD_ID}
-      hint={
-        branches.isFetching ? "Leyendo las ramas del repositorio…" : textHint
-      }
-    >
+    <FormField label="Ref" htmlFor={FIELD_ID} hint={refInputHint}>
       <Input
         id={FIELD_ID}
         required

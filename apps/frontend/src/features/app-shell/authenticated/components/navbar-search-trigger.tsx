@@ -25,7 +25,8 @@ function platformName(): string {
 
 function shortcutLabel() {
   const platform = platformName()
-  return /mac|iphone|ipad/i.test(platform) ? "⌘K" : "Ctrl K"
+  if (/mac|iphone|ipad/i.test(platform)) return "⌘K"
+  return "Ctrl K"
 }
 
 export interface NavbarSearchTriggerProps {

@@ -42,13 +42,13 @@ export function HeroCount({
     >
       {segments.map((segment, index) => (
         <Fragment key={segment.label}>
-          {index > 0 ? <span className="mx-2 text-border">·</span> : null}
+          {index > 0 && <span className="mx-2 text-border">·</span>}
           <span className="inline-flex items-center gap-1 align-middle">
-            {segment.icon ? (
+            {Boolean(segment.icon) && (
               <span className="inline-flex size-3.5 shrink-0 items-center justify-center">
                 {segment.icon}
               </span>
-            ) : null}
+            )}
             <span>
               <span className="text-foreground">{segment.count}</span>{" "}
               {segment.label}
@@ -135,22 +135,21 @@ export function PageHero(props: PageHeroProps) {
   const resolvedDescription = heroDescription(description, surfaceData)
 
   const rightItemCount = [meta, status, action].filter(Boolean).length
+  const alignClassName = center ? "items-center" : "items-start"
+  const iconBoxClassName = center
+    ? "size-5"
+    : "h-[calc(var(--font-size-display)*var(--line-height-display))] w-5"
+  const justifyClassName =
+    rightItemCount > 1 ? "justify-between" : "justify-end"
 
   return (
     <header className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <div
-          className={cn(
-            "flex min-w-0 gap-2.5",
-            center ? "items-center" : "items-start"
-          )}
-        >
+        <div className={cn("flex min-w-0 gap-2.5", alignClassName)}>
           <div
             className={cn(
               "flex shrink-0 items-center justify-center text-primary",
-              center
-                ? "size-5"
-                : "h-[calc(var(--font-size-display)*var(--line-height-display))] w-5"
+              iconBoxClassName
             )}
           >
             {icon}
@@ -159,7 +158,7 @@ export function PageHero(props: PageHeroProps) {
             <Text as="h1" variant="display">
               {title}
             </Text>
-            {resolvedDescription ? (
+            {Boolean(resolvedDescription) && (
               <Text
                 as="p"
                 variant="meta"
@@ -168,24 +167,24 @@ export function PageHero(props: PageHeroProps) {
               >
                 {resolvedDescription}
               </Text>
-            ) : null}
+            )}
           </div>
         </div>
-        {rightItemCount > 0 ? (
+        {rightItemCount > 0 && (
           <div
             className={cn(
               "flex w-full min-w-0 flex-wrap items-center gap-3 sm:ml-auto sm:w-auto sm:justify-end",
-              rightItemCount > 1 ? "justify-between" : "justify-end"
+              justifyClassName
             )}
           >
             {meta}
             {status}
             {action}
           </div>
-        ) : null}
+        )}
       </div>
 
-      {children ? <div className="w-full">{children}</div> : null}
+      {Boolean(children) && <div className="w-full">{children}</div>}
     </header>
   )
 }

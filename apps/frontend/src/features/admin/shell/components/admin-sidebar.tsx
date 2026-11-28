@@ -115,11 +115,11 @@ export function AdminSidebar({
                   <Text variant="title" className="truncate">
                     {displayName}
                   </Text>
-                  {email ? (
+                  {!!email && (
                     <Text variant="compact" tone="muted" className="truncate">
                       {email}
                     </Text>
-                  ) : null}
+                  )}
                 </div>
                 <ExpandIcon className="ml-auto size-4 shrink-0 transition-transform group-data-open/collapsible:rotate-180" />
               </Collapsible.Trigger>

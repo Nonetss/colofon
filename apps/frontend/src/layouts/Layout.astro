@@ -56,6 +56,16 @@ const { user, session } = Astro.locals
 const hasSession = !!user && !!session
 
 const isAdmin = isAdminUser(user)
+
+const bodyHeightClass = hideFooter ? "h-dvh overflow-hidden" : "min-h-screen"
+// The page fills the viewport (the navbar padding included) so the footer
+// always sits below the fold, even on short pages.
+const pageHeightClass = hideFooter ? "min-h-0 overflow-hidden" : "min-h-svh"
+const pageSpacingClass = scrollUnderNavbar
+  ? "*:flex *:h-full *:min-h-0 *:flex-col"
+  : "pt-(--navbar-height)"
+const pageAnimation = animateContent ? fade({ duration: "0.2s" }) : "none"
+const scrollToTopMarker = scrollToTop ? "" : undefined
 ---
 
 <html lang="es">
@@ -75,12 +85,9 @@ const isAdmin = isAdminUser(user)
       const prefersDark = window.matchMedia(
         "(prefers-color-scheme: dark)"
       ).matches
+      const systemTheme = prefersDark ? "dark" : "light"
       const theme =
-        stored === "light" || stored === "dark"
-          ? stored
-          : prefersDark
-            ? "dark"
-            : "light"
+        stored === "light" || stored === "dark" ? stored : systemTheme
       doc.documentElement.classList.toggle("dark", theme === "dark")
     }
     // The reader's page width ("Ancho completo"), set before painting like
@@ -108,20 +115,14 @@ const isAdmin = isAdminUser(user)
     <meta name="theme-color" content="#262624">
     <ServiceWorker />
   </head>
-  <body
-    {...bodyAttributes}
-    class:list={[
-      "flex flex-col",
-      hideFooter ? "h-dvh overflow-hidden" : "min-h-screen",
-    ]}
-  >
-    {guestNavbar || !hasSession ? (
+  <body {...bodyAttributes} class:list={["flex flex-col", bodyHeightClass]}>
+    {(guestNavbar || !hasSession) && (
       <NavbarGuest
         client:only="react"
         transition:persist="navbar-guest"
         nameApp="COLOFON"
       />
-    ) : (
+    )}{!guestNavbar && hasSession && (
       <NavbarAuthenticated
         client:only="react"
         transition:persist="navbar-auth"
@@ -131,21 +132,13 @@ const isAdmin = isAdminUser(user)
       />
     )}
     <div
-      class:list={[
-        "flex flex-1 flex-col",
-        // Fill the viewport (the navbar padding included) so the footer
-        // always sits below the fold, even on short pages.
-        hideFooter ? "min-h-0 overflow-hidden" : "min-h-svh",
-        scrollUnderNavbar
-          ? "*:flex *:h-full *:min-h-0 *:flex-col"
-          : "pt-(--navbar-height)",
-      ]}
-      transition:animate={animateContent ? fade({ duration: "0.2s" }) : "none"}
-      data-scroll-to-top={scrollToTop ? "" : undefined}
+      class:list={["flex flex-1 flex-col", pageHeightClass, pageSpacingClass]}
+      transition:animate={pageAnimation}
+      data-scroll-to-top={scrollToTopMarker}
     >
       <slot />
     </div>
-    {!hideFooter && footer ? <SiteFooter /> : null}
+    {!hideFooter && footer && <SiteFooter />}
     <Toaster client:only="react" />
     <div class="scroll-to-top-root" transition:persist="scroll-to-top">
       <ScrollToTopButton client:only="react" />

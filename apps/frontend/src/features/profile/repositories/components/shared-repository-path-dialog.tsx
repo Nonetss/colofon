@@ -52,6 +52,11 @@ export function SharedRepositoryPathDialog({
     onOpenChange(false)
   }
 
+  const description =
+    repository === null
+      ? undefined
+      : `Carpeta de "${repository.name}" de la que se lee su documentación.`
+
   return (
     <FormDialog
       open={open}
@@ -59,11 +64,7 @@ export function SharedRepositoryPathDialog({
         if (!updatePath.isPending) onOpenChange(next)
       }}
       title="Cambiar la carpeta del contenido"
-      description={
-        repository === null
-          ? undefined
-          : `Carpeta de "${repository.name}" de la que se lee su documentación.`
-      }
+      description={description}
       onSubmit={handleSubmit}
       isPending={updatePath.isPending}
       submitLabel="Guardar"

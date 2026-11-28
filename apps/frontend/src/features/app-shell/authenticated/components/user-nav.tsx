@@ -64,12 +64,12 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
           }
         >
           <UserIcon className="size-4 shrink-0" aria-hidden />
-          {update ? (
+          {update !== null && (
             <span
               aria-hidden
               className="absolute top-1 right-1 size-2 rounded-full bg-primary ring-2 ring-background"
             />
-          ) : null}
+          )}
         </DropdownMenuTrigger>
       </Hint>
       <DropdownMenuContent align="end" sideOffset={8} className="w-56 min-w-56">
@@ -85,7 +85,7 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
                 >
                   {displayName}
                 </Text>
-                {email ? (
+                {!!email && (
                   <Text
                     as="p"
                     variant="compact"
@@ -94,7 +94,7 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
                   >
                     {email}
                   </Text>
-                ) : null}
+                )}
               </div>
             </div>
           </DropdownMenuLabel>
@@ -103,12 +103,12 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
           <UserCircleIcon className="size-4 shrink-0" aria-hidden />
           Mi perfil
         </DropdownMenuItem>
-        {isAdmin ? (
+        {isAdmin && (
           <DropdownMenuItem render={<AppLink href="/admin" />}>
             <AdminIcon className="size-4 shrink-0" aria-hidden />
             Administración
           </DropdownMenuItem>
-        ) : null}
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
@@ -121,7 +121,7 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
           <LogoutIcon className="size-4 shrink-0" aria-hidden />
           Cerrar sesión
         </DropdownMenuItem>
-        {release.data ? (
+        {!!release.data && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
@@ -130,7 +130,7 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
                   Versión {release.data.current}
                 </Text>
               </DropdownMenuLabel>
-              {update ? (
+              {update !== null && (
                 <DropdownMenuItem
                   className="cursor-pointer gap-2 text-primary"
                   render={
@@ -144,10 +144,10 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
                   <OpenExternalIcon className="size-4 shrink-0" aria-hidden />
                   Versión {update.version} disponible
                 </DropdownMenuItem>
-              ) : null}
+              )}
             </DropdownMenuGroup>
           </>
-        ) : null}
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

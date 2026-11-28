@@ -25,6 +25,11 @@ export function OrganizationFormDialog({
   const createOrganization = useOrganizationCreate()
   const updateOrganization = useOrganizationUpdate()
   const isEditing = organization !== null
+  const title = isEditing ? "Editar organización" : "Nueva organización"
+  const description = isEditing
+    ? "Cambia el nombre o el slug de la organización."
+    : "Serás su propietario. Después podrás invitar a otras personas y compartir con ella tus repositorios."
+  const submitLabel = isEditing ? "Guardar" : "Crear organización"
 
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
@@ -64,15 +69,11 @@ export function OrganizationFormDialog({
     <FormDialog
       open={open}
       onOpenChange={handleOpenChange}
-      title={isEditing ? "Editar organización" : "Nueva organización"}
-      description={
-        isEditing
-          ? "Cambia el nombre o el slug de la organización."
-          : "Serás su propietario. Después podrás invitar a otras personas y compartir con ella tus repositorios."
-      }
+      title={title}
+      description={description}
       onSubmit={handleSubmit}
       isPending={isPending}
-      submitLabel={isEditing ? "Guardar" : "Crear organización"}
+      submitLabel={submitLabel}
     >
       <FormField label="Nombre" htmlFor="organization-name">
         <Input

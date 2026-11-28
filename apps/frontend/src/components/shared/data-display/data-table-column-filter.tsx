@@ -254,9 +254,9 @@ export function DataTableColumnFilter({
       >
         <span className="truncate">{label}</span>
         <span className="flex items-center gap-1.5">
-          {active ? (
+          {active && (
             <span className="tabular-nums">{filter.selected.length}</span>
-          ) : null}
+          )}
           <ExpandIcon className="size-4 opacity-60" />
         </span>
       </PopoverTrigger>
@@ -277,7 +277,7 @@ export function DataTableColumnFilter({
     >
       {anchor}
       <PopoverContent align="end" className="w-72 p-2">
-        {sort ? (
+        {sort !== undefined && (
           <div className="mb-2 border-b pb-2">
             <SortItem
               active={sort.direction === "asc"}
@@ -294,7 +294,7 @@ export function DataTableColumnFilter({
               Ordenar de Z a A
             </SortItem>
           </div>
-        ) : null}
+        )}
         <SearchInput
           value={query}
           onValueChange={setQuery}
@@ -302,13 +302,14 @@ export function DataTableColumnFilter({
           label={`Buscar valores de ${label}`}
         />
         <div className="mt-2 max-h-64 overflow-y-auto">
-          {visible.length === 0 ? (
+          {visible.length === 0 && (
             <Text as="p" variant="compact" tone="muted" className="px-2 py-3">
               {emptyTextOf(filter, folded)}
             </Text>
-          ) : (
+          )}
+          {visible.length > 0 && (
             <ul aria-label={`Valores de ${label}`} className="grid gap-0.5">
-              {folded ? (
+              {folded !== "" && (
                 <li>
                   <Button
                     type="button"
@@ -320,8 +321,8 @@ export function DataTableColumnFilter({
                     Solo estos resultados ({visible.length})
                   </Button>
                 </li>
-              ) : null}
-              {!folded && !remote ? (
+              )}
+              {!folded && !remote && (
                 <CheckboxRow
                   id={`${idPrefix}-all`}
                   label="Seleccionar todo"
@@ -329,7 +330,7 @@ export function DataTableColumnFilter({
                   checked={allChecked}
                   onCheckedChange={toggleAll}
                 />
-              ) : null}
+              )}
               {visible.map((option, index) => (
                 <CheckboxRow
                   key={option.value}
@@ -344,7 +345,7 @@ export function DataTableColumnFilter({
             </ul>
           )}
         </div>
-        {active ? (
+        {active && (
           <div className="mt-2 border-t pt-2">
             <Button
               type="button"
@@ -356,7 +357,7 @@ export function DataTableColumnFilter({
               Quitar filtro
             </Button>
           </div>
-        ) : null}
+        )}
       </PopoverContent>
     </Popover>
   )

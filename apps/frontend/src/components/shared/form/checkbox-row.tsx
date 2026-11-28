@@ -80,18 +80,18 @@ export function CheckboxRow({
           <Text variant={labelRole} className="truncate">
             {label}
           </Text>
-          {detail ? (
+          {Boolean(detail) && (
             <Text variant="data" tone="muted" className="truncate">
               {detail}
             </Text>
-          ) : null}
-          {note ? (
+          )}
+          {Boolean(note) && (
             <Text variant="compact" tone="muted">
               {note}
             </Text>
-          ) : null}
+          )}
         </span>
-        {count === undefined ? null : (
+        {count !== undefined && (
           <Text variant="compact" tone="muted" className="tabular-nums">
             {count}
           </Text>

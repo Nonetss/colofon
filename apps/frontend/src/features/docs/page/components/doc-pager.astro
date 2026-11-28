@@ -26,7 +26,7 @@ const title = textVariants({ role: "headline" })
       class="grid grid-cols-1 gap-3 @md:grid-cols-2"
       data-md-skip
     >
-      {previous ? (
+      {previous !== null && (
         <a href={previous.href} rel="prev" class:list={card}>
           <span class:list={["inline-flex items-center gap-1.5", eyebrow]}>
             <BackIcon
@@ -37,9 +37,8 @@ const title = textVariants({ role: "headline" })
           </span>
           <span class:list={[title, "truncate"]}>{previous.title}</span>
         </a>
-      ) : (
-        <span />
       )}
+      {previous === null && <span />}
       {next && (
         <a
           href={next.href}

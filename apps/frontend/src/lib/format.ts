@@ -30,10 +30,11 @@ export function formatTime(
   date: string,
   options?: { includeSeconds?: boolean }
 ): string {
+  const second = options?.includeSeconds ? "2-digit" : undefined
   return new Date(date).toLocaleTimeString("es-ES", {
     hour: "2-digit",
     minute: "2-digit",
-    second: options?.includeSeconds ? "2-digit" : undefined,
+    second,
   })
 }
 
@@ -64,11 +65,13 @@ export function formatDayLabel(date: string): string {
   compare.setHours(0, 0, 0, 0)
   if (compare.getTime() === today.getTime()) return "Hoy"
   if (compare.getTime() === yesterday.getTime()) return "Ayer"
+  const sameYear = compare.getFullYear() === today.getFullYear()
+  const year = sameYear ? undefined : "numeric"
   return d.toLocaleDateString("es-ES", {
     weekday: "long",
     day: "2-digit",
     month: "short",
-    year: compare.getFullYear() === today.getFullYear() ? undefined : "numeric",
+    year,
   })
 }
 

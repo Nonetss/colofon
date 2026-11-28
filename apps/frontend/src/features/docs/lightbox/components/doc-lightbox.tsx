@@ -286,6 +286,8 @@ export function DocLightbox() {
   }
 
   const zoomed = view.scale > MIN_SCALE
+  const zoomedMarker = zoomed ? "" : undefined
+  const draggingMarker = dragging ? "" : undefined
 
   return (
     <dialog
@@ -299,8 +301,8 @@ export function DocLightbox() {
       <div
         ref={stageRef}
         className="doc-lightbox-stage"
-        data-zoomed={zoomed ? "" : undefined}
-        data-dragging={dragging ? "" : undefined}
+        data-zoomed={zoomedMarker}
+        data-dragging={draggingMarker}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

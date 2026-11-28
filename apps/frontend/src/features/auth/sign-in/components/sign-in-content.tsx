@@ -40,6 +40,25 @@ export function SignInContent() {
 
   const invalid = error ? true : undefined
   const describedBy = error ? ERROR_ID : undefined
+  const submitContent = loading ? (
+    <>
+      <LoadingIcon className="size-4 animate-spin" aria-hidden="true" />
+      Entrando…
+    </>
+  ) : (
+    "Entrar"
+  )
+  const ssoContent = oidcLoading ? (
+    <>
+      <LoadingIcon className="size-4 animate-spin" aria-hidden="true" />
+      Conectando…
+    </>
+  ) : (
+    <>
+      <SsoIcon className="size-4" aria-hidden="true" />
+      Continuar con SSO
+    </>
+  )
 
   return (
     <Card className="dash-enter mx-auto w-full max-w-md gap-0 py-0">
@@ -103,7 +122,7 @@ export function SignInContent() {
             />
           </FormField>
 
-          {error ? (
+          {Boolean(error) && (
             <Text
               as="p"
               variant="meta"
@@ -113,24 +132,14 @@ export function SignInContent() {
             >
               {error}
             </Text>
-          ) : null}
+          )}
 
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? (
-              <>
-                <LoadingIcon
-                  className="size-4 animate-spin"
-                  aria-hidden="true"
-                />
-                Entrando…
-              </>
-            ) : (
-              "Entrar"
-            )}
+            {submitContent}
           </Button>
         </form>
 
-        {authConfig?.ssoEnabled ? (
+        {Boolean(authConfig?.ssoEnabled) && (
           <>
             <Marker
               variant="separator"
@@ -149,23 +158,10 @@ export function SignInContent() {
               disabled={oidcLoading}
               onClick={signInWithOidc}
             >
-              {oidcLoading ? (
-                <>
-                  <LoadingIcon
-                    className="size-4 animate-spin"
-                    aria-hidden="true"
-                  />
-                  Conectando…
-                </>
-              ) : (
-                <>
-                  <SsoIcon className="size-4" aria-hidden="true" />
-                  Continuar con SSO
-                </>
-              )}
+              {ssoContent}
             </Button>
           </>
-        ) : null}
+        )}
       </CardContent>
 
       <CardFooter className="border-t px-7 pb-7">

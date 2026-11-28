@@ -23,9 +23,9 @@ export function InfiniteScrollSentinel({
 
   return (
     <div ref={sentinelRef} className="flex items-center justify-center py-4">
-      {isFetchingNextPage ? (
+      {isFetchingNextPage && (
         <LoadingIcon className="size-4 animate-spin text-muted-foreground" />
-      ) : null}
+      )}
     </div>
   )
 }

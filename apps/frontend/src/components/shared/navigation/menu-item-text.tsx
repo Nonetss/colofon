@@ -20,7 +20,7 @@ export function MenuItemText({ label, description }: MenuItemTextProps) {
       <Text variant="compact" className="font-medium leading-tight">
         {label}
       </Text>
-      {description ? (
+      {Boolean(description) && (
         <Text
           variant="compact"
           tone="muted"
@@ -28,7 +28,7 @@ export function MenuItemText({ label, description }: MenuItemTextProps) {
         >
           {description}
         </Text>
-      ) : null}
+      )}
     </span>
   )
 }

@@ -10,12 +10,13 @@ interface NavbarGuestProps {
 
 export function NavbarGuest({ nameApp }: NavbarGuestProps) {
   const scrolled = useScrolled()
+  const borderClass = scrolled ? "border-border shadow-sm" : "border-border/40"
 
   return (
     <header
       className={cn(
         "fixed top-0 z-40 w-full border-b bg-background/80 backdrop-blur transition-shadow duration-300 supports-backdrop-filter:bg-background/60",
-        scrolled ? "border-border shadow-sm" : "border-border/40"
+        borderClass
       )}
     >
       <nav className="flex h-navbar w-full items-center justify-between gap-3 px-4 md:gap-4 md:px-6">

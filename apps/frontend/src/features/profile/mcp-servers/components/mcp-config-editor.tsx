@@ -31,6 +31,7 @@ export function McpConfigEditor({ saved }: { saved: string }) {
   const text = editorText(draft, saved)
   const changed = draft !== null && draft !== saved
   const helpTone = save.isError ? "destructive" : "muted"
+  const ariaInvalid = save.isError ? true : undefined
 
   const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -56,7 +57,7 @@ export function McpConfigEditor({ saved }: { saved: string }) {
         }}
         placeholder={PLACEHOLDER}
         className="min-h-80"
-        aria-invalid={save.isError ? true : undefined}
+        aria-invalid={ariaInvalid}
         aria-describedby="mcp-config-help"
       />
       <div className="flex flex-wrap items-start gap-3">

@@ -33,6 +33,9 @@ export function UserBanDialog({
   const banUser = useUserBan()
   const open = !!userId
   const form = useDialogForm(open, emptyValues)
+  const description = userLabel
+    ? `${userLabel} no podrá iniciar sesión mientras esté baneado.`
+    : "El usuario no podrá iniciar sesión mientras esté baneado."
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -47,11 +50,7 @@ export function UserBanDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Banear usuario"
-      description={
-        userLabel
-          ? `${userLabel} no podrá iniciar sesión mientras esté baneado.`
-          : "El usuario no podrá iniciar sesión mientras esté baneado."
-      }
+      description={description}
       onSubmit={handleSubmit}
       isPending={banUser.isPending}
       submitLabel="Banear"

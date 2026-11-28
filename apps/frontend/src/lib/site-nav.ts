@@ -63,6 +63,7 @@ function toSubItem(surface: AppSurface): SiteNavSubItem {
 
 function toNavItem(surface: AppSurface): SiteNavItem {
   const children = getChildSurfaces(surface.id)
+  const subItems = children.length > 0 ? children.map(toSubItem) : undefined
   return {
     href: surface.path,
     label: surface.label,
@@ -70,7 +71,7 @@ function toNavItem(surface: AppSurface): SiteNavItem {
     icon: resolveIconRef(surface.icon),
     adminOnly: surface.adminOnly,
     primary: surface.nav?.primary,
-    subItems: children.length > 0 ? children.map(toSubItem) : undefined,
+    subItems,
   }
 }
 

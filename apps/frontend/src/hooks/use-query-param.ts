@@ -41,6 +41,17 @@ function writeParam(key: string, raw: string | null) {
   window.history.replaceState(window.history.state, "", url)
 }
 
+/** The URL's value for `key`, or `defaultValue` when the param is absent. */
+function valueFromUrl<T>(
+  key: string,
+  defaultValue: T,
+  codec: QueryParamCodec<T>
+): T {
+  const raw = readParam(key)
+  if (raw === null) return defaultValue
+  return codec.parse(raw)
+}
+
 /**
  * Reads/writes a single query-string param as component state.
  *
@@ -61,15 +72,13 @@ export function useQueryParam<T>(
   defaultValue: T,
   codec: QueryParamCodec<T>
 ): [T, (value: T) => void] {
-  const [value, setValue] = useState<T>(() => {
-    const raw = readParam(key)
-    return raw === null ? defaultValue : codec.parse(raw)
-  })
+  const [value, setValue] = useState<T>(() =>
+    valueFromUrl(key, defaultValue, codec)
+  )
 
   useEffect(() => {
     const sync = () => {
-      const raw = readParam(key)
-      setValue(raw === null ? defaultValue : codec.parse(raw))
+      setValue(valueFromUrl(key, defaultValue, codec))
     }
     window.addEventListener("popstate", sync)
     document.addEventListener("astro:page-load", sync)
@@ -82,10 +91,8 @@ export function useQueryParam<T>(
   const set = useCallback(
     (next: T) => {
       setValue(next)
-      writeParam(
-        key,
-        Object.is(next, defaultValue) ? null : codec.serialize(next)
-      )
+      const raw = Object.is(next, defaultValue) ? null : codec.serialize(next)
+      writeParam(key, raw)
     },
     [key, defaultValue, codec]
   )

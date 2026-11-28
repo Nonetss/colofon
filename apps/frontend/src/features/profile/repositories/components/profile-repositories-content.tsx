@@ -45,6 +45,7 @@ export function ProfileRepositoriesContent() {
   })
 
   const repositories = list.data ?? []
+  const countLabel = repositories.length === 1 ? "repositorio" : "repositorios"
   const syncingSlug = pendingSlugOf(syncRepository)
   const busySlug = pendingSlugOf(deleteRepository, syncRepository)
   const cardContext: MyRepositoryCardContext = {
@@ -62,8 +63,7 @@ export function ProfileRepositoriesContent() {
             segments={[
               {
                 count: repositories.length,
-                label:
-                  repositories.length === 1 ? "repositorio" : "repositorios",
+                label: countLabel,
               },
             ]}
           />

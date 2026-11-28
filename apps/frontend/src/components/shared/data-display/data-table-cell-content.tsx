@@ -45,7 +45,7 @@ export function DataTableIdentityCell({
       <Text as="span" variant="title" className="block truncate">
         {primary}
       </Text>
-      {secondary ? (
+      {Boolean(secondary) && (
         <Text
           as="span"
           variant="compact"
@@ -54,7 +54,7 @@ export function DataTableIdentityCell({
         >
           {secondary}
         </Text>
-      ) : null}
+      )}
     </span>
   )
 

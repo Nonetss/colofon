@@ -56,6 +56,7 @@ export function NavbarAuthenticated({
   const scrolled = useScrolled()
   const [searchOpen, setSearchOpen] = useState(false)
   const openSearch = () => setSearchOpen(true)
+  const borderClass = scrolled ? "border-border shadow-sm" : "border-border/40"
 
   // Remember the documentation pages the user reads, for the search's
   // "Recientes".
@@ -71,7 +72,7 @@ export function NavbarAuthenticated({
       <header
         className={cn(
           "fixed top-0 z-40 w-full border-b bg-background/80 backdrop-blur transition-shadow duration-300 supports-backdrop-filter:bg-background/60",
-          scrolled ? "border-border shadow-sm" : "border-border/40"
+          borderClass
         )}
       >
         <nav

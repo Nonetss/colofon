@@ -332,6 +332,14 @@ export function DataTableView<TData extends RowData>({
     if (next.sort === UNSORTED) return
     table.setSorting([{ id: next.sort, desc: next.order === "desc" }])
   }
+  const sortSlot = sortable ? (
+    <SortSheetButton
+      options={sortOptions}
+      value={sortValue}
+      order={sortOrder}
+      onChange={onCompactSort}
+    />
+  ) : null
 
   return (
     <div
@@ -340,27 +348,18 @@ export function DataTableView<TData extends RowData>({
         className
       )}
     >
-      {filterBar ? (
+      {filterBar !== undefined && (
         <MobileFilterBar
           table={table}
           filters={filters}
           hiddenColumnIds={hiddenColumnIds}
-          sortSlot={
-            sortable ? (
-              <SortSheetButton
-                options={sortOptions}
-                value={sortValue}
-                order={sortOrder}
-                onChange={onCompactSort}
-              />
-            ) : null
-          }
+          sortSlot={sortSlot}
           {...filterBar}
         />
-      ) : null}
-      {responsive ? (
+      )}
+      {responsive && (
         <div className="@4xl/table:hidden">
-          {sortable && filterBar === undefined ? (
+          {sortable && filterBar === undefined && (
             <SortControls
               idPrefix={idPrefix}
               idSuffix="compact"
@@ -371,17 +370,17 @@ export function DataTableView<TData extends RowData>({
               className="mb-3"
               selectClassName="min-w-0 flex-1"
             />
-          ) : null}
-          {filters && filterBar === undefined ? (
+          )}
+          {filters !== undefined && filterBar === undefined && (
             <CompactFilters
               table={table}
               filters={filters}
               hiddenColumnIds={hiddenColumnIds}
             />
-          ) : null}
+          )}
         </div>
-      ) : null}
-      {showColumnsMenu ? (
+      )}
+      {showColumnsMenu && (
         <div
           className={cn(
             "mb-3 flex justify-end",
@@ -394,7 +393,7 @@ export function DataTableView<TData extends RowData>({
             hiddenColumnIds={hiddenColumnIds}
           />
         </div>
-      ) : null}
+      )}
 
       {/* The one scroller of the table, both ways: the header's sticky cells
           stay at its top while the rows scroll under them. It is as tall as
@@ -404,11 +403,11 @@ export function DataTableView<TData extends RowData>({
         ref={scrollRef}
         className={cn("min-h-0 overflow-auto", boxVariants(), scrollClassName)}
       >
-        {responsive ? (
+        {responsive && (
           <ul aria-label={label} className="divide-y @4xl/table:hidden">
-            {rows.length === 0 && emptyMessage ? (
+            {rows.length === 0 && Boolean(emptyMessage) && (
               <li className="px-4 py-8 text-center">{emptyMessage}</li>
-            ) : null}
+            )}
             {rows.map((row, index) => {
               const group = groupStarts(index)
               return (
@@ -425,7 +424,7 @@ export function DataTableView<TData extends RowData>({
               )
             })}
           </ul>
-        ) : null}
+        )}
 
         <Table
           aria-label={label}
@@ -439,13 +438,13 @@ export function DataTableView<TData extends RowData>({
           <DataTableColGroup table={table} />
           <DataTableHeader table={table} filters={filters} />
           <TableBody>
-            {rows.length === 0 && emptyMessage ? (
+            {rows.length === 0 && Boolean(emptyMessage) && (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={visibleCount} className="py-8 text-center">
                   {emptyMessage}
                 </TableCell>
               </TableRow>
-            ) : null}
+            )}
             {rows.map((row, index) => {
               const group = groupStarts(index)
               const state = rowStateOf(rowState, row.original)
@@ -472,7 +471,7 @@ export function DataTableView<TData extends RowData>({
                       renderControl={(columnId) => control(row, columnId)}
                     />
                   </TableRow>
-                  {open ? (
+                  {open && (
                     <TableRow className="hover:bg-transparent">
                       <TableCell
                         colSpan={visibleCount}
@@ -484,7 +483,7 @@ export function DataTableView<TData extends RowData>({
                         {detail}
                       </TableCell>
                     </TableRow>
-                  ) : null}
+                  )}
                 </DataTableRowGroup>
               )
             })}
@@ -688,9 +687,7 @@ function SortSheetButton({
                     onClick={() => onChange({ sort: option.value, order })}
                   >
                     {option.label}
-                    {option.value === value ? (
-                      <CheckIcon className="size-4" />
-                    ) : null}
+                    {option.value === value && <CheckIcon className="size-4" />}
                   </Button>
                 </li>
               ))}
@@ -783,13 +780,13 @@ function CompactRow<TData extends RowData>({
 
   return (
     <>
-      {group ? (
+      {group !== null && (
         <li className="bg-muted/30 px-4 py-2">
           <Text variant="label" tone="muted">
             {group.heading}
           </Text>
         </li>
-      ) : null}
+      )}
       <li
         className={cn(
           "group grid gap-3 px-4 py-4 transition-colors",
@@ -825,7 +822,7 @@ function CompactRow<TData extends RowData>({
             ))}
           </div>
         </div>
-        {fields.length > 0 ? (
+        {fields.length > 0 && (
           <div className="@container min-w-0">
             <div className="grid grid-cols-2 gap-x-5 gap-y-3 @md:grid-cols-3 @xl:grid-cols-4">
               {fields.map((cell) => (
@@ -839,8 +836,8 @@ function CompactRow<TData extends RowData>({
               ))}
             </div>
           </div>
-        ) : null}
-        {detail ? <div className="min-w-0">{detail}</div> : null}
+        )}
+        {Boolean(detail) && <div className="min-w-0">{detail}</div>}
       </li>
     </>
   )

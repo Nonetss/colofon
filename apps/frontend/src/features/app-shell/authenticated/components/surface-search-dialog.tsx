@@ -104,7 +104,7 @@ function MissingWords({ words }: { words: string[] }) {
       Sin{" "}
       {words.map((word, index) => (
         <span key={word}>
-          {index > 0 ? " " : null}
+          {index > 0 && " "}
           <s>{word}</s>
         </span>
       ))}
@@ -142,9 +142,11 @@ function matchSurface(_value: string, search: string, keywords?: string[]) {
   const words = foldText(search).split(/\s+/).filter(Boolean)
   if (words.length === 0) return 1
   const folded = (keywords ?? []).map(foldText)
-  return words.every((word) => folded.some((keyword) => keyword.includes(word)))
-    ? 1
-    : 0
+  const matches = words.every((word) =>
+    folded.some((keyword) => keyword.includes(word))
+  )
+  if (matches) return 1
+  return 0
 }
 
 /**
@@ -247,12 +249,12 @@ export function SurfaceSearchDialog({
           label={<SurfaceSearchLabel label={item.label} trail={item.trail} />}
           description={descriptionOf(item)}
         />
-        {current ? (
+        {current && (
           <>
             <StatusDot tone="primary" className="shrink-0" />
             <span className="sr-only">(página actual)</span>
           </>
-        ) : null}
+        )}
         <Kbd
           aria-hidden
           className="hidden group-data-[selected=true]:inline-flex"
@@ -377,6 +379,42 @@ export function SurfaceSearchDialog({
     )
   }
 
+  /** What the list shows besides results: no match, or the recent pages. */
+  function renderPlaceholder() {
+    if (!hasQuery) return renderRecent()
+    return (
+      <CommandEmpty className="py-10">
+        <Empty className="gap-0 p-0 md:p-0">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <SearchIcon aria-hidden className="size-5" />
+            </EmptyMedia>
+            <EmptyTitle className={textVariants({ role: "title" })}>
+              Sin resultados para «{search.trim()}»
+            </EmptyTitle>
+            <EmptyDescription
+              className={textVariants({ role: "meta", tone: "muted" })}
+            >
+              Prueba con el título de una ficha, su sección, el repositorio o el
+              nombre de un dato del catálogo.
+            </EmptyDescription>
+          </EmptyHeader>
+          {switchRepository !== null && !everywhere && (
+            <EmptyContent>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEverywhere(true)}
+              >
+                Buscar en todos los repositorios
+              </Button>
+            </EmptyContent>
+          )}
+        </Empty>
+      </CommandEmpty>
+    )
+  }
+
   return (
     <CommandDialog
       open={open}
@@ -392,7 +430,7 @@ export function SurfaceSearchDialog({
         onValueChange={setSearch}
         onKeyDown={handleInputKeyDown}
       >
-        {switchRepository === null ? null : (
+        {switchRepository !== null && (
           <SurfaceSearchScope
             repository={switchRepository.name}
             everywhere={everywhere}
@@ -407,45 +445,13 @@ export function SurfaceSearchDialog({
         </DialogClose>
       </CommandInput>
       <CommandList className="max-h-[min(60vh,440px)] scroll-pt-9 p-1">
-        {hasQuery ? (
-          <CommandEmpty className="py-10">
-            <Empty className="gap-0 p-0 md:p-0">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <SearchIcon aria-hidden className="size-5" />
-                </EmptyMedia>
-                <EmptyTitle className={textVariants({ role: "title" })}>
-                  Sin resultados para «{search.trim()}»
-                </EmptyTitle>
-                <EmptyDescription
-                  className={textVariants({ role: "meta", tone: "muted" })}
-                >
-                  Prueba con el título de una ficha, su sección, el repositorio
-                  o el nombre de un dato del catálogo.
-                </EmptyDescription>
-              </EmptyHeader>
-              {switchRepository !== null && !everywhere ? (
-                <EmptyContent>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEverywhere(true)}
-                  >
-                    Buscar en todos los repositorios
-                  </Button>
-                </EmptyContent>
-              ) : null}
-            </Empty>
-          </CommandEmpty>
-        ) : (
-          renderRecent()
-        )}
-        {hasQuery && meta?.partial ? (
+        {renderPlaceholder()}
+        {hasQuery && meta?.partial && (
           <Text variant="meta" tone="muted" className="px-3 pt-2 pb-1">
             Ninguna ficha contiene todas las palabras: estas contienen alguna.
           </Text>
-        ) : null}
-        {hasQuery ? renderResults() : null}
+        )}
+        {hasQuery && renderResults()}
       </CommandList>
       <SurfaceSearchFooter scopeHint={switchRepository !== null} />
     </CommandDialog>

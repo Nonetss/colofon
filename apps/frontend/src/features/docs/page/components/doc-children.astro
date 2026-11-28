@@ -13,6 +13,7 @@ interface Props {
 const { page } = Astro.props
 const blocks = cardBlocks(page.children)
 const label = textVariants({ role: "label", tone: "muted" })
+const heading = page.path === "" ? "Secciones" : `En ${page.header.title}`
 ---
 
 {page.children.length > 0 && (
@@ -21,7 +22,7 @@ const label = textVariants({ role: "label", tone: "muted" })
     aria-labelledby="fichas"
   >
     <h2 id="fichas" class={label}>
-      {page.path === "" ? "Secciones" : `En ${page.header.title}`}
+      {heading}
     </h2>
     {blocks.map((block, blockIndex) => (
       <div class="flex flex-col gap-2">

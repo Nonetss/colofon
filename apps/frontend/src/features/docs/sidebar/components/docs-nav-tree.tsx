@@ -111,9 +111,9 @@ function SubTree({
                 className={subButton}
                 render={<AppLink href={node.href} />}
               >
-                {node.icon !== null ? (
+                {node.icon !== null && (
                   <DocIcon name={node.icon} className={iconClass(active)} />
-                ) : null}
+                )}
                 <span>{node.title}</span>
               </SidebarMenuSubButton>
             </SidebarMenuSubItem>
@@ -132,7 +132,7 @@ function SubTree({
               </SidebarMenuSubButton>
               <FoldButton node={node} open={isOpen} onToggle={onToggle} />
             </div>
-            {isOpen ? (
+            {isOpen && (
               <SubTree
                 nodes={node.children}
                 current={current}
@@ -140,7 +140,7 @@ function SubTree({
                 onToggle={onToggle}
                 nested
               />
-            ) : null}
+            )}
           </SidebarMenuSubItem>
         )
       })}
@@ -163,12 +163,12 @@ function GroupItem({
           "flex h-7 items-center gap-2 px-2"
         )}
       >
-        {group.icon !== null ? (
+        {group.icon !== null && (
           <DocIcon
             name={group.icon}
             className="size-3.5 text-muted-foreground"
           />
-        ) : null}
+        )}
         <span className="truncate">{group.title}</span>
       </div>
       <DocsNavTree
@@ -242,14 +242,14 @@ export function DocsNavTree({ nodes, current, open, onToggle }: NavTreeProps) {
                 )}
               />
             </SidebarMenuAction>
-            {isOpen ? (
+            {isOpen && (
               <SubTree
                 nodes={node.children}
                 current={current}
                 open={open}
                 onToggle={onToggle}
               />
-            ) : null}
+            )}
           </SidebarMenuItem>
         )
       })}

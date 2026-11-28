@@ -46,9 +46,9 @@ export function useOrpcMutation<TData, TVariables = void>({
     mutationFn,
     onSuccess: async (data, variables) => {
       if (success !== undefined) {
-        notifySuccess(
+        const title =
           typeof success === "function" ? success(data, variables) : success
-        )
+        notifySuccess(title)
       }
       await onSuccess?.(data, variables)
       await Promise.all(

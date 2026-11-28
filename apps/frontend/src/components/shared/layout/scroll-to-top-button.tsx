@@ -58,6 +58,8 @@ export function ScrollToTopButton({ threshold = 400 }: { threshold?: number }) {
 
   if (!mounted) return null
 
+  const state = visible ? "open" : "closed"
+
   return (
     <Hint label="Volver arriba" side="top">
       <Button
@@ -65,7 +67,7 @@ export function ScrollToTopButton({ threshold = 400 }: { threshold?: number }) {
         variant="default"
         size="icon"
         data-slot="scroll-to-top"
-        data-state={visible ? "open" : "closed"}
+        data-state={state}
         className="size-11 rounded-full shadow-lg duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-75 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-75 data-[state=open]:slide-in-from-bottom-4 md:size-10"
         aria-label="Volver arriba"
         onClick={scrollToTop}

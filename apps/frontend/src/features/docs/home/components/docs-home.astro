@@ -19,6 +19,7 @@ interface Props {
 const { nav, isAdmin } = Astro.props
 const muted = textVariants({ role: "meta", tone: "muted" })
 const label = textVariants({ role: "label", tone: "muted" })
+const hasRepositories = nav.repositories.length > 0
 
 /** The top-level entries, counting each group's entries instead of it. */
 function sectionCount(nodes: DocsNav["repositories"][number]["nodes"]): number {
@@ -44,10 +45,10 @@ function sectionsLabel(count: number): string {
   </p>
 </header>
 
-{nav.repositories.length === 0 ? (
+{!hasRepositories && (
   <section class="mt-8 flex flex-col gap-3">
     <p class={textVariants({ role: "body" })}>Aún no hay documentación.</p>
-    {isAdmin ? (
+    {isAdmin && (
       <p class={muted}>
         Añade un repositorio de contenido en{" "}
         <a href="/admin/content" class={inlineLinkClass}>
@@ -55,13 +56,14 @@ function sectionsLabel(count: number): string {
         </a>
         .
       </p>
-    ) : (
+    )}
+    {!isAdmin && (
       <p class={muted}>
         Cuando un administrador conecte un repositorio aparecerá aquí.
       </p>
     )}
   </section>
-) : (
+)}{hasRepositories && (
   <div class="mt-8 flex flex-col gap-10">
     {nav.repositories.map((repository, repositoryIndex) => (
       <section
@@ -90,7 +92,7 @@ function sectionsLabel(count: number): string {
             </span>
           )}
         </div>
-        {repository.available ? (
+        {repository.available &&
           cardBlocks(repository.nodes).map((block) => (
             <div class="flex flex-col gap-2">
               {block.group && (
@@ -118,10 +120,8 @@ function sectionsLabel(count: number): string {
                 ))}
               </ul>
             </div>
-          ))
-        ) : (
-          <p class={muted}>Sin contenido todavía.</p>
-        )}
+          ))}
+        {!repository.available && <p class={muted}>Sin contenido todavía.</p>}
       </section>
     ))}
   </div>

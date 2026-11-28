@@ -19,6 +19,7 @@ interface Props {
 }
 
 const { title, nav, storedScope, wide = false, styles = null } = Astro.props
+const columnWidthClass = wide ? "max-w-5xl" : "max-w-4xl"
 // The page rises in a little as it fades; the old one goes at once, since a
 // scrolled page would jump to the top while fading (keyframes in styles/app/chrome.css).
 const pageOld = { name: "page-leave", duration: "0s", fillMode: "both" }
@@ -68,7 +69,7 @@ const pageAnimation = {
       <article
         class:list={[
           "min-w-0 flex-1 reading-full:max-w-none",
-          wide ? "max-w-5xl" : "max-w-4xl",
+          columnWidthClass,
         ]}
       >
         <slot />

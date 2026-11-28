@@ -88,6 +88,8 @@ export function MyRepositoryFormDialog({
   const updateRepository = useMyRepositoryUpdate()
   const shareRepository = useMyRepositoryShare()
   const isEditing = repository !== null
+  const title = isEditing ? "Editar repositorio" : "Añadir repositorio"
+  const submitLabel = isEditing ? "Guardar" : "Añadir"
 
   const { draft, setName, setSlug, chooseRef, suggestRef, setContentPath } =
     useRepositoryDraft(open, repository)
@@ -172,11 +174,11 @@ export function MyRepositoryFormDialog({
     <FormDialog
       open={open}
       onOpenChange={handleOpenChange}
-      title={isEditing ? "Editar repositorio" : "Añadir repositorio"}
+      title={title}
       description={dialogDescription(repository)}
       onSubmit={handleSubmit}
       isPending={isPending}
-      submitLabel={isEditing ? "Guardar" : "Añadir"}
+      submitLabel={submitLabel}
       className="sm:max-w-2xl"
     >
       <RepositoryIdentityFields

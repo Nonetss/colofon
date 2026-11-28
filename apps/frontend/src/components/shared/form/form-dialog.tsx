@@ -76,7 +76,7 @@ export function FormDialog<TValues extends object = never>({
           <DialogTitle className={textVariants({ role: "display" })}>
             {title}
           </DialogTitle>
-          {description ? (
+          {Boolean(description) && (
             <DialogDescription
               className={cn(
                 textVariants({ role: "compact" }),
@@ -85,14 +85,14 @@ export function FormDialog<TValues extends object = never>({
             >
               {description}
             </DialogDescription>
-          ) : null}
+          )}
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="flex flex-col">
           <div className="space-y-4 px-6 py-5">
-            {form && fields ? (
+            {form !== undefined && fields !== undefined && (
               <DialogFields form={form} fields={fields} />
-            ) : null}
+            )}
             {children}
           </div>
 
@@ -110,9 +110,7 @@ export function FormDialog<TValues extends object = never>({
               variant={submitVariant}
               disabled={isPending || submitDisabled}
             >
-              {isPending ? (
-                <LoadingIcon className="size-4 animate-spin" />
-              ) : null}
+              {isPending && <LoadingIcon className="size-4 animate-spin" />}
               {submitLabel}
             </Button>
           </DialogFooter>

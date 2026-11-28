@@ -39,6 +39,37 @@ export function ApiKeyCreatedDialog({
   onOpenChange,
   fullKey,
 }: ApiKeyCreatedDialogProps) {
+  const keyField = fullKey ? (
+    <FormField label="Clave" htmlFor="api-key-value">
+      <div className="flex items-stretch gap-2">
+        <Input
+          id="api-key-value"
+          readOnly
+          value={fullKey}
+          className={cn(
+            textVariants({ role: "data" }),
+            "h-auto min-w-0 flex-1 select-all break-all py-2.5 leading-relaxed"
+          )}
+        />
+        <CopyButton
+          text={fullKey}
+          label="Copiar clave"
+          copiedLabel="Copiada"
+          showSuccessToast
+          onError="No se pudo copiar la clave"
+          size="icon"
+          variant="outline"
+          className="shrink-0"
+        />
+      </div>
+    </FormField>
+  ) : null
+  const agentField = fullKey ? (
+    <FormField label="Conecta tu IA">
+      <AgentSetupTabs setups={agentSetups(window.location.origin, fullKey)} />
+    </FormField>
+  ) : null
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-2xl">
@@ -54,39 +85,9 @@ export function ApiKeyCreatedDialog({
         </DialogHeader>
 
         <div className="space-y-4 px-6 py-5">
-          {fullKey ? (
-            <FormField label="Clave" htmlFor="api-key-value">
-              <div className="flex items-stretch gap-2">
-                <Input
-                  id="api-key-value"
-                  readOnly
-                  value={fullKey}
-                  className={cn(
-                    textVariants({ role: "data" }),
-                    "h-auto min-w-0 flex-1 select-all break-all py-2.5 leading-relaxed"
-                  )}
-                />
-                <CopyButton
-                  text={fullKey}
-                  label="Copiar clave"
-                  copiedLabel="Copiada"
-                  showSuccessToast
-                  onError="No se pudo copiar la clave"
-                  size="icon"
-                  variant="outline"
-                  className="shrink-0"
-                />
-              </div>
-            </FormField>
-          ) : null}
+          {keyField}
 
-          {fullKey ? (
-            <FormField label="Conecta tu IA">
-              <AgentSetupTabs
-                setups={agentSetups(window.location.origin, fullKey)}
-              />
-            </FormField>
-          ) : null}
+          {agentField}
 
           <Text
             as="div"

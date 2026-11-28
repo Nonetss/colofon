@@ -132,7 +132,7 @@ function SidebarBody({ initialNav, initialScope }: DocsSidebarProps) {
   const home = homeHref(scope)
   return (
     <>
-      {repositories.length > 1 ? (
+      {repositories.length > 1 && (
         <SidebarHeader className="border-sidebar-border border-b p-3">
           <RepositorySelect
             repositories={repositories}
@@ -140,7 +140,7 @@ function SidebarBody({ initialNav, initialScope }: DocsSidebarProps) {
             onChange={choose}
           />
         </SidebarHeader>
-      ) : null}
+      )}
       <SidebarContent ref={scroller} className="gap-0 py-2">
         <SidebarGroup className="py-1">
           <SidebarMenu>
@@ -186,7 +186,7 @@ function RepositoryGroup({
 }) {
   return (
     <SidebarGroup className="py-1">
-      {withHeading ? (
+      {withHeading && (
         <SidebarGroupLabel
           render={<AppLink href={`/${repository.slug}`} />}
           className={cn(
@@ -196,15 +196,16 @@ function RepositoryGroup({
         >
           {repository.name}
         </SidebarGroupLabel>
-      ) : null}
-      {repository.available ? (
+      )}
+      {repository.available && (
         <DocsNavTree
           nodes={repository.nodes}
           current={currentHref(repository.nodes, pathname) ?? ""}
           open={open}
           onToggle={onToggle}
         />
-      ) : (
+      )}
+      {!repository.available && (
         <Text as="p" variant="meta" tone="muted" className="px-2 py-1">
           Sin contenido todavía
         </Text>

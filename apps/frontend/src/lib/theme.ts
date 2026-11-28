@@ -9,13 +9,16 @@ function prefersDarkScheme(): boolean {
 }
 
 export function resolveTheme(mode: ThemeMode): "light" | "dark" {
-  return mode === "system" ? (prefersDarkScheme() ? "dark" : "light") : mode
+  if (mode !== "system") return mode
+  if (prefersDarkScheme()) return "dark"
+  return "light"
 }
 
 /** Absence of a stored value means "system" — the default, set by `Layout.astro` / `Admin.astro`. */
 export function getStoredThemeMode(): ThemeMode {
   const stored = localStorage.getItem(THEME_STORAGE_KEY)
-  return stored === "light" || stored === "dark" ? stored : "system"
+  if (stored === "light" || stored === "dark") return stored
+  return "system"
 }
 
 export function applyThemeMode(mode: ThemeMode): void {

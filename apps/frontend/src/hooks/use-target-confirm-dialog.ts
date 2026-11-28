@@ -32,11 +32,14 @@ export function useTargetConfirmDialog<T>({
   confirmDialogProps: ConfirmDialogProps
 } {
   const dialog = useTargetDialog<T>()
+  const targetDescription = dialog.target
+    ? description(dialog.target)
+    : undefined
 
   const confirmDialogProps: ConfirmDialogProps = {
     ...dialog.dialogProps,
     title,
-    description: dialog.target ? description(dialog.target) : undefined,
+    description: targetDescription,
     confirmLabel,
     cancelLabel,
     variant,

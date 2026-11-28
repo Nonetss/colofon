@@ -21,6 +21,7 @@ export function SecretOrigins({ origins }: { origins: string[] }) {
   const folds = hidden > 0
   const shown =
     expanded || !folds ? origins : origins.slice(0, COLLAPSED_ORIGINS)
+  const wrapClass = expanded ? "break-all" : "truncate"
 
   return (
     <div className="flex flex-col gap-1">
@@ -30,7 +31,7 @@ export function SecretOrigins({ origins }: { origins: string[] }) {
             <Text
               variant="data"
               tone="muted"
-              className={cn("block", expanded ? "break-all" : "truncate")}
+              className={cn("block", wrapClass)}
             >
               {origin}
             </Text>
