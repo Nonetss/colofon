@@ -1,16 +1,16 @@
 import { openapi } from "@orpc/openapi"
-import { protectedProcedure } from "#index"
+import { sessionProcedure } from "#index"
 import { apiKeyHandler } from "#v1/api-key/handler"
 import { apiKeyInput } from "#v1/api-key/input"
 import { apiKeyOutput } from "#v1/api-key/output"
 
 export const apiKeyRouter = {
-  create: protectedProcedure
+  create: sessionProcedure
     .meta(
       openapi({
         summary: "Create an API key",
         description:
-          "Creates a new API key for the authenticated user, with the same access as the user (for an agent reading the documentation's llms.txt and llm.txt routes). The plaintext key is returned exactly once in the response, alongside the key's metadata; store it immediately because it cannot be retrieved later.",
+          "Browser sessions only, like every API key procedure: a key can't manage keys. Creates a new API key for the authenticated user, which acts as them (for an agent reading the documentation's llms.txt and llm.txt routes). The plaintext key is returned exactly once in the response, alongside the key's metadata; store it immediately because it cannot be retrieved later.",
         tags: ["API Keys"],
         method: "POST",
         successStatus: 201,
@@ -22,7 +22,7 @@ export const apiKeyRouter = {
       return apiKeyHandler.create({ context, input })
     }),
 
-  list: protectedProcedure
+  list: sessionProcedure
     .meta(
       openapi({
         summary: "List API keys",
@@ -36,7 +36,7 @@ export const apiKeyRouter = {
       return apiKeyHandler.list({ context })
     }),
 
-  update: protectedProcedure
+  update: sessionProcedure
     .meta(
       openapi({
         summary: "Rename an API key",
@@ -52,7 +52,7 @@ export const apiKeyRouter = {
       return apiKeyHandler.update({ context, input })
     }),
 
-  delete: protectedProcedure
+  delete: sessionProcedure
     .meta(
       openapi({
         summary: "Delete an API key",
@@ -67,7 +67,7 @@ export const apiKeyRouter = {
       return apiKeyHandler.delete({ context, input })
     }),
 
-  search: protectedProcedure
+  search: sessionProcedure
     .meta(
       openapi({
         summary: "Search API keys",

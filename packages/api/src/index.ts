@@ -3,6 +3,7 @@ import { defineMeta, os } from "@orpc/server"
 
 import type { Context } from "#context"
 import { errorMap, errors } from "#errors"
+import { API_KEY_HEADER } from "#lib/api-key-gate"
 import { userHasOrganizationPermission } from "#lib/permissions"
 
 /**
@@ -79,9 +80,6 @@ const requireAuth = o.middleware(async function requireAuth({ context, next }) {
 export const protectedProcedure = publicProcedure
   .use(requireAuth)
   .meta(accessMeta("protected"))
-
-/** The header Better Auth reads an API key from. */
-const API_KEY_HEADER = "x-api-key"
 
 const requireSignInSession = o.middleware(async function requireSignInSession({
   context,

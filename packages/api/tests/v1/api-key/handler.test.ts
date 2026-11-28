@@ -141,11 +141,11 @@ describe("apiKey.search", () => {
 })
 
 describe("apiKey access", () => {
-  // Every user manages their own keys (handed to an agent to read the
-  // documentation), not only administrators.
+  // Every user manages their own keys, not only administrators, but only
+  // signed in: a key that could create keys would outlive its revocation.
   for (const [name, procedure] of Object.entries(apiKeyRouter)) {
-    test(`${name} is open to any signed-in user`, () => {
-      expect(procedure["~orpc"].meta.access).toBe("protected")
+    test(`${name} needs a sign-in`, () => {
+      expect(procedure["~orpc"].meta.access).toBe("session")
     })
   }
 })

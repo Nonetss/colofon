@@ -1,12 +1,12 @@
 import { openapi } from "@orpc/openapi"
-import { adminProcedure } from "#index"
+import { adminSessionProcedure } from "#index"
 
 import { organizationHandler } from "#v1/organization/handler"
 import { organizationInput } from "#v1/organization/input"
 import { organizationOutput } from "#v1/organization/output"
 
 export const organizationRouter = {
-  list: adminProcedure
+  list: adminSessionProcedure
     .meta(
       openapi({
         summary: "List organizations",
@@ -18,7 +18,7 @@ export const organizationRouter = {
     .output(organizationOutput.list)
     .handler(() => organizationHandler.list()),
 
-  get: adminProcedure
+  get: adminSessionProcedure
     .meta(
       openapi({
         summary: "Get an organization",
@@ -32,7 +32,7 @@ export const organizationRouter = {
     .output(organizationOutput.get)
     .handler(({ input }) => organizationHandler.get({ input })),
 
-  create: adminProcedure
+  create: adminSessionProcedure
     .meta(
       openapi({
         summary: "Create an organization",
@@ -47,7 +47,7 @@ export const organizationRouter = {
     .output(organizationOutput.create)
     .handler(({ input }) => organizationHandler.create({ input })),
 
-  update: adminProcedure
+  update: adminSessionProcedure
     .meta(
       openapi({
         summary: "Update an organization",
@@ -61,7 +61,7 @@ export const organizationRouter = {
     .output(organizationOutput.update)
     .handler(({ input }) => organizationHandler.update({ input })),
 
-  delete: adminProcedure
+  delete: adminSessionProcedure
     .meta(
       openapi({
         summary: "Delete an organization",
@@ -75,7 +75,7 @@ export const organizationRouter = {
     .output(organizationOutput.delete)
     .handler(({ input }) => organizationHandler.delete({ input })),
 
-  search: adminProcedure
+  search: adminSessionProcedure
     .meta(
       openapi({
         summary: "Search organizations",
@@ -89,7 +89,7 @@ export const organizationRouter = {
     .output(organizationOutput.search)
     .handler(({ input }) => organizationHandler.search({ input })),
 
-  addMember: adminProcedure
+  addMember: adminSessionProcedure
     .meta(
       openapi({
         summary: "Add a member to an organization",
@@ -104,7 +104,7 @@ export const organizationRouter = {
     .output(organizationOutput.member)
     .handler(({ input }) => organizationHandler.addMember({ input })),
 
-  updateMemberRole: adminProcedure
+  updateMemberRole: adminSessionProcedure
     .meta(
       openapi({
         summary: "Update a member's role",
@@ -118,7 +118,7 @@ export const organizationRouter = {
     .output(organizationOutput.member)
     .handler(({ input }) => organizationHandler.updateMemberRole({ input })),
 
-  removeMember: adminProcedure
+  removeMember: adminSessionProcedure
     .meta(
       openapi({
         summary: "Remove a member from an organization",
@@ -132,7 +132,7 @@ export const organizationRouter = {
     .output(organizationOutput.removeMember)
     .handler(({ input }) => organizationHandler.removeMember({ input })),
 
-  listInvitations: adminProcedure
+  listInvitations: adminSessionProcedure
     .meta(
       openapi({
         summary: "List invitations for an organization",
@@ -146,7 +146,7 @@ export const organizationRouter = {
     .output(organizationOutput.invitations)
     .handler(({ input }) => organizationHandler.listInvitations({ input })),
 
-  createInvitation: adminProcedure
+  createInvitation: adminSessionProcedure
     .meta(
       openapi({
         summary: "Invite a user to an organization",
@@ -163,7 +163,7 @@ export const organizationRouter = {
       organizationHandler.createInvitation({ context, input })
     ),
 
-  cancelInvitation: adminProcedure
+  cancelInvitation: adminSessionProcedure
     .meta(
       openapi({
         summary: "Cancel a pending invitation",
@@ -177,7 +177,7 @@ export const organizationRouter = {
     .output(organizationOutput.cancelInvitation)
     .handler(({ input }) => organizationHandler.cancelInvitation({ input })),
 
-  listTeams: adminProcedure
+  listTeams: adminSessionProcedure
     .meta(
       openapi({
         summary: "List teams",
@@ -190,7 +190,7 @@ export const organizationRouter = {
     .output(organizationOutput.teams)
     .handler(({ input }) => organizationHandler.listTeams({ input })),
 
-  searchTeams: adminProcedure
+  searchTeams: adminSessionProcedure
     .meta(
       openapi({
         summary: "Search teams",
@@ -204,7 +204,7 @@ export const organizationRouter = {
     .output(organizationOutput.searchTeams)
     .handler(({ input }) => organizationHandler.searchTeams({ input })),
 
-  createTeam: adminProcedure
+  createTeam: adminSessionProcedure
     .meta(
       openapi({
         summary: "Create a team",
@@ -219,7 +219,7 @@ export const organizationRouter = {
     .output(organizationOutput.team)
     .handler(({ input }) => organizationHandler.createTeam({ input })),
 
-  updateTeam: adminProcedure
+  updateTeam: adminSessionProcedure
     .meta(
       openapi({
         summary: "Update a team",
@@ -233,7 +233,7 @@ export const organizationRouter = {
     .output(organizationOutput.team)
     .handler(({ input }) => organizationHandler.updateTeam({ input })),
 
-  deleteTeam: adminProcedure
+  deleteTeam: adminSessionProcedure
     .meta(
       openapi({
         summary: "Delete a team",
@@ -247,7 +247,7 @@ export const organizationRouter = {
     .output(organizationOutput.deleteTeam)
     .handler(({ input }) => organizationHandler.deleteTeam({ input })),
 
-  listTeamMembers: adminProcedure
+  listTeamMembers: adminSessionProcedure
     .meta(
       openapi({
         summary: "List team members",
@@ -261,7 +261,7 @@ export const organizationRouter = {
     .output(organizationOutput.teamMembers)
     .handler(({ input }) => organizationHandler.listTeamMembers({ input })),
 
-  addTeamMember: adminProcedure
+  addTeamMember: adminSessionProcedure
     .meta(
       openapi({
         summary: "Add a member to a team",
@@ -276,7 +276,7 @@ export const organizationRouter = {
     .output(organizationOutput.teamMember)
     .handler(({ input }) => organizationHandler.addTeamMember({ input })),
 
-  removeTeamMember: adminProcedure
+  removeTeamMember: adminSessionProcedure
     .meta(
       openapi({
         summary: "Remove a member from a team",
@@ -290,7 +290,7 @@ export const organizationRouter = {
     .output(organizationOutput.removeTeamMember)
     .handler(({ input }) => organizationHandler.removeTeamMember({ input })),
 
-  listRoles: adminProcedure
+  listRoles: adminSessionProcedure
     .meta(
       openapi({
         summary: "List custom roles for an organization",
@@ -304,7 +304,7 @@ export const organizationRouter = {
     .output(organizationOutput.roles)
     .handler(({ input }) => organizationHandler.listRoles({ input })),
 
-  createRole: adminProcedure
+  createRole: adminSessionProcedure
     .meta(
       openapi({
         summary: "Create a custom role for an organization",
@@ -319,7 +319,7 @@ export const organizationRouter = {
     .output(organizationOutput.role)
     .handler(({ input }) => organizationHandler.createRole({ input })),
 
-  deleteRole: adminProcedure
+  deleteRole: adminSessionProcedure
     .meta(
       openapi({
         summary: "Delete a custom role",

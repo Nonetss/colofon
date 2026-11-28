@@ -8,7 +8,7 @@ Let global administrators manage every organization in the system — organizati
 
 ### Requirement: Admin-only organization access
 
-The system SHALL restrict every organization-management operation (organizations, members, invitations, teams, and team members) to users holding the `admin` role, through a dedicated `adminProcedure` that rejects unauthenticated requests as `UNAUTHORIZED` and non-admin requests as `FORBIDDEN`. Access SHALL NOT depend on the acting admin's membership or role within the target organization.
+The system SHALL restrict every organization-management operation (organizations, members, invitations, teams, and team members) to users holding the `admin` role, through the `adminSessionProcedure` builder that rejects unauthenticated requests as `UNAUTHORIZED` and non-admin requests as `FORBIDDEN`. Access SHALL NOT depend on the acting admin's membership or role within the target organization. Those operations SHALL also require a session created by signing in: a request with an `x-api-key` header, an admin's included, SHALL be refused as `FORBIDDEN`.
 
 #### Scenario: Admin manages an organization they do not belong to
 

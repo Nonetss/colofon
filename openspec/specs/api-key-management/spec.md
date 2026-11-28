@@ -17,7 +17,7 @@ The system SHALL enable the Better Auth API Key plugin on both the server and th
 
 ### Requirement: Create an API key
 
-The system SHALL allow any authenticated user, whatever their role, to create an API key through the `v1.apiKey.create` procedure. The request MAY specify a `name` and an `expiresIn` value in seconds, or `null` for a key that never expires; when omitted they SHALL default to `"API Key"` and 30 days. The created key SHALL belong to the requesting user, use the `default` configuration, have no per-key rate limit (`rateLimitEnabled: false`), and be returned with HTTP status 201. Date fields in the response (`expiresAt`, `createdAt`, `updatedAt`, `lastRefillAt`, `lastRequest`) SHALL be serialized as ISO strings or null.
+The system SHALL allow any user signed in from the browser, whatever their role, to create an API key through the `v1.apiKey.create` procedure. Every `v1.apiKey` procedure SHALL refuse a request with an `x-api-key` header as `FORBIDDEN`, so a key can't manage keys. The request MAY specify a `name` and an `expiresIn` value in seconds, or `null` for a key that never expires; when omitted they SHALL default to `"API Key"` and 30 days. The created key SHALL belong to the requesting user, use the `default` configuration, have no per-key rate limit (`rateLimitEnabled: false`), and be returned with HTTP status 201. Date fields in the response (`expiresAt`, `createdAt`, `updatedAt`, `lastRefillAt`, `lastRequest`) SHALL be serialized as ISO strings or null.
 
 #### Scenario: User creates a key with defaults
 
@@ -78,6 +78,11 @@ The system SHALL allow any authenticated user to call `v1.apiKey.list`, `v1.apiK
 - **WHEN** a request without a valid session calls `v1.apiKey.list`, `v1.apiKey.search`, `v1.apiKey.update`, or `v1.apiKey.delete`
 - **THEN** the system SHALL reject the request as `UNAUTHORIZED`
 
+#### Scenario: A key tries to create another
+
+- **WHEN** a request with a valid `x-api-key` calls `v1.apiKey.create`
+- **THEN** the system SHALL reject it as `FORBIDDEN` and create nothing
+
 ### Requirement: API keys on the profile
 
 The API keys page of the profile section (`/me/api-keys`) SHALL list the signed-in user's API keys with their name, the visible start of the key and their expiry, offer to create one (name and an expiry of 30, 90, 180 or 365 days, or none), to rename each one (a name of 1 to 32 characters, the key and its expiry unchanged) and to revoke each one after a confirmation. On creation it SHALL show the key once, with a copy control, together with one tab per way of connecting an AI, each with the text to copy, a copy control and where that text goes. The first tab SHALL be the setup prompt (`agent-skills`) carrying the new key, which an AI follows to install every skill the key's user can see. The others SHALL be: the command that adds the documentation MCP (`<origin>/mcp` with the key in `x-api-key`) to Claude Code, the `config.toml` entry for Codex, the `mcpServers` JSON that Cursor and most other clients read, and, for an AI without MCP, instructions naming the address of the site's `/llms.txt`, that each page reads as Markdown at its `llm.txt` link, and the `x-api-key` header carrying the key.
@@ -109,7 +114,7 @@ The API keys page of the profile section (`/me/api-keys`) SHALL list the signed-
 
 ### Requirement: Session from API key
 
-The system SHALL accept an API key supplied in the `x-api-key` header as a valid credential and resolve it to the owning user's session. This requires `enableSessionForAPIKeys` to be enabled on the plugin.
+The system SHALL accept an API key supplied in the `x-api-key` header as a valid credential and resolve it to the owning user's session. This requires `enableSessionForAPIKeys` to be enabled on the plugin. What that session may not do is stated by each feature and, for Better Auth's own routes, by `authentication`.
 
 #### Scenario: Request authenticated with an API key
 

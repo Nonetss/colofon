@@ -100,6 +100,20 @@ The system SHALL resolve the current session on every request and expose the aut
 - **WHEN** a request carries no valid session credential
 - **THEN** the middleware SHALL set `user` and `session` to `null`
 
+### Requirement: API keys on Better Auth's routes
+
+Better Auth's own routes (`/api/auth/*`) SHALL answer status 403, without reaching Better Auth, to a request that carries an `x-api-key` header, whatever else it carries. The one exception is `GET /api/auth/get-session`, with which the frontend validates a key. A key thus never creates or revokes keys, changes the account or manages organizations through them.
+
+#### Scenario: A key tries to manage organizations
+
+- **WHEN** a request with an `x-api-key` header posts to `/api/auth/organization/invite-member`
+- **THEN** it SHALL be answered 403 and no invitation SHALL be created
+
+#### Scenario: A key reads its session
+
+- **WHEN** a request with a valid key gets `/api/auth/get-session`
+- **THEN** it SHALL be answered with the session of the key's owner
+
 ### Requirement: Authentication client SDK
 
 The system SHALL provide a browser authentication client that calls Better Auth on the page's own origin (`/api/auth`, proxied to the backend by Caddy in production and by the Vite dev server in development), so the frontend can call auth, API key, organization and admin operations without cross-origin requests. The client MUST expose a reactive session hook so UI components re-render when the session changes.
