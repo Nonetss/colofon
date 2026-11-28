@@ -34,7 +34,7 @@ Every tool except `request` SHALL be declared read-only and idempotent. No tool 
 
 #### Scenario: Unknown page
 
-- **WHEN** the agent calls `read` with the route `/casa/no-existe`
+- **WHEN** the agent calls `read` with the route `/acme/no-existe`
 - **THEN** the result SHALL be marked as an error, with a text saying that page does not exist
 
 #### Scenario: Missing argument

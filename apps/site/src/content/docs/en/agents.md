@@ -69,7 +69,7 @@ The site serves [Agent Skills](https://agentskills.io) at `/.well-known/agent-sk
 An agent often needs a credential to act on what the documentation describes (an API token, a user and password). Colofon lets it use one **without ever seeing it**.
 
 1. The user saves a secret at **Secretos** (`/me/secrets`): a name, a description for the agent, one or more fields with their values, the origins it may be sent to, and whether it allows write methods or placeholders in the URL or body. Values are stored encrypted and never shown again.
-2. The agent lists the secrets with `secrets` (names, fields and rules, never values) and calls `request` with an HTTP request written as the service's documentation describes it, with placeholders such as `{{komodo.key}}` or `{{basic(nas.user, nas.password)}}`.
-3. The platform checks the origin and the rules, fills the values in, sends the request and returns the response with every value used masked as `[secret:komodo.key]`.
+2. The agent lists the secrets with `secrets` (names, fields and rules, never values) and calls `request` with an HTTP request written as the service's documentation describes it, with placeholders such as `{{vortex.key}}` or `{{basic(nas.user, nas.password)}}`.
+3. The platform checks the origin and the rules, fills the values in, sends the request and returns the response with every value used masked as `[secret:vortex.key]`.
 
 A request to another origin, or a write with a secret that doesn't allow it, is refused before anything is sent. Secrets are managed only from a signed-in browser session: a request with an API key can list them but can't create, change or delete them, or read their usage log. Every request sent or refused is logged, without headers, bodies or values.

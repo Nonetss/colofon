@@ -61,7 +61,7 @@ const secrets: SecretsAccess = {
         headers: [["content-type", "application/json"]],
         body: {
           kind: "text",
-          text: '{"echo":"[secret:komodo.key]"}',
+          text: '{"echo":"[secret:vortex.key]"}',
           size: 30,
           truncated: false,
           complete: true,
@@ -79,14 +79,14 @@ const content: ContentClient = {
     return {
       id: "00000000-0000-4000-8000-000000000001",
       slug: input.slug,
-      name: "Casa",
-      url: "https://github.com/nonete/casa.git",
+      name: "Acme",
+      url: "https://github.com/nonete/acme.git",
       credentialId: null,
       hosted: false,
       pushUrl: null,
       ref: "main",
       path: "",
-      catalogUrl: `${origin}/api/v1/content/casa/catalog.json`,
+      catalogUrl: `${origin}/api/v1/content/acme/catalog.json`,
       lastSyncedAt: "2026-10-16T10:00:00.000Z",
       lastCommit: "4f1c2a9",
       lastSyncError: null,
@@ -351,8 +351,8 @@ describe("serveMcp", () => {
       name: "request",
       arguments: {
         method: "POST",
-        url: "https://komodo.casa.lan/execute",
-        headers: { "X-Api-Key": "{{komodo.key}}" },
+        url: "https://vortex.acme.lan/execute",
+        headers: { "X-Api-Key": "{{vortex.key}}" },
         body: { type: "DeployStack" },
       },
     })
@@ -361,8 +361,8 @@ describe("serveMcp", () => {
     expect(requested).toEqual([
       {
         method: "POST",
-        url: "https://komodo.casa.lan/execute",
-        headers: { "X-Api-Key": "{{komodo.key}}" },
+        url: "https://vortex.acme.lan/execute",
+        headers: { "X-Api-Key": "{{vortex.key}}" },
         body: { type: "DeployStack" },
       },
     ])
@@ -417,12 +417,12 @@ describe("serveMcp", () => {
     const client = await connect()
     const result = await client.callTool({
       name: "sync",
-      arguments: { repository: "casa" },
+      arguments: { repository: "acme" },
     })
 
     expect(result.isError).toBeFalsy()
-    expect(text(result)).toContain("Synced Casa (casa) at main.")
-    expect(synced).toEqual([{ slug: "casa" }])
+    expect(text(result)).toContain("Synced Acme (acme) at main.")
+    expect(synced).toEqual([{ slug: "acme" }])
   })
 
   test("identifies itself and tells the agent where to start", async () => {
@@ -457,7 +457,7 @@ describe("serveMcp", () => {
     const client = await connect()
     const result = await client.callTool({
       name: "entity",
-      arguments: { repository: "casa", type: "servidor" },
+      arguments: { repository: "acme", type: "servidor" },
     })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain("id")

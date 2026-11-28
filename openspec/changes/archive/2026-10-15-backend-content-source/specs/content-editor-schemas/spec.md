@@ -24,8 +24,8 @@ An unknown `{type}`, or any schema requested without content, SHALL answer `NOT_
 
 #### Scenario: Reference suggestions
 
-- **WHEN** the editor requests the `maquinas` schema and the `ubicaciones` type has `casa` and `hetzner`
-- **THEN** the `ubicacion` field SHALL accept only `casa` and `hetzner`
+- **WHEN** the editor requests the `maquinas` schema and the `ubicaciones` type has `acme` and `hetzner`
+- **THEN** the `ubicacion` field SHALL accept only `acme` and `hetzner`
 
 #### Scenario: Unknown type
 

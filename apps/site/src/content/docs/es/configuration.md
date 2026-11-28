@@ -46,9 +46,9 @@ Genera la contraseña con `openssl rand -hex 32`: acaba dentro de `DATABASE_URL`
 
 | Variable | Qué es |
 | --- | --- |
-| `TRUSTED_GIT_HOSTS` | Hosts git internos desde los que los usuarios pueden añadir repositorios, separados por comas (`git.casa.lan,gitea.lan`). Nombres exactos, sin comodines. Opcional. |
+| `TRUSTED_GIT_HOSTS` | Hosts git internos desde los que los usuarios pueden añadir repositorios, separados por comas (`git.acme.lan,gitea.lan`). Nombres exactos, sin comodines. Opcional. |
 
-El backend clona cada repositorio desde dentro de tu red, así que un repositorio que un usuario añade desde su perfil (`/me/repositories`) se rechaza si su host resuelve a una dirección privada. Pon aquí los hosts internos de confianza, como un Gitea en casa; sus URLs tienen que seguir usando `https://`. Los repositorios que añaden los administradores en `/admin/content` no pasan esta comprobación.
+El backend clona cada repositorio desde dentro de tu red, así que un repositorio que un usuario añade desde su perfil (`/me/repositories`) se rechaza si su host resuelve a una dirección privada. Pon aquí los hosts internos de confianza, como un Gitea interno; sus URLs tienen que seguir usando `https://`. Los repositorios que añaden los administradores en `/admin/content` no pasan esta comprobación.
 
 ## Logs
 

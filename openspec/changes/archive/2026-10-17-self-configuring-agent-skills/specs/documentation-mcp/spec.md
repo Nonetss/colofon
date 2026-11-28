@@ -6,8 +6,8 @@ The `skills` tool SHALL take no arguments and return every skill the caller can 
 
 #### Scenario: Platform and content skills
 
-- **WHEN** the caller can read `casa`, which serves `casa-deploy`, and calls `skills`
-- **THEN** the text SHALL list `colofon` and the `colofon-*` writing skills as the platform's and `casa-deploy` as Casa's, each with its address, and SHALL NOT list `doc-writing`
+- **WHEN** the caller can read `acme`, which serves `acme-deploy`, and calls `skills`
+- **THEN** the text SHALL list `colofon` and the `colofon-*` writing skills as the platform's and `acme-deploy` as Acme's, each with its address, and SHALL NOT list `doc-writing`
 
 #### Scenario: Skill with files
 

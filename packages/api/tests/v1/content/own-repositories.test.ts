@@ -108,16 +108,16 @@ describe("audienceFilter", () => {
 describe("sharedRepositoriesOf", () => {
   test("keeps each repository once, with the first organization by name", async () => {
     fakeDb.queue("select", [
-      { repositoryId: "repo-apuntes", organizationName: "Casa" },
-      { repositoryId: "repo-notas", organizationName: "Casa" },
+      { repositoryId: "repo-apuntes", organizationName: "Acme" },
+      { repositoryId: "repo-notas", organizationName: "Acme" },
       { repositoryId: "repo-apuntes", organizationName: "Equipo docs" },
     ])
 
     const shared = await sharedRepositoriesOf("luis")
 
     expect([...shared]).toEqual([
-      ["repo-apuntes", "Casa"],
-      ["repo-notas", "Casa"],
+      ["repo-apuntes", "Acme"],
+      ["repo-notas", "Acme"],
     ])
     expect(fakeDb.calls("select")).toHaveLength(1)
   })
@@ -286,14 +286,14 @@ describe("content.updateMyRepository", () => {
     await expectErrorCode(
       handler.updateMyRepository({
         context: userContext(),
-        input: { slug: "casa", name: "Mía" },
+        input: { slug: "acme", name: "Mía" },
       }),
       "NOT_FOUND"
     )
     const [find] = fakeDb.calls("query.contentRepository.findFirst")
     if (!find) throw new Error("no query recorded")
     expect(stepArgs(find, "findFirst")[0]).toMatchObject({
-      where: { slug: "casa", ownerId: "user-id" },
+      where: { slug: "acme", ownerId: "user-id" },
     })
     expect(fakeDb.calls("update")).toEqual([])
   })
@@ -375,7 +375,7 @@ describe("content.listMyBranches", () => {
     await expectErrorCode(
       handler.listMyBranches({
         context: userContext(),
-        input: { slug: "casa" },
+        input: { slug: "acme" },
       }),
       "NOT_FOUND"
     )
@@ -537,9 +537,9 @@ describe("user repository input", () => {
 
 describe("trusted internal hosts", () => {
   const input = {
-    slug: "homelab",
-    name: "Homelab",
-    url: "https://10.1.1.10/nonete/homelab",
+    slug: "knowhow",
+    name: "Knowhow",
+    url: "https://10.1.1.10/acme/knowhow",
   }
 
   test("an internal address is refused unless the operator lists it", () => {
@@ -550,11 +550,11 @@ describe("trusted internal hosts", () => {
   })
 
   test("plain http stays refused on a listed host", () => {
-    testEnv.TRUSTED_GIT_HOSTS = "git.noneweb.online"
+    testEnv.TRUSTED_GIT_HOSTS = "git.example.com"
     expect(
       contentInput.createMyRepository.safeParse({
         ...input,
-        url: "http://git.noneweb.online/nonete/homelab",
+        url: "http://git.example.com/acme/knowhow",
       }).success
     ).toBe(false)
   })
@@ -562,7 +562,7 @@ describe("trusted internal hosts", () => {
 
 describe("content.shareMyRepository", () => {
   const equipo = organizationRow({ id: "org-equipo", name: "Equipo docs" })
-  const casa = organizationRow({ id: "org-casa", name: "Casa", slug: "casa" })
+  const acme = organizationRow({ id: "org-acme", name: "Acme", slug: "acme" })
 
   test("only from a browser session", async () => {
     await expectErrorCode(
@@ -582,7 +582,7 @@ describe("content.shareMyRepository", () => {
     await expectErrorCode(
       handler.shareMyRepository({
         context: userContext(),
-        input: { slug: "casa", organizationIds: ["org-equipo"] },
+        input: { slug: "acme", organizationIds: ["org-equipo"] },
       }),
       "NOT_FOUND"
     )
@@ -618,14 +618,14 @@ describe("content.shareMyRepository", () => {
     fakeDb.queue("query.contentRepository.findFirst", owned)
     fakeDb.queue("query.member.findMany", [
       { ...memberRow({ organizationId: "org-equipo" }), organization: equipo },
-      { ...memberRow({ organizationId: "org-casa" }), organization: casa },
+      { ...memberRow({ organizationId: "org-acme" }), organization: acme },
     ])
     fakeDb.queue("delete", undefined)
     fakeDb.queue("insert", undefined)
 
     const shared = await handler.shareMyRepository({
       context: userContext(),
-      input: { slug: "apuntes", organizationIds: ["org-equipo", "org-casa"] },
+      input: { slug: "apuntes", organizationIds: ["org-equipo", "org-acme"] },
     })
 
     expect(fakeDb.calls().map((each) => each.op)).toEqual([
@@ -639,10 +639,10 @@ describe("content.shareMyRepository", () => {
     if (!insert) throw new Error("no insert recorded")
     expect(stepArgs(insert, "values")[0]).toEqual([
       { repositoryId: owned.id, organizationId: "org-equipo" },
-      { repositoryId: owned.id, organizationId: "org-casa" },
+      { repositoryId: owned.id, organizationId: "org-acme" },
     ])
     expect(shared.organizations.map((each) => each.name)).toEqual([
-      "Casa",
+      "Acme",
       "Equipo docs",
     ])
   })
@@ -664,7 +664,7 @@ describe("content.shareMyRepository", () => {
 
   test("the caller's repositories carry the organizations they are shared with", async () => {
     fakeDb.queue("query.contentRepository.findMany", [
-      { ...owned, shares: [{ organization: equipo }, { organization: casa }] },
+      { ...owned, shares: [{ organization: equipo }, { organization: acme }] },
     ])
 
     const [listed] = await handler.listMyRepositories({
@@ -672,7 +672,7 @@ describe("content.shareMyRepository", () => {
     })
 
     expect(listed?.organizations).toEqual([
-      { id: "org-casa", name: "Casa", slug: "casa" },
+      { id: "org-acme", name: "Acme", slug: "acme" },
       { id: "org-equipo", name: "Equipo docs", slug: "acme" },
     ])
   })

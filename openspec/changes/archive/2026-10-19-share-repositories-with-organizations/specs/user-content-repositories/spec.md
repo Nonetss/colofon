@@ -21,7 +21,7 @@ A content repository SHALL either belong to no user (a platform repository, as c
 
 #### Scenario: Periodic sync
 
-- **WHEN** the five-minute job runs with the platform repository `casa` and `ana`'s `apuntes`
+- **WHEN** the five-minute job runs with the platform repository `acme` and `ana`'s `apuntes`
 - **THEN** both SHALL be synced
 
 #### Scenario: Shared with the reader's organization
@@ -45,7 +45,7 @@ The backend SHALL expose to every signed-in user procedures, under `v1.content`,
 
 #### Scenario: Editing a platform repository
 
-- **WHEN** a non-admin user edits the platform repository `casa` through the owner procedures
+- **WHEN** a non-admin user edits the platform repository `acme` through the owner procedures
 - **THEN** the backend SHALL answer `NOT_FOUND`
 
 #### Scenario: Slug already used by another user

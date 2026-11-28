@@ -16,7 +16,7 @@ All three SHALL be `GET` procedures. An unknown repository, one the caller canno
 
 #### Scenario: Navigation of two repositories
 
-- **WHEN** a signed-in user reads the navigation and the repositories `casa` and `trabajo` are stored with valid content
+- **WHEN** a signed-in user reads the navigation and the repositories `acme` and `trabajo` are stored with valid content
 - **THEN** the answer SHALL list both, ordered by name, each with its tree of sections and pages
 
 #### Scenario: Repository not synced yet
@@ -69,17 +69,17 @@ An unknown page of a repository that exists SHALL render the not-found page with
 
 #### Scenario: Opening a page
 
-- **WHEN** a signed-in user opens `/casa/red/dns`
+- **WHEN** a signed-in user opens `/acme/red/dns`
 - **THEN** the response SHALL hold the page's title, description and body in its HTML
 
 #### Scenario: Opening a page with an API key
 
-- **WHEN** a request without cookies sends a valid key in `x-api-key` to `/casa/red/dns`
+- **WHEN** a request without cookies sends a valid key in `x-api-key` to `/acme/red/dns`
 - **THEN** the response SHALL hold the page's title, description and body in its HTML, read as the key's owner
 
 #### Scenario: Unknown page
 
-- **WHEN** a signed-in user opens `/casa/no-existe`
+- **WHEN** a signed-in user opens `/acme/no-existe`
 - **THEN** the not-found page SHALL render with status 404
 
 #### Scenario: Repository that no longer exists
@@ -94,7 +94,7 @@ An unknown page of a repository that exists SHALL render the not-found page with
 
 #### Scenario: Signed-out visitor
 
-- **WHEN** a visitor without a session opens `/casa/red/dns`
+- **WHEN** a visitor without a session opens `/acme/red/dns`
 - **THEN** they SHALL be redirected to the login page
 
 ### Requirement: Documentation layout
@@ -122,7 +122,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Current page
 
-- **WHEN** the user opens `/casa/red/dns`
+- **WHEN** the user opens `/acme/red/dns`
 - **THEN** the section "red" SHALL be expanded and the DNS link SHALL be marked as current
 
 #### Scenario: Scope "Todos"
@@ -132,7 +132,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Groups of the menu
 
-- **WHEN** the repository `casa` has a `menu.yaml` with the groups "Red" (`icon: network`) and "Datos" (listing `catalog`)
+- **WHEN** the repository `acme` has a `menu.yaml` with the groups "Red" (`icon: network`) and "Datos" (listing `catalog`)
 - **THEN** the sidebar SHALL show the heading "Red" with its icon and entries, then the heading "Datos" with the section "Catálogo" holding one link per catalog type
 
 #### Scenario: Entity page
@@ -161,7 +161,7 @@ The top of the sidebar SHALL offer a select listing "Todos" and every stored rep
 
 #### Scenario: Following a link to another repository
 
-- **WHEN** the scope is "Casa" and the user opens a link to `/trabajo/red/vpn`
+- **WHEN** the scope is "Acme" and the user opens a link to `/trabajo/red/vpn`
 - **THEN** the scope SHALL become "Trabajo"
 
 ### Requirement: Page view
@@ -195,8 +195,8 @@ A page SHALL show a header with its breadcrumbs (the repository, and the groups 
 
 #### Scenario: Breadcrumbs with a group
 
-- **WHEN** the group "Críticas" of `casa` lists `containers/komodo` and the user opens `/casa/containers/komodo/new-stack`
-- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Komodo" as a link
+- **WHEN** the group "Críticas" of `acme` lists `containers/vortex` and the user opens `/acme/containers/vortex/new-stack`
+- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Vortex" as a link
 
 #### Scenario: Long text in a table
 
@@ -238,7 +238,7 @@ The "Todos" home at `/` SHALL be written like a documentation page, not as cards
 
 #### Scenario: Repository with a menu
 
-- **WHEN** the repository `casa` has a `menu.yaml` with the groups "Red" and "Datos"
+- **WHEN** the repository `acme` has a `menu.yaml` with the groups "Red" and "Datos"
 - **THEN** its part of the home SHALL list "Red" and "Datos", each with its entries and their descriptions
 
 ### Requirement: Pages with problems
@@ -269,18 +269,18 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 
 #### Scenario: Finding a page
 
-- **WHEN** the scope is "Casa" and the user types "dns" in the search
-- **THEN** the DNS page of "Casa" SHALL appear as "Red › DNS", and selecting it SHALL open `/casa/red/dns`
+- **WHEN** the scope is "Acme" and the user types "dns" in the search
+- **THEN** the DNS page of "Acme" SHALL appear as "Red › DNS", and selecting it SHALL open `/acme/red/dns`
 
 #### Scenario: Finding a catalog type
 
-- **WHEN** the scope is "Casa", the menu shows `catalog` in the group "Datos" and the user types "machines"
-- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/casa/catalog/machines`
+- **WHEN** the scope is "Acme", the menu shows `catalog` in the group "Datos" and the user types "machines"
+- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/acme/catalog/machines`
 
 #### Scenario: Finding a page by its body
 
-- **WHEN** the scope is "Casa" and the user types "inversa", a word only the body of "DNS" holds, under its heading "Resolución inversa"
-- **THEN** "Red › DNS" SHALL appear with an excerpt where "inversa" is highlighted, and selecting it SHALL open `/casa/red/dns` at that heading
+- **WHEN** the scope is "Acme" and the user types "inversa", a word only the body of "DNS" holds, under its heading "Resolución inversa"
+- **THEN** "Red › DNS" SHALL appear with an excerpt where "inversa" is highlighted, and selecting it SHALL open `/acme/red/dns` at that heading
 
 #### Scenario: Title matches come first
 
@@ -289,8 +289,8 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 
 #### Scenario: Search respects the scope
 
-- **WHEN** the scope is "Casa" and a page of another repository also matches
-- **THEN** only pages of "Casa" SHALL be listed
+- **WHEN** the scope is "Acme" and a page of another repository also matches
+- **THEN** only pages of "Acme" SHALL be listed
 
 #### Scenario: One character searches nothing
 
@@ -300,7 +300,7 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 #### Scenario: Extra sections under a page
 
 - **WHEN** the search returns "Red › DNS" pointing at "Cachés" with "Rendimiento" as an extra section
-- **THEN** "Rendimiento" SHALL be listed indented right under "Red › DNS" with its excerpt, and selecting it SHALL open `/casa/red/dns#rendimiento`
+- **THEN** "Rendimiento" SHALL be listed indented right under "Red › DNS" with its excerpt, and selecting it SHALL open `/acme/red/dns#rendimiento`
 
 #### Scenario: Partial results
 
@@ -319,13 +319,13 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 
 #### Scenario: Switching to every repository
 
-- **WHEN** the scope is "Casa", the dialog is open and the user switches it to "Todos"
-- **THEN** the results SHALL come from every readable repository with each trail starting with the repository's name, and the reader's scope SHALL still be "Casa" once the dialog closes
+- **WHEN** the scope is "Acme", the dialog is open and the user switches it to "Todos"
+- **THEN** the results SHALL come from every readable repository with each trail starting with the repository's name, and the reader's scope SHALL still be "Acme" once the dialog closes
 
 #### Scenario: Tab switches the scope
 
-- **WHEN** the scope is "Casa", the user has typed "dns" and presses Tab in the search field
-- **THEN** the switch SHALL be set to "Todos", the results of every repository SHALL be listed and the focus SHALL stay in the field; pressing Tab again SHALL set it back to "Casa"
+- **WHEN** the scope is "Acme", the user has typed "dns" and presses Tab in the search field
+- **THEN** the switch SHALL be set to "Todos", the results of every repository SHALL be listed and the focus SHALL stay in the field; pressing Tab again SHALL set it back to "Acme"
 
 #### Scenario: Tab without a switch
 
@@ -334,7 +334,7 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 
 #### Scenario: Nothing in the scope
 
-- **WHEN** the scope is "Casa", nothing in "Casa" matches "pihole" and the user picks the empty state's offer
+- **WHEN** the scope is "Acme", nothing in "Acme" matches "pihole" and the user picks the empty state's offer
 - **THEN** the switch SHALL be set to "Todos" and the results of every repository SHALL be listed
 
 #### Scenario: The switch resets

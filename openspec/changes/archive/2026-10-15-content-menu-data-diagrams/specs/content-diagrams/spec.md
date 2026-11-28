@@ -10,8 +10,8 @@ A content repository MAY hold a `diagramas/` folder with one `<id>.yaml` file pe
 
 #### Scenario: A valid diagram
 
-- **WHEN** `diagramas/komodo.yaml` declares `titulo`, `descripcion`, the nodes `komodo` and `periphery` and the connection `komodo -> periphery: deploy`
-- **THEN** the diagram `komodo` SHALL be valid
+- **WHEN** `diagramas/vortex.yaml` declares `titulo`, `descripcion`, the nodes `vortex` and `periphery` and the connection `vortex -> periphery: deploy`
+- **THEN** the diagram `vortex` SHALL be valid
 
 #### Scenario: Missing description
 
@@ -29,7 +29,7 @@ A content repository MAY hold a `diagramas/` folder with one `<id>.yaml` file pe
 
 #### Scenario: Connection to an undeclared node
 
-- **WHEN** a diagram lists `komodo -> stacks: compose up` and declares no `stacks` node
+- **WHEN** a diagram lists `vortex -> stacks: compose up` and declares no `stacks` node
 - **THEN** the diagram SHALL be reported on that connection naming `stacks`, and the connection SHALL be left out
 
 #### Scenario: Node in two zones
@@ -43,8 +43,8 @@ A content repository MAY hold a `diagramas/` folder with one `<id>.yaml` file pe
 
 #### Scenario: Shown in two pages
 
-- **WHEN** the pages `index` and `containers/komodo` both hold `<Diagram id="komodo" />`
-- **THEN** both SHALL show the diagram `komodo` and no problem SHALL be reported
+- **WHEN** the pages `index` and `containers/vortex` both hold `<Diagram id="vortex" />`
+- **THEN** both SHALL show the diagram `vortex` and no problem SHALL be reported
 
 #### Scenario: Unknown diagram
 
@@ -57,8 +57,8 @@ Until the platform draws diagrams, a diagram SHALL render as a figure captioned 
 
 #### Scenario: Text version
 
-- **WHEN** a page shows the diagram `komodo`, whose node `komodo` is `entidad: services/komodo` with `page: containers/komodo`, connected to `periphery` (`nombre: Periphery`) with the label "deploy"
-- **THEN** the figure SHALL be captioned with the diagram's title and description and SHALL hold the line "Komodo → Periphery: deploy", with "Komodo" linking to the page `containers/komodo`
+- **WHEN** a page shows the diagram `vortex`, whose node `vortex` is `entidad: services/vortex` with `page: containers/vortex`, connected to `periphery` (`nombre: Periphery`) with the label "deploy"
+- **THEN** the figure SHALL be captioned with the diagram's title and description and SHALL hold the line "Vortex → Periphery: deploy", with "Vortex" linking to the page `containers/vortex`
 
 ### Requirement: Diagrams are read with the pages
 
@@ -66,5 +66,5 @@ Diagram files SHALL be read when the pages are, from the same checkout, and thei
 
 #### Scenario: One broken diagram
 
-- **WHEN** `diagramas/red.yaml` holds a YAML syntax error and `diagramas/komodo.yaml` is valid
-- **THEN** `diagramas/red.yaml` SHALL be reported with its line and column, pages showing `komodo` SHALL render it, and pages showing `red` SHALL show a notice
+- **WHEN** `diagramas/red.yaml` holds a YAML syntax error and `diagramas/vortex.yaml` is valid
+- **THEN** `diagramas/red.yaml` SHALL be reported with its line and column, pages showing `vortex` SHALL render it, and pages showing `red` SHALL show a notice

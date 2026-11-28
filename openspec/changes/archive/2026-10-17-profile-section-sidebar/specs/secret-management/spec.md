@@ -27,7 +27,7 @@ No page SHALL ever fill a value input with a stored value. All text SHALL be in 
 
 #### Scenario: Editing without retyping
 
-- **WHEN** the user opens the editor of `komodo`, changes only its description and saves
+- **WHEN** the user opens the editor of `vortex`, changes only its description and saves
 - **THEN** both field values SHALL be unchanged
 
 #### Scenario: Value never shown

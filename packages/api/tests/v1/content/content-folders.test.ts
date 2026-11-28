@@ -189,7 +189,7 @@ describe("content.listMyContentFolders", () => {
     await expectErrorCode(
       handler.listMyContentFolders({
         context: userContext(),
-        input: { slug: "casa" },
+        input: { slug: "acme" },
       }),
       "NOT_FOUND"
     )

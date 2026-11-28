@@ -9,12 +9,12 @@ The platform SHALL generate, for every repository with valid declarations, reade
 
 #### Scenario: Opening a type
 
-- **WHEN** a signed-in user opens `/casa/catalog/machines`
+- **WHEN** a signed-in user opens `/acme/catalog/machines`
 - **THEN** the response SHALL hold the type's page rendered on the server
 
 #### Scenario: Unknown entity
 
-- **WHEN** a user opens `/casa/catalog/machines/old-01` and `machines` has no `old-01`
+- **WHEN** a user opens `/acme/catalog/machines/old-01` and `machines` has no `old-01`
 - **THEN** the not-found page SHALL render with status 404
 
 ### Requirement: Catalog page

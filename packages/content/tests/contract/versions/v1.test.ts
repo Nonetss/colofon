@@ -30,7 +30,7 @@ function v1With(file: string, lines: string[]): Record<string, string> {
 describe("translateV1", () => {
   test("doc.config.yaml takes the English keys, its header fields included", () => {
     const { data, foreign } = translateV1("config", {
-      nombre: "Homelab",
+      nombre: "Knowhow",
       descripcion: "La red",
       plataforma: "1",
       cabecera: {
@@ -38,7 +38,7 @@ describe("translateV1", () => {
       },
     })
     expect(data).toEqual({
-      name: "Homelab",
+      name: "Knowhow",
       description: "La red",
       contract: "2",
       header: { ver: { type: "list", optional: true, of: { type: "page" } } },
@@ -341,7 +341,7 @@ describe("a contract 1 repository", () => {
     const dated = await readSiteOf({
       ...V1_SITE,
       "catalog/maquinas/pve-01.yaml":
-        "hostname: pve-01\nip: 192.168.1.10\nubicacion: casa\nactualizado: ayer\nsource: x\n",
+        "hostname: pve-01\nip: 192.168.1.10\nubicacion: acme\nactualizado: ayer\nsource: x\n",
     })
     expect(messagesOf(pageAt(dated, "catalog/maquinas"))).toEqual([
       'source: `source` es una clave del contrato 2, y este repositorio sigue el contrato 1 (`plataforma: "1"`)',
@@ -391,7 +391,7 @@ describe("a contract 1 repository", () => {
 describe("the contract version", () => {
   test("an unquoted plataforma is reported under its own name", async () => {
     const result = await load(
-      v1With("doc.config.yaml", ["nombre: Homelab", "plataforma: 1"])
+      v1With("doc.config.yaml", ["nombre: Knowhow", "plataforma: 1"])
     )
     expect(messages(result)).toContain(
       'plataforma: `plataforma` es la versión del contrato, entre comillas: "1"'
@@ -401,7 +401,7 @@ describe("the contract version", () => {
   test("with both keys the repository is version 2 and plataforma is refused", async () => {
     const result = await load({
       ...V2_TWIN,
-      "doc.config.yaml": 'name: Homelab\ncontract: "2"\nplataforma: "1"\n',
+      "doc.config.yaml": 'name: Knowhow\ncontract: "2"\nplataforma: "1"\n',
     })
     expect(messages(result)).toEqual(['Llave desconocida: "plataforma"'])
   })
@@ -409,7 +409,7 @@ describe("the contract version", () => {
   test("without either key, contract is missing", async () => {
     const result = await load({
       ...V2_TWIN,
-      "doc.config.yaml": "name: Homelab\n",
+      "doc.config.yaml": "name: Knowhow\n",
     })
     expect(messages(result)).toEqual([
       'contract: `contract` es la versión del contrato, entre comillas: "2"',

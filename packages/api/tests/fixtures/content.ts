@@ -12,10 +12,10 @@ import {
 
 /** A small valid content repository: two types, one pointing at the other. */
 export const CONTENT_SITE: Record<string, string> = {
-  "doc.config.yaml": 'name: Homelab\ncontract: "2"\n',
+  "doc.config.yaml": 'name: Knowhow\ncontract: "2"\n',
   "catalog/ubicaciones/_type.yaml":
     "name: Ubicación\nplural: Ubicaciones\nfields:\n  name: { type: text }\n",
-  "catalog/ubicaciones/casa.yaml": "name: Casa\n",
+  "catalog/ubicaciones/acme.yaml": "name: Acme\n",
   "catalog/maquinas/_type.yaml": [
     "name: Máquina",
     "plural: Máquinas",
@@ -24,7 +24,7 @@ export const CONTENT_SITE: Record<string, string> = {
     "  ubicacion: { type: ref, to: ubicaciones }",
     "  ficha: { type: page, optional: true }",
   ].join("\n"),
-  "catalog/maquinas/nas.yaml": "ip: 192.168.1.30\nubicacion: casa\n",
+  "catalog/maquinas/nas.yaml": "ip: 192.168.1.30\nubicacion: acme\n",
   "docs/index.mdx": "---\ntitle: Inicio\n---\n",
   "docs/red/dns.mdx": "---\ntitle: DNS\n---\n",
 }

@@ -10,14 +10,14 @@ import {
 } from "@/features/app-shell/authenticated/model/surface-search-sources"
 import { orpc } from "@/lib/orpc"
 
-const options = { enabled: true, search: "dns", scope: "casa" }
+const options = { enabled: true, search: "dns", scope: "acme" }
 
 describe("docsSearchQuery", () => {
   test("asks for the dialog's scope, or every repository without one", () => {
     expect(docsSearchQuery(options).input).toEqual({
       query: "dns",
       limit: 10,
-      repository: "casa",
+      repository: "acme",
     })
     expect(
       docsSearchQuery({ ...options, scope: undefined }).input.repository

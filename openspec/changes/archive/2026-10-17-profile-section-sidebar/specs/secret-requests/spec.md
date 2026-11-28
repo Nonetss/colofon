@@ -6,8 +6,8 @@ The MCP `secrets` tool SHALL take no arguments and return the caller's secrets i
 
 #### Scenario: Listing
 
-- **WHEN** the user has the secret `komodo` with the fields `key` and `secret` and the agent calls `secrets`
-- **THEN** the text SHALL name `komodo`, its description and origins, and the placeholders `{{komodo.key}}` and `{{komodo.secret}}`, and SHALL NOT hold either value
+- **WHEN** the user has the secret `vortex` with the fields `key` and `secret` and the agent calls `secrets`
+- **THEN** the text SHALL name `vortex`, its description and origins, and the placeholders `{{vortex.key}}` and `{{vortex.secret}}`, and SHALL NOT hold either value
 
 #### Scenario: No secrets
 

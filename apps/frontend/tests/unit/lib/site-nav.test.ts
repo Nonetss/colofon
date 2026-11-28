@@ -48,7 +48,7 @@ describe("surface search", () => {
         label: "Documentación",
         items: [
           {
-            href: "/casa/red/dns#resolución-inversa",
+            href: "/acme/red/dns#resolución-inversa",
             label: "DNS",
             description: "Nombres",
             icon,
@@ -57,15 +57,15 @@ describe("surface search", () => {
         ],
       },
     ]
-    const current = getCurrentSearchHref("/casa/red/dns", groups)
-    expect(current).toBe("/casa/red/dns")
+    const current = getCurrentSearchHref("/acme/red/dns", groups)
+    expect(current).toBe("/acme/red/dns")
   })
 })
 
 describe("pageHrefOf", () => {
   test("drops the fragment and keeps an href without one", () => {
-    expect(pageHrefOf("/casa/red/dns#zonas")).toBe("/casa/red/dns")
-    expect(pageHrefOf("/casa/red/dns")).toBe("/casa/red/dns")
+    expect(pageHrefOf("/acme/red/dns#zonas")).toBe("/acme/red/dns")
+    expect(pageHrefOf("/acme/red/dns")).toBe("/acme/red/dns")
   })
 })
 
@@ -133,6 +133,6 @@ describe("currentNavHref", () => {
   })
 
   test("marks nothing outside the section", () => {
-    expect(currentNavHref("/casa/red", hrefs)).toBeUndefined()
+    expect(currentNavHref("/acme/red", hrefs)).toBeUndefined()
   })
 })

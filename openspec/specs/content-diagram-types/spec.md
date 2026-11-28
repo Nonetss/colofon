@@ -25,7 +25,7 @@ Wherever a type below names an **item** (a step, state, node, actor, task, card,
 
 #### Scenario: Linked step
 
-- **WHEN** a flowchart step says `entity: "services/komodo"` and has no `name`
+- **WHEN** a flowchart step says `entity: "services/vortex"` and has no `name`
 - **THEN** the step SHALL be named by the entity's label and SHALL link to its page, and the entity's page SHALL list the diagram
 
 #### Scenario: Missing reference

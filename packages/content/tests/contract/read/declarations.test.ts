@@ -36,7 +36,7 @@ describe("loadContent", () => {
       "pve-01",
     ])
     expect(result.content.index.pagePaths).toEqual(["red", "red/dns"])
-    expect(result.content.config.name).toBe("Homelab")
+    expect(result.content.config.name).toBe("Knowhow")
   })
 
   test("a missing doc.config.yaml or _type.yaml is a problem", async () => {
@@ -73,7 +73,7 @@ describe("loadContent", () => {
   test("a YAML syntax error gives the line and, for an unquoted colon, the fix", async () => {
     const result = await load({
       ...VALID_SITE,
-      "doc.config.yaml": 'contract: "2"\nname: Casa: la red\n',
+      "doc.config.yaml": 'contract: "2"\nname: Acme: la red\n',
     })
     expect(problemsOf(result)).toEqual([
       {
@@ -113,13 +113,13 @@ describe("loadContent", () => {
   test("folder paths list every folder holding a page; docs/catalog is left out", async () => {
     const result = await load({
       ...VALID_SITE,
-      "docs/contenedores/komodo/nuevo-stack.mdx": "---\ntitle: Nuevo\n---\n",
+      "docs/contenedores/vortex/nuevo-stack.mdx": "---\ntitle: Nuevo\n---\n",
       "docs/catalog/index.mdx": "---\ntitle: Mío\n---\n",
     })
     if (!result.ok) throw new Error(JSON.stringify(result.problems))
     expect(result.content.index.folderPaths).toEqual([
       "contenedores",
-      "contenedores/komodo",
+      "contenedores/vortex",
       "red",
     ])
     expect(result.content.index.pagePaths).not.toContain("catalog")

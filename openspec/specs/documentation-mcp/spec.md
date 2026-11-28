@@ -65,7 +65,7 @@ Every tool except `request`, `sync` and `add_repository` SHALL be declared read-
 
 #### Scenario: Unknown page
 
-- **WHEN** the agent calls `read` with the route `/casa/no-existe`
+- **WHEN** the agent calls `read` with the route `/acme/no-existe`
 - **THEN** the result SHALL be marked as an error, with a text saying that page does not exist
 
 #### Scenario: Missing argument
@@ -84,8 +84,8 @@ The `repositories` tool SHALL take no arguments and return every content reposit
 
 #### Scenario: Two repositories
 
-- **WHEN** the repositories `casa` (with content) and `nuevo` (not synced yet) exist and the agent calls `repositories`
-- **THEN** the result SHALL list `casa` with its title and `llms.txt` address, and `nuevo` marked as having no content yet
+- **WHEN** the repositories `acme` (with content) and `nuevo` (not synced yet) exist and the agent calls `repositories`
+- **THEN** the result SHALL list `acme` with its title and `llms.txt` address, and `nuevo` marked as having no content yet
 
 ### Requirement: Index tool
 
@@ -98,8 +98,8 @@ The `index` tool SHALL take an optional repository slug. Without it, it SHALL re
 
 #### Scenario: One repository
 
-- **WHEN** the agent calls `index` with `repository: "casa"`
-- **THEN** the text SHALL be identical to what `/casa/llms.txt` answers the same user
+- **WHEN** the agent calls `index` with `repository: "acme"`
+- **THEN** the text SHALL be identical to what `/acme/llms.txt` answers the same user
 
 #### Scenario: Unknown repository
 
@@ -112,8 +112,8 @@ The `search` tool SHALL take a query, an optional repository slug and an optiona
 
 #### Scenario: A match in a section
 
-- **WHEN** the agent searches "inversa" and the page `/casa/red/dns` holds it under the heading "Resolución inversa"
-- **THEN** a result SHALL show the route `/casa/red/dns#resolucion-inversa`, the trail and title "Red / DNS", and the excerpt around the word
+- **WHEN** the agent searches "inversa" and the page `/acme/red/dns` holds it under the heading "Resolución inversa"
+- **THEN** a result SHALL show the route `/acme/red/dns#resolucion-inversa`, the trail and title "Red / DNS", and the excerpt around the word
 
 #### Scenario: Unknown repository
 
@@ -127,8 +127,8 @@ The `search` tool SHALL take a query, an optional repository slug and an optiona
 
 #### Scenario: Extra sections
 
-- **WHEN** the agent searches "caché ttl" and the page `/casa/red/dns` points at "Cachés" with "Rendimiento" as an extra section
-- **THEN** that result SHALL also list "Rendimiento" with the route `/casa/red/dns#rendimiento` and its excerpt
+- **WHEN** the agent searches "caché ttl" and the page `/acme/red/dns` points at "Cachés" with "Rendimiento" as an extra section
+- **THEN** that result SHALL also list "Rendimiento" with the route `/acme/red/dns#rendimiento` and its excerpt
 
 #### Scenario: Partial answer
 
@@ -148,33 +148,33 @@ When the route has a `#section` fragment that is the id of one of the page's lev
 
 #### Scenario: Route from a search result
 
-- **WHEN** the agent calls `read` with `/casa/red/dns#resolucion-inversa`, and the page has a level 2 heading "Resolución inversa" with that id followed by a level 3 heading "PTR" and then a level 2 heading "Cachés"
-- **THEN** the text SHALL start with `Location: Casa / Red / DNS / Resolución inversa (https://docs.example.org/casa/red/dns#resolucion-inversa)`, followed by the heading "Resolución inversa", its body and its subsection "PTR" as Markdown, and SHALL NOT include the page's title, its description or the section "Cachés"
+- **WHEN** the agent calls `read` with `/acme/red/dns#resolucion-inversa`, and the page has a level 2 heading "Resolución inversa" with that id followed by a level 3 heading "PTR" and then a level 2 heading "Cachés"
+- **THEN** the text SHALL start with `Location: Acme / Red / DNS / Resolución inversa (https://docs.example.org/acme/red/dns#resolucion-inversa)`, followed by the heading "Resolución inversa", its body and its subsection "PTR" as Markdown, and SHALL NOT include the page's title, its description or the section "Cachés"
 
 #### Scenario: A level 3 section
 
-- **WHEN** the agent calls `read` with `/casa/red/dns#ptr`, and "PTR" is a level 3 heading followed by another level 3 heading "Zonas"
+- **WHEN** the agent calls `read` with `/acme/red/dns#ptr`, and "PTR" is a level 3 heading followed by another level 3 heading "Zonas"
 - **THEN** the text SHALL hold the heading "PTR" and its body, and SHALL NOT include "Zonas"
 
 #### Scenario: Unknown section
 
-- **WHEN** the agent calls `read` with `/casa/red/dns#no-existe`
-- **THEN** the result SHALL be marked as an error, with a text that lists the ids and titles of the page's sections and gives `/casa/red/dns` to read the whole page
+- **WHEN** the agent calls `read` with `/acme/red/dns#no-existe`
+- **THEN** the result SHALL be marked as an error, with a text that lists the ids and titles of the page's sections and gives `/acme/red/dns` to read the whole page
 
 #### Scenario: Whole page
 
-- **WHEN** the agent calls `read` with `/casa/red/dns` or `/casa/red/dns#`
-- **THEN** the text SHALL start with `Location: Casa / Red / DNS (https://docs.example.org/casa/red/dns)` followed by the whole page `/casa/red/dns` as Markdown, identical to `/casa/red/dns/llm.txt`
+- **WHEN** the agent calls `read` with `/acme/red/dns` or `/acme/red/dns#`
+- **THEN** the text SHALL start with `Location: Acme / Red / DNS (https://docs.example.org/acme/red/dns)` followed by the whole page `/acme/red/dns` as Markdown, identical to `/acme/red/dns/llm.txt`
 
 #### Scenario: Link from the index
 
-- **WHEN** the agent calls `read` with `https://docs.example.org/casa/red/dns/llm.txt` and the public origin is `https://docs.example.org`
-- **THEN** the text SHALL be the page `/casa/red/dns` as Markdown
+- **WHEN** the agent calls `read` with `https://docs.example.org/acme/red/dns/llm.txt` and the public origin is `https://docs.example.org`
+- **THEN** the text SHALL be the page `/acme/red/dns` as Markdown
 
 #### Scenario: Repository home
 
-- **WHEN** the agent calls `read` with `/casa`
-- **THEN** the text SHALL be the Markdown of the home of `casa`
+- **WHEN** the agent calls `read` with `/acme`
+- **THEN** the text SHALL be the Markdown of the home of `acme`
 
 ### Requirement: Entity tool
 
@@ -182,18 +182,18 @@ The `entity` tool SHALL take a repository slug, a catalog type id and an entity 
 
 #### Scenario: An entity cited by pages
 
-- **WHEN** the repository `casa` has an entity `servidor/nas` cited by the page "Copias" and pointed at by the entity `servicio/duplicati`, and the agent calls `entity` with `repository: "casa"`, `type: "servidor"`, `id: "nas"`
-- **THEN** the text SHALL start with the location line of the page `/casa/catalog/servidor/nas` and SHALL hold its fields, a link to "Copias" as a full address and `duplicati` among its references, identical to `read` with `/casa/catalog/servidor/nas`
+- **WHEN** the repository `acme` has an entity `servidor/nas` cited by the page "Copias" and pointed at by the entity `servicio/duplicati`, and the agent calls `entity` with `repository: "acme"`, `type: "servidor"`, `id: "nas"`
+- **THEN** the text SHALL start with the location line of the page `/acme/catalog/servidor/nas` and SHALL hold its fields, a link to "Copias" as a full address and `duplicati` among its references, identical to `read` with `/acme/catalog/servidor/nas`
 
 #### Scenario: Unknown entity
 
-- **WHEN** the agent calls `entity` with `repository: "casa"`, `type: "servidor"`, `id: "no-existe"`
-- **THEN** the result SHALL be marked as an error, with a text saying that entity does not exist and giving `/casa/catalog/servidor` to list the entities of that type
+- **WHEN** the agent calls `entity` with `repository: "acme"`, `type: "servidor"`, `id: "no-existe"`
+- **THEN** the result SHALL be marked as an error, with a text saying that entity does not exist and giving `/acme/catalog/servidor` to list the entities of that type
 
 #### Scenario: Unknown type
 
-- **WHEN** the agent calls `entity` with `repository: "casa"`, `type: "no-existe"`, `id: "nas"`
-- **THEN** the result SHALL be marked as an error, with a text giving `/casa/catalog` to list the catalog types
+- **WHEN** the agent calls `entity` with `repository: "acme"`, `type: "no-existe"`, `id: "nas"`
+- **THEN** the result SHALL be marked as an error, with a text giving `/acme/catalog` to list the catalog types
 
 #### Scenario: Unknown repository
 
@@ -206,8 +206,8 @@ The `skills` tool SHALL take no arguments and return every skill the caller can 
 
 #### Scenario: Platform and content skills
 
-- **WHEN** the caller can read `casa`, which serves `casa-deploy`, and calls `skills`
-- **THEN** the text SHALL list `colofon` and the `colofon-*` writing skills as the platform's and `casa-deploy` as Casa's, each with its address, and SHALL NOT list `doc-writing`
+- **WHEN** the caller can read `acme`, which serves `acme-deploy`, and calls `skills`
+- **THEN** the text SHALL list `colofon` and the `colofon-*` writing skills as the platform's and `acme-deploy` as Acme's, each with its address, and SHALL NOT list `doc-writing`
 
 #### Scenario: Skill with files
 
@@ -259,7 +259,7 @@ The `sync` tool SHALL be served to every user. It SHALL take a repository's slug
 
 #### Scenario: Git failure
 
-- **WHEN** the remote of `casa` lacks its ref and an agent calls `sync` with `repository: "casa"`
+- **WHEN** the remote of `acme` lacks its ref and an agent calls `sync` with `repository: "acme"`
 - **THEN** the result SHALL be marked as an error with git's message, and no credential SHALL appear in it
 
 ### Requirement: My repositories tool
@@ -314,7 +314,7 @@ A tool error result, storing nothing, SHALL also be returned when:
 
 #### Scenario: Slug taken
 
-- **WHEN** the agent calls `add_repository` with the slug `casa` of a platform repository
+- **WHEN** the agent calls `add_repository` with the slug `acme` of a platform repository
 - **THEN** the result SHALL be marked as an error saying the slug is in use, and nothing SHALL be stored
 
 #### Scenario: Remote not allowed

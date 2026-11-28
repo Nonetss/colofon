@@ -15,12 +15,12 @@ type SecretsList = Awaited<ReturnType<SecretsAccess["list"]>>
 type Listed = SecretsList["secrets"][number]
 type Shared = SecretsList["shared"][number]
 
-const komodo: Listed = {
+const vortex: Listed = {
   id: "00000000-0000-4000-8000-000000000001",
-  name: "komodo",
-  description: "Komodo de casa: despliegues",
+  name: "vortex",
+  description: "Vortex de Acme: despliegues",
   fields: ["key", "secret"],
-  origins: ["https://komodo.casa.lan"],
+  origins: ["https://vortex.acme.lan"],
   allowWrite: true,
   allowInUrl: false,
   allowInBody: false,
@@ -31,12 +31,12 @@ const komodo: Listed = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 }
 
-const sharedKomodo: Shared = {
+const sharedVortex: Shared = {
   id: "00000000-0000-4000-8000-0000000000b1",
-  name: "komodo",
+  name: "vortex",
   description: null,
   fields: ["key", "secret"],
-  origins: ["https://komodo.equipo.lan"],
+  origins: ["https://vortex.equipo.lan"],
   allowWrite: false,
   allowInUrl: false,
   allowInBody: false,
@@ -65,28 +65,28 @@ function text(result: CallToolResult): string {
 
 const input: RequestInput = {
   method: "GET",
-  url: "https://komodo.casa.lan/read",
-  headers: { "X-Api-Key": "{{komodo.key}}" },
+  url: "https://vortex.acme.lan/read",
+  headers: { "X-Api-Key": "{{vortex.key}}" },
 }
 
 describe("secretsTool", () => {
   test("lists each secret with its placeholders and rules, never a value", async () => {
-    const result = await secretsTool({ secrets: access([komodo]), origin })
+    const result = await secretsTool({ secrets: access([vortex]), origin })
 
     const body = text(result)
-    expect(body).toContain("## komodo")
-    expect(body).toContain("Komodo de casa: despliegues")
-    expect(body).toContain("{{komodo.key}}, {{komodo.secret}}")
-    expect(body).toContain("https://komodo.casa.lan")
+    expect(body).toContain("## vortex")
+    expect(body).toContain("Vortex de Acme: despliegues")
+    expect(body).toContain("{{vortex.key}}, {{vortex.secret}}")
+    expect(body).toContain("https://vortex.acme.lan")
     expect(body).toContain("every method")
     expect(result.structuredContent).toEqual({
       secrets: [
         {
-          name: "komodo",
-          description: "Komodo de casa: despliegues",
+          name: "vortex",
+          description: "Vortex de Acme: despliegues",
           fields: ["key", "secret"],
-          placeholders: ["{{komodo.key}}", "{{komodo.secret}}"],
-          origins: ["https://komodo.casa.lan"],
+          placeholders: ["{{vortex.key}}", "{{vortex.secret}}"],
+          origins: ["https://vortex.acme.lan"],
           allowWrite: true,
           allowInUrl: false,
           allowInBody: false,
@@ -98,7 +98,7 @@ describe("secretsTool", () => {
 
   test("marks a secret that can't be decrypted", async () => {
     const result = await secretsTool({
-      secrets: access([{ ...komodo, unreadable: true, allowWrite: false }]),
+      secrets: access([{ ...vortex, unreadable: true, allowWrite: false }]),
       origin,
     })
 
@@ -108,31 +108,31 @@ describe("secretsTool", () => {
 
   test("lists a shared secret after the own ones, with its prefixed placeholders and where it comes from", async () => {
     const result = await secretsTool({
-      secrets: access([komodo], undefined, [sharedKomodo]),
+      secrets: access([vortex], undefined, [sharedVortex]),
       origin,
     })
 
     const body = text(result)
-    expect(body.indexOf("## komodo")).toBeLessThan(
-      body.indexOf("## equipo-docs/komodo")
+    expect(body.indexOf("## vortex")).toBeLessThan(
+      body.indexOf("## equipo-docs/vortex")
     )
     expect(body).toContain(
       "Shared with you by Ana through the organization Equipo docs"
     )
     expect(body).toContain(
-      "{{equipo-docs/komodo.key}}, {{equipo-docs/komodo.secret}}"
+      "{{equipo-docs/vortex.key}}, {{equipo-docs/vortex.secret}}"
     )
     expect(result.structuredContent).toMatchObject({
       secrets: [
         {
-          name: "komodo",
-          placeholders: ["{{komodo.key}}", "{{komodo.secret}}"],
+          name: "vortex",
+          placeholders: ["{{vortex.key}}", "{{vortex.secret}}"],
         },
         {
-          name: "komodo",
+          name: "vortex",
           placeholders: [
-            "{{equipo-docs/komodo.key}}",
-            "{{equipo-docs/komodo.secret}}",
+            "{{equipo-docs/vortex.key}}",
+            "{{equipo-docs/vortex.secret}}",
           ],
           organization: { name: "Equipo docs", slug: "equipo-docs" },
           ownerName: "Ana",
@@ -143,11 +143,11 @@ describe("secretsTool", () => {
 
   test("with only shared secrets, lists them instead of the empty text", async () => {
     const result = await secretsTool({
-      secrets: access([], undefined, [sharedKomodo]),
+      secrets: access([], undefined, [sharedVortex]),
       origin,
     })
 
-    expect(text(result)).toContain("## equipo-docs/komodo")
+    expect(text(result)).toContain("## equipo-docs/vortex")
     expect(text(result)).not.toContain("You have no secrets")
   })
 
@@ -162,13 +162,13 @@ describe("secretsTool", () => {
 describe("requestTool", () => {
   test("a refusal is a tool error with its reason", async () => {
     const result = await requestTool({
-      secrets: access([], { ok: false, message: 'Secret "komodo" can only…' }),
+      secrets: access([], { ok: false, message: 'Secret "vortex" can only…' }),
       origin,
       input,
     })
 
     expect(result.isError).toBe(true)
-    expect(text(result)).toBe('Secret "komodo" can only…')
+    expect(text(result)).toBe('Secret "vortex" can only…')
   })
 
   test("writes the status line, headers and body; an error status is no tool error", async () => {
@@ -181,7 +181,7 @@ describe("requestTool", () => {
           headers: [["content-type", "application/json"]],
           body: {
             kind: "text",
-            text: '{"error":"bad [secret:komodo.key]"}',
+            text: '{"error":"bad [secret:vortex.key]"}',
             size: 34,
             truncated: false,
             complete: true,
@@ -198,7 +198,7 @@ describe("requestTool", () => {
         "HTTP 401 Unauthorized",
         "content-type: application/json",
         "",
-        '{"error":"bad [secret:komodo.key]"}',
+        '{"error":"bad [secret:vortex.key]"}',
       ].join("\n")
     )
   })

@@ -92,8 +92,8 @@ describe("checkUserRemote", () => {
 
 describe("parseTrustedHosts", () => {
   test("trims, lower-cases and drops blanks", () => {
-    expect([...parseTrustedHosts(" Git.Casa.lan , gitea.lan,")]).toEqual([
-      "git.casa.lan",
+    expect([...parseTrustedHosts(" Git.Acme.lan , gitea.lan,")]).toEqual([
+      "git.acme.lan",
       "gitea.lan",
     ])
   })
@@ -105,12 +105,12 @@ describe("parseTrustedHosts", () => {
 })
 
 describe("trusted hosts", () => {
-  const trusted = parseTrustedHosts("git.noneweb.online,10.1.1.10")
+  const trusted = parseTrustedHosts("git.example.com,10.1.1.10")
   const internal = async () => ["10.1.1.10"]
 
   test("a listed name that resolves to a private address is accepted", async () => {
     const result = await checkUserRemote(
-      "https://git.noneweb.online/nonete/homelab",
+      "https://git.example.com/acme/knowhow",
       internal,
       trusted
     )
@@ -132,7 +132,7 @@ describe("trusted hosts", () => {
 
   test("without a trusted list nothing changes", async () => {
     const result = await checkUserRemote(
-      "https://git.noneweb.online/nonete/homelab",
+      "https://git.example.com/acme/knowhow",
       internal
     )
     expect(result.ok).toBe(false)
@@ -147,7 +147,7 @@ describe("trusted hosts", () => {
 
   test("plain http is refused even on a listed host", () => {
     expect(
-      userRemoteProblem("http://git.noneweb.online/x.git", trusted)
+      userRemoteProblem("http://git.example.com/x.git", trusted)
     ).toBeString()
   })
 })

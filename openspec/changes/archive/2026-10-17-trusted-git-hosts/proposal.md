@@ -1,6 +1,6 @@
 ## Why
 
-Users can add repositories only from public `https` hosts: the backend refuses any host that resolves to an internal address, so it cannot be turned against the platform's network. A self-hosted Gitea at home, such as `git.noneweb.online` (10.1.1.10), is exactly such a host: a public repository there is rejected with "The remote host is not allowed". The person who runs the server knows which internal hosts are safe to read; users do not.
+Users can add repositories only from public `https` hosts: the backend refuses any host that resolves to an internal address, so it cannot be turned against the platform's network. A self-hosted Gitea at home, such as `git.example.com` (10.1.1.10), is exactly such a host: a public repository there is rejected with "The remote host is not allowed". The person who runs the server knows which internal hosts are safe to read; users do not.
 
 ## What Changes
 

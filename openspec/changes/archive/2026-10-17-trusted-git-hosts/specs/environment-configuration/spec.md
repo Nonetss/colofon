@@ -6,8 +6,8 @@
 
 #### Scenario: Several hosts
 
-- **WHEN** `TRUSTED_GIT_HOSTS` is ` Git.Casa.lan , gitea.lan,`
-- **THEN** the trusted hosts SHALL be `git.casa.lan` and `gitea.lan`
+- **WHEN** `TRUSTED_GIT_HOSTS` is ` Git.Acme.lan , gitea.lan,`
+- **THEN** the trusted hosts SHALL be `git.acme.lan` and `gitea.lan`
 
 #### Scenario: Unset or empty
 

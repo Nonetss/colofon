@@ -13,7 +13,7 @@ A repository SHALL be hosted exactly when its `url` is its own marker. The marke
 
 #### Scenario: Two repositories
 
-- **WHEN** an admin creates the repositories `documentacion` and `homelab`
+- **WHEN** an admin creates the repositories `documentacion` and `knowhow`
 - **THEN** both SHALL be stored, and each SHALL have its own schema catalog
 
 #### Scenario: Invalid slug

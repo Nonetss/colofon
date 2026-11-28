@@ -22,33 +22,33 @@ When the route has a `#section` fragment that is the id of one of the page's lev
 
 #### Scenario: Route from a search result
 
-- **WHEN** the agent calls `read` with `/casa/red/dns#resolucion-inversa`, and the page has a level 2 heading "Resolución inversa" with that id followed by a level 3 heading "PTR" and then a level 2 heading "Cachés"
-- **THEN** the text SHALL start with `Location: Casa / Red / DNS / Resolución inversa (https://docs.example.org/casa/red/dns#resolucion-inversa)`, followed by the heading "Resolución inversa", its body and its subsection "PTR" as Markdown, and SHALL NOT include the page's title, its description or the section "Cachés"
+- **WHEN** the agent calls `read` with `/acme/red/dns#resolucion-inversa`, and the page has a level 2 heading "Resolución inversa" with that id followed by a level 3 heading "PTR" and then a level 2 heading "Cachés"
+- **THEN** the text SHALL start with `Location: Acme / Red / DNS / Resolución inversa (https://docs.example.org/acme/red/dns#resolucion-inversa)`, followed by the heading "Resolución inversa", its body and its subsection "PTR" as Markdown, and SHALL NOT include the page's title, its description or the section "Cachés"
 
 #### Scenario: A level 3 section
 
-- **WHEN** the agent calls `read` with `/casa/red/dns#ptr`, and "PTR" is a level 3 heading followed by another level 3 heading "Zonas"
+- **WHEN** the agent calls `read` with `/acme/red/dns#ptr`, and "PTR" is a level 3 heading followed by another level 3 heading "Zonas"
 - **THEN** the text SHALL hold the heading "PTR" and its body, and SHALL NOT include "Zonas"
 
 #### Scenario: Unknown section
 
-- **WHEN** the agent calls `read` with `/casa/red/dns#no-existe`
-- **THEN** the result SHALL be marked as an error, with a text that lists the ids and titles of the page's sections and gives `/casa/red/dns` to read the whole page
+- **WHEN** the agent calls `read` with `/acme/red/dns#no-existe`
+- **THEN** the result SHALL be marked as an error, with a text that lists the ids and titles of the page's sections and gives `/acme/red/dns` to read the whole page
 
 #### Scenario: Whole page
 
-- **WHEN** the agent calls `read` with `/casa/red/dns` or `/casa/red/dns#`
-- **THEN** the text SHALL start with `Location: Casa / Red / DNS (https://docs.example.org/casa/red/dns)` followed by the whole page `/casa/red/dns` as Markdown, identical to `/casa/red/dns/llm.txt`
+- **WHEN** the agent calls `read` with `/acme/red/dns` or `/acme/red/dns#`
+- **THEN** the text SHALL start with `Location: Acme / Red / DNS (https://docs.example.org/acme/red/dns)` followed by the whole page `/acme/red/dns` as Markdown, identical to `/acme/red/dns/llm.txt`
 
 #### Scenario: Link from the index
 
-- **WHEN** the agent calls `read` with `https://docs.example.org/casa/red/dns/llm.txt` and the public origin is `https://docs.example.org`
-- **THEN** the text SHALL be the page `/casa/red/dns` as Markdown
+- **WHEN** the agent calls `read` with `https://docs.example.org/acme/red/dns/llm.txt` and the public origin is `https://docs.example.org`
+- **THEN** the text SHALL be the page `/acme/red/dns` as Markdown
 
 #### Scenario: Repository home
 
-- **WHEN** the agent calls `read` with `/casa`
-- **THEN** the text SHALL be the Markdown of the home of `casa`
+- **WHEN** the agent calls `read` with `/acme`
+- **THEN** the text SHALL be the Markdown of the home of `acme`
 
 ## ADDED Requirements
 
@@ -58,18 +58,18 @@ The `entity` tool SHALL take a repository slug, a catalog type id and an entity 
 
 #### Scenario: An entity cited by pages
 
-- **WHEN** the repository `casa` has an entity `servidor/nas` cited by the page "Copias" and pointed at by the entity `servicio/duplicati`, and the agent calls `entity` with `repository: "casa"`, `type: "servidor"`, `id: "nas"`
-- **THEN** the text SHALL start with the location line of the page `/casa/catalog/servidor/nas` and SHALL hold its fields, a link to "Copias" as a full address and `duplicati` among its references, identical to `read` with `/casa/catalog/servidor/nas`
+- **WHEN** the repository `acme` has an entity `servidor/nas` cited by the page "Copias" and pointed at by the entity `servicio/duplicati`, and the agent calls `entity` with `repository: "acme"`, `type: "servidor"`, `id: "nas"`
+- **THEN** the text SHALL start with the location line of the page `/acme/catalog/servidor/nas` and SHALL hold its fields, a link to "Copias" as a full address and `duplicati` among its references, identical to `read` with `/acme/catalog/servidor/nas`
 
 #### Scenario: Unknown entity
 
-- **WHEN** the agent calls `entity` with `repository: "casa"`, `type: "servidor"`, `id: "no-existe"`
-- **THEN** the result SHALL be marked as an error, with a text saying that entity does not exist and giving `/casa/catalog/servidor` to list the entities of that type
+- **WHEN** the agent calls `entity` with `repository: "acme"`, `type: "servidor"`, `id: "no-existe"`
+- **THEN** the result SHALL be marked as an error, with a text saying that entity does not exist and giving `/acme/catalog/servidor` to list the entities of that type
 
 #### Scenario: Unknown type
 
-- **WHEN** the agent calls `entity` with `repository: "casa"`, `type: "no-existe"`, `id: "nas"`
-- **THEN** the result SHALL be marked as an error, with a text giving `/casa/catalog` to list the catalog types
+- **WHEN** the agent calls `entity` with `repository: "acme"`, `type: "no-existe"`, `id: "nas"`
+- **THEN** the result SHALL be marked as an error, with a text giving `/acme/catalog` to list the catalog types
 
 #### Scenario: Unknown repository
 

@@ -26,7 +26,7 @@ function ruleOf(bytes: number): string {
 
 describe("readStyles", () => {
   test("a repository without styles/ has an empty stylesheet and no problem", async () => {
-    expect(await stylesOf({ "doc.config.yaml": "nombre: Casa\n" })).toEqual({
+    expect(await stylesOf({ "doc.config.yaml": "nombre: Acme\n" })).toEqual({
       css: "",
       problems: [],
     })

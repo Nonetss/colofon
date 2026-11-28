@@ -12,7 +12,7 @@ export const skillInput = z.object({
     .string()
     .min(1)
     .describe(
-      "Name of the skill, as skills lists it (`colofon`, `casa-deploy`)"
+      "Name of the skill, as skills lists it (`colofon`, `acme-deploy`)"
     ),
   path: z
     .string()

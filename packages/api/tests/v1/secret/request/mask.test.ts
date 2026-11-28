@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test"
 import { createMasker } from "#v1/secret/request/mask"
 
-const key = "komodo-key-value"
+const key = "vortex-key-value"
 
 describe("createMasker", () => {
   test("masks a value raw and in its encodings", () => {
-    const mask = createMasker([{ label: "komodo.key", text: key }])
+    const mask = createMasker([{ label: "vortex.key", text: key }])
     const base64 = Buffer.from(key).toString("base64")
 
     expect(mask(`{"echo":"${key}","b":"${base64}"}`)).toBe(
-      '{"echo":"[secret:komodo.key]","b":"[secret:komodo.key]"}'
+      '{"echo":"[secret:vortex.key]","b":"[secret:vortex.key]"}'
     )
   })
 

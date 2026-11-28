@@ -47,7 +47,7 @@ Every tool except `request`, `sync`, `add_repository` and `mcp_call` SHALL be de
 
 #### Scenario: Unknown page
 
-- **WHEN** the agent calls `read` with the route `/casa/no-existe`
+- **WHEN** the agent calls `read` with the route `/acme/no-existe`
 - **THEN** the result SHALL be marked as an error, with a text saying that page does not exist
 
 #### Scenario: Missing argument

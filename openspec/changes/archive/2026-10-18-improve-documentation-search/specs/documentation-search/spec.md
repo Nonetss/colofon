@@ -6,7 +6,7 @@ The backend SHALL keep one search index holding the pages of every content repos
 
 #### Scenario: A word only in the body finds the page
 
-- **WHEN** the body of the page "DNS" of "Casa" says "resolución inversa" and neither its title nor its description does, and a user searches "inversa"
+- **WHEN** the body of the page "DNS" of "Acme" says "resolución inversa" and neither its title nor its description does, and a user searches "inversa"
 - **THEN** that page SHALL be returned
 
 #### Scenario: A sync updates the index
@@ -96,12 +96,12 @@ Results SHALL be ordered by relevance. A match SHALL weigh more in the title tha
 
 #### Scenario: The scope does not change a page's relevance
 
-- **WHEN** the user searches the same query once in the repository "Casa" and once in every repository
-- **THEN** the pages of "Casa" SHALL appear in the same relative order in both answers
+- **WHEN** the user searches the same query once in the repository "Acme" and once in every repository
+- **THEN** the pages of "Acme" SHALL appear in the same relative order in both answers
 
 ### Requirement: Search result excerpt and section
 
-Each result SHALL carry the page's route, title, description and trail of groups and sections. When some word of the query is found only in the page's headings or body, the result SHALL also carry an excerpt of at most about 160 characters of the section that holds the most of the query's words (the first such section on a tie), around the first of them, cut at word boundaries and marked with an ellipsis where it is cut, with the ranges of the matched words; and its route SHALL point at that section's heading (`/casa/red/dns#resolucion-inversa`). When every word is found in the title, description, header fields or trail, the result SHALL carry no excerpt and its route SHALL be the page's.
+Each result SHALL carry the page's route, title, description and trail of groups and sections. When some word of the query is found only in the page's headings or body, the result SHALL also carry an excerpt of at most about 160 characters of the section that holds the most of the query's words (the first such section on a tie), around the first of them, cut at word boundaries and marked with an ellipsis where it is cut, with the ranges of the matched words; and its route SHALL point at that section's heading (`/acme/red/dns#resolucion-inversa`). When every word is found in the title, description, header fields or trail, the result SHALL carry no excerpt and its route SHALL be the page's.
 
 A result that carries an excerpt SHALL also carry up to two more sections of the page that hold at least one of the query's words, other than the excerpt's: the ones holding the most of them, in page order on a tie, and only sections under a heading. Each SHALL carry its heading's text, a route pointing at its heading and an excerpt built as above. A result without an excerpt SHALL carry no extra sections.
 
@@ -136,8 +136,8 @@ The API SHALL expose `v1.docs.search` as a read with `GET` for signed-in users a
 
 #### Scenario: Search within a scope
 
-- **WHEN** a signed-in user calls `v1.docs.search` with the query "dns" and the repository `casa`
-- **THEN** only pages and entities of "casa" SHALL be returned
+- **WHEN** a signed-in user calls `v1.docs.search` with the query "dns" and the repository `acme`
+- **THEN** only pages and entities of "acme" SHALL be returned
 
 #### Scenario: Search across every repository
 

@@ -30,12 +30,12 @@ describe("cellMarkdown and toMarkdownTable", () => {
   test("links become full addresses, code is kept and pipes are escaped", () => {
     const md = cellMarkdown(
       cell(
-        '<a href="/casa/red/dns">DNS</a> en <code>c11</code> | otra<br>línea'
+        '<a href="/acme/red/dns">DNS</a> en <code>c11</code> | otra<br>línea'
       ),
       "https://docs.example.org"
     )
     expect(md).toBe(
-      "[DNS](https://docs.example.org/casa/red/dns) en `c11` \\| otra línea"
+      "[DNS](https://docs.example.org/acme/red/dns) en `c11` \\| otra línea"
     )
   })
 

@@ -10,13 +10,13 @@ The owner of a repository (`user-content-repositories`) SHALL set the organizati
 
 #### Scenario: Sharing with two organizations
 
-- **WHEN** `ana`, a member of `equipo-docs` and `casa`, shares `apuntes` with both
-- **THEN** `apuntes` SHALL be shared with exactly `equipo-docs` and `casa`
+- **WHEN** `ana`, a member of `equipo-docs` and `acme`, shares `apuntes` with both
+- **THEN** `apuntes` SHALL be shared with exactly `equipo-docs` and `acme`
 
 #### Scenario: Stopping a share
 
 - **WHEN** `ana` sets the sharing of `apuntes` to `equipo-docs` only
-- **THEN** `apuntes` SHALL no longer be shared with `casa`
+- **THEN** `apuntes` SHALL no longer be shared with `acme`
 
 #### Scenario: Organization the owner isn't in
 
@@ -68,7 +68,7 @@ A share SHALL end, and the organization's members SHALL stop reading the reposit
 
 #### Scenario: Shared through two organizations
 
-- **WHEN** `apuntes` is shared with `equipo-docs` and `casa`, and `luis`, a member of both, leaves `casa`
+- **WHEN** `apuntes` is shared with `equipo-docs` and `acme`, and `luis`, a member of both, leaves `acme`
 - **THEN** `luis` SHALL still read `apuntes`
 
 ### Requirement: Sharing in the repositories screen

@@ -9,9 +9,9 @@ import type {
 export type CatalogIndex = {
   /** The entity ids of each catalog type, by type id. */
   entityIds: ReadonlyMap<string, readonly string[]>
-  /** The pages of docs/ a `page` field can name (`contenedores/komodo`). */
+  /** The pages of docs/ a `page` field can name (`contenedores/vortex`). */
   pagePaths: readonly string[]
-  /** Every folder of docs/ that holds a page (`contenedores`, `contenedores/komodo`). */
+  /** Every folder of docs/ that holds a page (`contenedores`, `contenedores/vortex`). */
   folderPaths: readonly string[]
 }
 
@@ -85,7 +85,7 @@ export function entitySchema(type: TypeDefinition, index: CatalogIndex) {
       ...objectShape(type.fields, index),
       source: z.string().min(1).optional().meta({
         description:
-          "De dónde sale el dato: manual, o la conexión de la que se importó (komodo)",
+          "De dónde sale el dato: manual, o la conexión de la que se importó (vortex)",
       }),
       updated: z.iso
         .date({ error: "Una fecha AAAA-MM-DD (2026-10-15)" })

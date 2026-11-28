@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { publicOrigin } from "@/lib/public-origin"
 
-const requestUrl = new URL("http://frontend:4321/casa/llm.txt")
+const requestUrl = new URL("http://frontend:4321/acme/llm.txt")
 
 describe("publicOrigin", () => {
   test("the configured origin wins over the request's", () => {

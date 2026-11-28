@@ -21,15 +21,15 @@ function repository(slug: string, name: string, available = true): Repository {
 }
 
 const repositories = [
-  repository("casa", "Casa"),
+  repository("acme", "Acme"),
   repository("trabajo", "Trabajo"),
 ]
 
 describe("scopeSwitchRepository", () => {
   test("offers the repository the scope names", () => {
-    expect(scopeSwitchRepository("casa", repositories)).toEqual({
-      slug: "casa",
-      name: "Casa",
+    expect(scopeSwitchRepository("acme", repositories)).toEqual({
+      slug: "acme",
+      name: "Acme",
     })
   })
 
@@ -41,8 +41,8 @@ describe("scopeSwitchRepository", () => {
 
   test("offers nothing with a single readable repository", () => {
     expect(
-      scopeSwitchRepository("casa", [
-        repository("casa", "Casa"),
+      scopeSwitchRepository("acme", [
+        repository("acme", "Acme"),
         repository("vacio", "Vacío", false),
       ])
     ).toBeNull()
@@ -51,8 +51,8 @@ describe("scopeSwitchRepository", () => {
 
 describe("searchRepositoryOf", () => {
   test("searches the stored repository until the user switches to Todos", () => {
-    expect(searchRepositoryOf("casa", false)).toBe("casa")
-    expect(searchRepositoryOf("casa", true)).toBeUndefined()
+    expect(searchRepositoryOf("acme", false)).toBe("acme")
+    expect(searchRepositoryOf("acme", true)).toBeUndefined()
   })
 
   test("Todos and no cookie search every repository", () => {

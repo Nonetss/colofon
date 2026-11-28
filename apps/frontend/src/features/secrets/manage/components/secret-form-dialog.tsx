@@ -204,7 +204,7 @@ export function SecretFormDialog({
                 id="secret-name"
                 value={values.name}
                 onChange={(event) => form.set("name", event.target.value)}
-                placeholder="komodo"
+                placeholder="vortex"
                 className="font-mono"
                 autoComplete="off"
                 spellCheck={false}
@@ -235,7 +235,7 @@ export function SecretFormDialog({
               id="secret-origins"
               value={values.origins}
               onChange={(event) => form.set("origins", event.target.value)}
-              placeholder={"https://komodo.casa.lan\nhttp://10.0.0.5:3003"}
+              placeholder={"https://vortex.acme.lan\nhttp://10.0.0.5:3003"}
               rows={3}
               className="font-mono"
               spellCheck={false}

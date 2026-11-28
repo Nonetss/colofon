@@ -6,7 +6,7 @@ The server MAY list host names in `TRUSTED_GIT_HOSTS` (`environment-configuratio
 
 #### Scenario: Internal host that is listed
 
-- **WHEN** `TRUSTED_GIT_HOSTS` is `git.noneweb.online`, that name resolves to `10.1.1.10`, and a user adds `https://git.noneweb.online/nonete/homelab`
+- **WHEN** `TRUSTED_GIT_HOSTS` is `git.example.com`, that name resolves to `10.1.1.10`, and a user adds `https://git.example.com/acme/knowhow`
 - **THEN** the repository SHALL be stored and its sync SHALL run
 
 #### Scenario: Another internal host
@@ -16,7 +16,7 @@ The server MAY list host names in `TRUSTED_GIT_HOSTS` (`environment-configuratio
 
 #### Scenario: Plain HTTP on a listed host
 
-- **WHEN** a user adds `http://git.noneweb.online/x.git`
+- **WHEN** a user adds `http://git.example.com/x.git`
 - **THEN** the request SHALL fail input validation
 
 #### Scenario: Variable unset

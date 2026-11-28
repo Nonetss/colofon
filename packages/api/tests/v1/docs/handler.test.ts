@@ -25,7 +25,7 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup()
 })
 
-const casa = storedRepository({ id: "repo-casa", slug: "casa", name: "Casa" })
+const acme = storedRepository({ id: "repo-acme", slug: "acme", name: "Acme" })
 const trabajo = storedRepository({
   id: "repo-trabajo",
   slug: "trabajo",
@@ -35,8 +35,8 @@ const trabajo = storedRepository({
 const SITE: Record<string, string> = {
   ...CONTENT_SITE,
   "doc.config.yaml": [
-    "name: Homelab",
-    "description: La red de casa",
+    "name: Knowhow",
+    "description: La red de Acme",
     'contract: "2"',
     "header:",
     "  ver:",
@@ -101,25 +101,25 @@ async function setup(
 
 describe("docs.nav", () => {
   test("lists every repository with its config and tree, and one without content as unavailable", async () => {
-    const { handler } = await setup([casa, trabajo], inClone(casa, SITE))
+    const { handler } = await setup([acme, trabajo], inClone(acme, SITE))
     const { repositories } = await handler.nav({ context: userContext() })
     expect(repositories.map((repository) => repository.slug)).toEqual([
-      "casa",
+      "acme",
       "trabajo",
     ])
     const [first, second] = repositories
     expect(first).toMatchObject({
-      name: "Casa",
-      title: "Homelab",
-      description: "La red de casa",
+      name: "Acme",
+      title: "Knowhow",
+      description: "La red de Acme",
       available: true,
-      home: { path: "", href: "/casa", title: "Inicio" },
+      home: { path: "", href: "/acme", title: "Inicio" },
     })
     expect(first?.nodes.map((node) => node.title)).toEqual(["Red", "Catálogo"])
     expect(first?.nodes[0]).toEqual({
       kind: "section",
       path: "red",
-      href: "/casa/red",
+      href: "/acme/red",
       title: "Red",
       description: "La red",
       icon: null,
@@ -127,7 +127,7 @@ describe("docs.nav", () => {
         {
           kind: "page",
           path: "red/vpn",
-          href: "/casa/red/vpn",
+          href: "/acme/red/vpn",
           title: "VPN",
           description: "Túnel",
           icon: null,
@@ -135,7 +135,7 @@ describe("docs.nav", () => {
         {
           kind: "page",
           path: "red/dns",
-          href: "/casa/red/dns",
+          href: "/acme/red/dns",
           title: "DNS",
           description: "Nombres",
           icon: null,
@@ -166,32 +166,32 @@ describe("docs.page", () => {
       "2026-10-14T09:00:00+02:00"
     )
     cleanups.push(remote.remove)
-    const synced = { ...casa, url: remote.url }
+    const synced = { ...acme, url: remote.url }
     const { reader, handler } = await setup([synced], {})
     await reader.sync(synced)
 
     const vpn = await handler.page({
       context: adminContext(),
-      input: { repository: "casa", path: "red/vpn" },
+      input: { repository: "acme", path: "red/vpn" },
     })
     expect(vpn.header.updated).toBe("2026-01-10")
     expect(vpn.header.edited).toBe("2026-10-14")
     const dns = await handler.page({
       context: adminContext(),
-      input: { repository: "casa", path: "red/dns" },
+      input: { repository: "acme", path: "red/dns" },
     })
     expect(dns.header.updated).toBeNull()
     expect(dns.header.edited).toBe("2026-10-14")
   })
 
   test("a page carries its header, tree, headings, links and its header fields with their labels and routes", async () => {
-    const { handler } = await setup([casa], inClone(casa, SITE))
+    const { handler } = await setup([acme], inClone(acme, SITE))
     const page = await handler.page({
       context: adminContext(),
-      input: { repository: "casa", path: "red/dns" },
+      input: { repository: "acme", path: "red/dns" },
     })
-    expect(page.repository).toEqual({ slug: "casa", name: "Casa" })
-    expect(page.href).toBe("/casa/red/dns")
+    expect(page.repository).toEqual({ slug: "acme", name: "Acme" })
+    expect(page.href).toBe("/acme/red/dns")
     expect(page.header).toEqual({
       title: "DNS",
       description: "Nombres",
@@ -202,22 +202,22 @@ describe("docs.page", () => {
         {
           name: "ver",
           label: "Ver también",
-          values: [{ text: "VPN", href: "/casa/red/vpn" }],
+          values: [{ text: "VPN", href: "/acme/red/vpn" }],
         },
         {
           name: "maquinas",
           label: "maquinas",
-          values: [{ text: "nas", href: "/casa/catalog/maquinas/nas" }],
+          values: [{ text: "nas", href: "/acme/catalog/maquinas/nas" }],
         },
       ],
     })
     expect(page.headings).toEqual([{ depth: 2, id: "zonas", text: "Zonas" }])
     expect(page.breadcrumbs).toEqual([
-      { path: "red", href: "/casa/red", title: "Red" },
+      { path: "red", href: "/acme/red", title: "Red" },
     ])
     expect(page.previous).toEqual({
       path: "red/vpn",
-      href: "/casa/red/vpn",
+      href: "/acme/red/vpn",
       title: "VPN",
     })
     expect(page.next).toBeNull()
@@ -233,8 +233,8 @@ describe("docs.page", () => {
     const spanish = {
       ...SITE,
       "doc.config.yaml": [
-        "nombre: Homelab",
-        "descripcion: La red de casa",
+        "nombre: Knowhow",
+        "descripcion: La red de Acme",
         'plataforma: "1"',
         "cabecera:",
         "  ver:",
@@ -266,10 +266,10 @@ describe("docs.page", () => {
       "docs/red/vpn.mdx":
         "---\ntitulo: VPN\ndescripcion: Túnel\norden: 1\n---\n",
     }
-    const { handler } = await setup([casa], inClone(casa, spanish))
+    const { handler } = await setup([acme], inClone(acme, spanish))
     const page = await handler.page({
       context: adminContext(),
-      input: { repository: "casa", path: "red/dns" },
+      input: { repository: "acme", path: "red/dns" },
     })
     expect(page.header).toEqual({
       title: "DNS",
@@ -281,7 +281,7 @@ describe("docs.page", () => {
         {
           name: "ver",
           label: "Ver también",
-          values: [{ text: "VPN", href: "/casa/red/vpn" }],
+          values: [{ text: "VPN", href: "/acme/red/vpn" }],
         },
       ],
     })
@@ -289,10 +289,10 @@ describe("docs.page", () => {
   })
 
   test("admins get the page's problems", async () => {
-    const { handler } = await setup([casa], inClone(casa, SITE))
+    const { handler } = await setup([acme], inClone(acme, SITE))
     const page = await handler.page({
       context: adminContext(),
-      input: { repository: "casa", path: "red/dns" },
+      input: { repository: "acme", path: "red/dns" },
     })
     expect(page.hasProblems).toBe(true)
     expect(page.problems).toEqual([
@@ -305,31 +305,31 @@ describe("docs.page", () => {
   })
 
   test("other users only learn that the page has problems", async () => {
-    const { handler } = await setup([casa], inClone(casa, SITE))
+    const { handler } = await setup([acme], inClone(acme, SITE))
     const page = await handler.page({
       context: userContext(),
-      input: { repository: "casa", path: "red/dns" },
+      input: { repository: "acme", path: "red/dns" },
     })
     expect(page.hasProblems).toBe(true)
     expect(page.problems).toEqual([])
   })
 
   test("the empty path is the home and a section lists its pages", async () => {
-    const { handler } = await setup([casa], inClone(casa, SITE))
+    const { handler } = await setup([acme], inClone(acme, SITE))
     const home = await handler.page({
       context: userContext(),
-      input: { repository: "casa", path: "" },
+      input: { repository: "acme", path: "" },
     })
     expect(home.header.title).toBe("Inicio")
     const red = await handler.page({
       context: userContext(),
-      input: { repository: "casa", path: "red" },
+      input: { repository: "acme", path: "red" },
     })
     expect(red.children.map((child) => child.title)).toEqual(["VPN", "DNS"])
   })
 
   test("an unknown repository, one without content and a missing page are NOT_FOUND", async () => {
-    const { handler } = await setup([casa, trabajo], inClone(casa, SITE))
+    const { handler } = await setup([acme, trabajo], inClone(acme, SITE))
     const context = userContext()
     await expectErrorCode(
       handler.page({ context, input: { repository: "nadie", path: "" } }),
@@ -340,7 +340,7 @@ describe("docs.page", () => {
       "NOT_FOUND"
     )
     await expectErrorCode(
-      handler.page({ context, input: { repository: "casa", path: "red/no" } }),
+      handler.page({ context, input: { repository: "acme", path: "red/no" } }),
       "NOT_FOUND"
     )
   })
@@ -349,8 +349,8 @@ describe("docs.page", () => {
 describe("docs.page styles", () => {
   test("every page of a repository with styles/ carries its cleaned stylesheet", async () => {
     const { handler } = await setup(
-      [casa],
-      inClone(casa, {
+      [acme],
+      inClone(acme, {
         ...SITE,
         "styles/theme.css": ":root { --primary: red }",
         "styles/page.css":
@@ -358,14 +358,14 @@ describe("docs.page styles", () => {
       })
     )
     const expected =
-      ":root{--primary:red}\n.a{background:url(/api/v1/docs/casa/files/red/img/zonas.svg)}"
+      ":root{--primary:red}\n.a{background:url(/api/v1/docs/acme/files/red/img/zonas.svg)}"
     const dns = await handler.page({
       context: userContext(),
-      input: { repository: "casa", path: "red/dns" },
+      input: { repository: "acme", path: "red/dns" },
     })
     const home = await handler.page({
       context: adminContext(),
-      input: { repository: "casa", path: "" },
+      input: { repository: "acme", path: "" },
     })
     expect(dns.styles).toBe(expected)
     expect(home.styles).toBe(expected)
@@ -375,10 +375,10 @@ describe("docs.page styles", () => {
   })
 
   test("a repository without styles/ gives null styles", async () => {
-    const { handler } = await setup([casa], inClone(casa, SITE))
+    const { handler } = await setup([acme], inClone(acme, SITE))
     const page = await handler.page({
       context: userContext(),
-      input: { repository: "casa", path: "red/dns" },
+      input: { repository: "acme", path: "red/dns" },
     })
     expect(page.styles).toBeNull()
   })
@@ -390,8 +390,8 @@ describe("docs with menu.yaml and the catalog", () => {
 
   test("the navigation is the menu's groups and breadcrumbs carry the group without a link", async () => {
     const { handler } = await setup(
-      [casa],
-      inClone(casa, { ...SITE, "menu.yaml": MENU })
+      [acme],
+      inClone(acme, { ...SITE, "menu.yaml": MENU })
     )
     const { repositories } = await handler.nav({ context: userContext() })
     const [group] = repositories[0]?.nodes ?? []
@@ -403,37 +403,37 @@ describe("docs with menu.yaml and the catalog", () => {
     })
     const page = await handler.page({
       context: userContext(),
-      input: { repository: "casa", path: "red/dns" },
+      input: { repository: "acme", path: "red/dns" },
     })
     expect(page.breadcrumbs).toEqual([
       { path: null, href: null, title: "Infra" },
-      { path: "red", href: "/casa/red", title: "Red" },
+      { path: "red", href: "/acme/red", title: "Red" },
     ])
   })
 
   test("the generated catalog pages are served like pages", async () => {
-    const { handler } = await setup([casa], inClone(casa, SITE))
+    const { handler } = await setup([acme], inClone(acme, SITE))
     const nas = await handler.page({
       context: userContext(),
-      input: { repository: "casa", path: "catalog/maquinas/nas" },
+      input: { repository: "acme", path: "catalog/maquinas/nas" },
     })
     expect(nas.source).toBe("generated")
-    expect(nas.href).toBe("/casa/catalog/maquinas/nas")
+    expect(nas.href).toBe("/acme/catalog/maquinas/nas")
     expect(nas.header.title).toBe("nas")
     expect(nas.previous).toBeNull()
     expect(nas.tree).not.toBeNull()
     expect(nas.breadcrumbs.map((crumb) => crumb.href)).toEqual([
-      "/casa/catalog",
-      "/casa/catalog/maquinas",
+      "/acme/catalog",
+      "/acme/catalog/maquinas",
     ])
   })
 
   test("an unknown entity or type of the catalog is NOT_FOUND", async () => {
-    const { handler } = await setup([casa], inClone(casa, SITE))
+    const { handler } = await setup([acme], inClone(acme, SITE))
     const context = userContext()
     for (const path of ["catalog/maquinas/old-01", "catalog/servidores"]) {
       await expectErrorCode(
-        handler.page({ context, input: { repository: "casa", path } }),
+        handler.page({ context, input: { repository: "acme", path } }),
         "NOT_FOUND"
       )
     }
@@ -446,11 +446,11 @@ describe("docs.file", () => {
   }
 
   test("an SVG comes with its type, nosniff and a content security policy", async () => {
-    const { handler } = await setup([casa], inClone(casa, SITE))
+    const { handler } = await setup([acme], inClone(acme, SITE))
     const context = contextWithHeaders()
     const file = await handler.file({
       context,
-      input: { repository: "casa", path: "red/img/zonas.svg" },
+      input: { repository: "acme", path: "red/img/zonas.svg" },
     })
     expect(file.type).toBe("image/svg+xml")
     expect(await file.text()).toContain("<svg")
@@ -461,11 +461,11 @@ describe("docs.file", () => {
   })
 
   test("a file that isn't an image, a missing one or an unknown repository is NOT_FOUND", async () => {
-    const { handler } = await setup([casa], inClone(casa, SITE))
+    const { handler } = await setup([acme], inClone(acme, SITE))
     const context = contextWithHeaders()
     for (const input of [
-      { repository: "casa", path: "red/notas.txt" },
-      { repository: "casa", path: "red/img/no.png" },
+      { repository: "acme", path: "red/notas.txt" },
+      { repository: "acme", path: "red/img/no.png" },
       { repository: "nadie", path: "red/img/zonas.svg" },
     ]) {
       await expectErrorCode(handler.file({ context, input }), "NOT_FOUND")
@@ -474,17 +474,17 @@ describe("docs.file", () => {
 
   test("nothing outside docs/ is read, through a symlink either", async () => {
     const { handler, root } = await setup(
-      [casa],
-      inClone(casa, { ...SITE, "secret.png": "secreto" })
+      [acme],
+      inClone(acme, { ...SITE, "secret.png": "secreto" })
     )
     await symlink(
-      path.join(root.root, casa.id, "secret.png"),
-      path.join(root.root, casa.id, "docs/red/fuga.png")
+      path.join(root.root, acme.id, "secret.png"),
+      path.join(root.root, acme.id, "docs/red/fuga.png")
     )
     await expectErrorCode(
       handler.file({
         context: contextWithHeaders(),
-        input: { repository: "casa", path: "red/fuga.png" },
+        input: { repository: "acme", path: "red/fuga.png" },
       }),
       "NOT_FOUND"
     )
@@ -492,7 +492,7 @@ describe("docs.file", () => {
 })
 
 describe("docs.file with a content folder", () => {
-  const sub = { ...casa, contentPath: "docs" }
+  const sub = { ...acme, contentPath: "docs" }
   const files = Object.fromEntries(
     Object.entries(SITE).map(([file, text]) => [`docs/${file}`, text])
   )
@@ -501,7 +501,7 @@ describe("docs.file with a content folder", () => {
     const { handler } = await setup([sub], inClone(sub, files))
     const file = await handler.file({
       context: userContext(),
-      input: { repository: "casa", path: "red/img/zonas.svg" },
+      input: { repository: "acme", path: "red/img/zonas.svg" },
     })
     expect(file.type).toBe("image/svg+xml")
   })
@@ -516,18 +516,18 @@ describe("docs.file with a content folder", () => {
     await expectErrorCode(
       handler.file({
         context: userContext(),
-        input: { repository: "casa", path: "red/img/zonas.svg" },
+        input: { repository: "acme", path: "red/img/zonas.svg" },
       }),
       "NOT_FOUND"
     )
   })
 
   test("a content folder that is missing is NOT_FOUND", async () => {
-    const { handler } = await setup([sub], inClone(casa, {}))
+    const { handler } = await setup([sub], inClone(acme, {}))
     await expectErrorCode(
       handler.file({
         context: userContext(),
-        input: { repository: "casa", path: "red/img/zonas.svg" },
+        input: { repository: "acme", path: "red/img/zonas.svg" },
       }),
       "NOT_FOUND"
     )
@@ -535,7 +535,7 @@ describe("docs.file with a content folder", () => {
 })
 
 describe("docs.search", () => {
-  const CASA: Record<string, string> = {
+  const ACME: Record<string, string> = {
     ...CONTENT_SITE,
     "docs/red/index.mdx": "---\ntitle: Red\ndescription: La red\n---\n",
     "docs/red/dns.mdx": [
@@ -544,7 +544,7 @@ describe("docs.search", () => {
       "description: Nombres",
       "---",
       "",
-      "Servidor de la casa.",
+      "Servidor de Acme.",
       "",
       "## Resolución inversa",
       "",
@@ -561,8 +561,8 @@ describe("docs.search", () => {
   }
 
   async function bothRepositories() {
-    return setup([casa, trabajo], {
-      ...inClone(casa, CASA),
+    return setup([acme, trabajo], {
+      ...inClone(acme, ACME),
       ...inClone(trabajo, TRABAJO),
     })
   }
@@ -571,11 +571,11 @@ describe("docs.search", () => {
     const { handler } = await bothRepositories()
     const answer = await handler.search({
       context: userContext(),
-      input: search("dns", "casa"),
+      input: search("dns", "acme"),
     })
     expect(answer.allRepositories).toBe(false)
     expect(answer.results.map((result) => result.repository.slug)).toEqual([
-      "casa",
+      "acme",
     ])
   })
 
@@ -590,24 +590,24 @@ describe("docs.search", () => {
       const slugs = new Set(
         answer.results.map((result) => result.repository.slug)
       )
-      expect([...slugs].sort()).toEqual(["casa", "trabajo"])
+      expect([...slugs].sort()).toEqual(["acme", "trabajo"])
     }
   })
 
   test("a repository without content is skipped", async () => {
-    const { handler } = await setup([casa, trabajo], inClone(casa, CASA))
+    const { handler } = await setup([acme, trabajo], inClone(acme, ACME))
     const answer = await handler.search({
       context: userContext(),
       input: search("dns"),
     })
     expect(answer.allRepositories).toBe(false)
     expect(answer.results.map((result) => result.repository.slug)).toEqual([
-      "casa",
+      "acme",
     ])
   })
 
   test("a body match carries its excerpt and a route to its section", async () => {
-    const { handler } = await setup([casa], inClone(casa, CASA))
+    const { handler } = await setup([acme], inClone(acme, ACME))
     const [result] = (
       await handler.search({
         context: userContext(),
@@ -615,9 +615,9 @@ describe("docs.search", () => {
       })
     ).results
     expect(result).toEqual({
-      repository: { slug: "casa", name: "Casa" },
+      repository: { slug: "acme", name: "Acme" },
       path: "red/dns",
-      href: "/casa/red/dns#resolución-inversa",
+      href: "/acme/red/dns#resolución-inversa",
       title: "DNS",
       description: "Nombres",
       trail: ["Red"],
@@ -633,9 +633,9 @@ describe("docs.search", () => {
 
   test("extra sections route to their headings", async () => {
     const { handler } = await setup(
-      [casa],
-      inClone(casa, {
-        ...CASA,
+      [acme],
+      inClone(acme, {
+        ...ACME,
         "docs/red/dns.mdx": [
           "---",
           "title: DNS",
@@ -658,14 +658,14 @@ describe("docs.search", () => {
         input: search("caché ttl"),
       })
     ).results
-    expect(result?.href).toBe("/casa/red/dns#zonas")
+    expect(result?.href).toBe("/acme/red/dns#zonas")
     expect(result?.sections.map((section) => section.href)).toEqual([
-      "/casa/red/dns#rendimiento",
+      "/acme/red/dns#rendimiento",
     ])
   })
 
   test("a partial answer names the words each page lacks", async () => {
-    const { handler } = await setup([casa], inClone(casa, CASA))
+    const { handler } = await setup([acme], inClone(acme, ACME))
     const answer = await handler.search({
       context: userContext(),
       input: search("consulta zigbee"),
@@ -677,18 +677,18 @@ describe("docs.search", () => {
   })
 
   test("matching entities come apart, with their catalog route", async () => {
-    const { handler } = await setup([casa], inClone(casa, CASA))
+    const { handler } = await setup([acme], inClone(acme, ACME))
     const answer = await handler.search({
       context: userContext(),
       input: search("nas"),
     })
     expect(answer.entities).toEqual([
       {
-        repository: { slug: "casa", name: "Casa" },
+        repository: { slug: "acme", name: "Acme" },
         type: { id: "maquinas", plural: "Máquinas" },
         id: "nas",
         label: "nas",
-        href: "/casa/catalog/maquinas/nas",
+        href: "/acme/catalog/maquinas/nas",
         exact: true,
       },
     ])
@@ -698,7 +698,7 @@ describe("docs.search", () => {
     const machines = Object.fromEntries(
       Array.from({ length: 8 }, (_, i) => [
         `catalog/maquinas/equipo${i}.yaml`,
-        `ip: 10.0.0.${i}\nubicacion: casa\n`,
+        `ip: 10.0.0.${i}\nubicacion: acme\n`,
       ])
     )
     const pages = Object.fromEntries(
@@ -708,8 +708,8 @@ describe("docs.search", () => {
       ])
     )
     const { handler } = await setup(
-      [casa],
-      inClone(casa, { ...CASA, ...machines, ...pages })
+      [acme],
+      inClone(acme, { ...ACME, ...machines, ...pages })
     )
     const answer = await handler.search({
       context: userContext(),
@@ -726,20 +726,20 @@ describe("docs.search", () => {
   })
 
   test("a title match routes to the page with no excerpt", async () => {
-    const { handler } = await setup([casa], inClone(casa, CASA))
+    const { handler } = await setup([acme], inClone(acme, ACME))
     const [result] = (
       await handler.search({ context: userContext(), input: search("dns") })
     ).results
-    expect(result?.href).toBe("/casa/red/dns")
+    expect(result?.href).toBe("/acme/red/dns")
     expect(result?.excerpt).toBeNull()
   })
 
   test("the home routes to the repository", async () => {
-    const { handler } = await setup([casa], inClone(casa, CASA))
+    const { handler } = await setup([acme], inClone(acme, ACME))
     const [result] = (
       await handler.search({ context: userContext(), input: search("inicio") })
     ).results
-    expect(result?.href).toBe("/casa")
+    expect(result?.href).toBe("/acme")
   })
 
   test("results are cut to the limit, the most relevant first", async () => {
@@ -753,14 +753,14 @@ describe("docs.search", () => {
   })
 
   test("a sync that changes a page is found by the next search", async () => {
-    const before = await createContentRemote(CASA)
+    const before = await createContentRemote(ACME)
     const after = await createContentRemote({
-      ...CASA,
+      ...ACME,
       "docs/red/dns.mdx":
         "---\ntitle: DNS\ndescription: Nombres\n---\n\nAhora con pihole.\n",
     })
     cleanups.push(before.remove, after.remove)
-    const first = { ...casa, url: before.url }
+    const first = { ...acme, url: before.url }
     const { reader, handler } = await setup([first], {})
     await reader.sync(first)
     expect(
@@ -772,7 +772,7 @@ describe("docs.search", () => {
       ).results
     ).toEqual([])
 
-    await reader.sync({ ...casa, url: after.url })
+    await reader.sync({ ...acme, url: after.url })
     const answer = await handler.search({
       context: userContext(),
       input: search("pihole"),
@@ -793,12 +793,12 @@ describe("docs input", () => {
   test("a path that climbs out of docs/ is refused before the handler runs", () => {
     expect(
       docsInput.file.safeParse({
-        repository: "casa",
+        repository: "acme",
         path: "../doc.config.yaml",
       }).success
     ).toBe(false)
     expect(
-      docsInput.page.safeParse({ repository: "casa", path: "red/../.." })
+      docsInput.page.safeParse({ repository: "acme", path: "red/../.." })
         .success
     ).toBe(false)
   })
@@ -814,8 +814,8 @@ describe("docs of a user's repository", () => {
   const strangerContext = adminContext()
 
   async function withPrivateRepository() {
-    return setup([casa, apuntes], {
-      ...inClone(casa, SITE),
+    return setup([acme, apuntes], {
+      ...inClone(acme, SITE),
       ...inClone(apuntes, SITE),
     })
   }
@@ -825,13 +825,13 @@ describe("docs of a user's repository", () => {
     const { repositories } = await handler.nav({ context: userContext() })
     expect(
       repositories.map((repository) => repository.slug).toSorted()
-    ).toEqual(["apuntes", "casa"])
+    ).toEqual(["acme", "apuntes"])
   })
 
   test("another user's navigation does not list it, an admin's included", async () => {
     const { handler } = await withPrivateRepository()
     const { repositories } = await handler.nav({ context: strangerContext })
-    expect(repositories.map((repository) => repository.slug)).toEqual(["casa"])
+    expect(repositories.map((repository) => repository.slug)).toEqual(["acme"])
   })
 
   test("a page of someone else's repository is NOT_FOUND", async () => {
@@ -894,8 +894,8 @@ describe("docs of a repository shared through an organization", () => {
 
   async function withSharedRepository() {
     return setup(
-      [casa, apuntes],
-      { ...inClone(casa, SITE), ...inClone(apuntes, SITE) },
+      [acme, apuntes],
+      { ...inClone(acme, SITE), ...inClone(apuntes, SITE) },
       { "user-id": new Map([["repo-apuntes", "Equipo docs"]]) }
     )
   }
@@ -906,7 +906,7 @@ describe("docs of a repository shared through an organization", () => {
     const sharedBy = Object.fromEntries(
       repositories.map((repository) => [repository.slug, repository.sharedBy])
     )
-    expect(sharedBy).toEqual({ apuntes: "Equipo docs", casa: null })
+    expect(sharedBy).toEqual({ apuntes: "Equipo docs", acme: null })
   })
 
   test("a member reads its pages, and someone outside gets NOT_FOUND", async () => {

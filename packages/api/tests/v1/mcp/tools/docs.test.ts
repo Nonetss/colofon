@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { ORPCError } from "@orpc/server"
 import {
-  casa,
-  casaDeploy,
+  acme,
+  acmeDeploy,
   colofon,
   dns,
   fakeDocs,
@@ -29,42 +29,42 @@ import {
 
 describe("parseRoute", () => {
   test("splits a reader route into the repository and the page", () => {
-    expect(parseRoute("/casa/red/dns")).toEqual({
-      repository: "casa",
+    expect(parseRoute("/acme/red/dns")).toEqual({
+      repository: "acme",
       path: "red/dns",
       section: null,
     })
   })
 
   test("a repository alone is its home", () => {
-    const home = { repository: "casa", path: "", section: null }
-    expect(parseRoute("/casa")).toEqual(home)
-    expect(parseRoute("casa/")).toEqual(home)
+    const home = { repository: "acme", path: "", section: null }
+    expect(parseRoute("/acme")).toEqual(home)
+    expect(parseRoute("acme/")).toEqual(home)
   })
 
   test("drops the query, the trailing slash and /llm.txt", () => {
     for (const route of [
-      "/casa/red/dns?x=1",
-      "/casa/red/dns/",
-      "/casa/red/dns/llm.txt",
-      " /casa/red/dns ",
-      "/casa/red/dns#",
+      "/acme/red/dns?x=1",
+      "/acme/red/dns/",
+      "/acme/red/dns/llm.txt",
+      " /acme/red/dns ",
+      "/acme/red/dns#",
     ])
       expect(parseRoute(route)).toEqual({
-        repository: "casa",
+        repository: "acme",
         path: "red/dns",
         section: null,
       })
   })
 
   test("keeps the section of a search result", () => {
-    expect(parseRoute("/casa/red/dns#resolucion-inversa")).toEqual({
-      repository: "casa",
+    expect(parseRoute("/acme/red/dns#resolucion-inversa")).toEqual({
+      repository: "acme",
       path: "red/dns",
       section: "resolucion-inversa",
     })
-    expect(parseRoute("/casa/red/dns?x=1#ptr")).toEqual({
-      repository: "casa",
+    expect(parseRoute("/acme/red/dns?x=1#ptr")).toEqual({
+      repository: "acme",
       path: "red/dns",
       section: "ptr",
     })
@@ -72,20 +72,20 @@ describe("parseRoute", () => {
 
   test("takes the path and section of a full address", () => {
     expect(
-      parseRoute("https://docs.example.org/casa/red/dns/llm.txt#x")
-    ).toEqual({ repository: "casa", path: "red/dns", section: "x" })
+      parseRoute("https://docs.example.org/acme/red/dns/llm.txt#x")
+    ).toEqual({ repository: "acme", path: "red/dns", section: "x" })
   })
 
   test("decodes escaped characters, in the path and the section", () => {
     expect(
-      parseRoute("https://docs.example.org/casa/m%C3%A1quinas#cach%C3%A9s")
-    ).toEqual({ repository: "casa", path: "máquinas", section: "cachés" })
+      parseRoute("https://docs.example.org/acme/m%C3%A1quinas#cach%C3%A9s")
+    ).toEqual({ repository: "acme", path: "máquinas", section: "cachés" })
   })
 
   test("names no repository for the root or a broken escape", () => {
     expect(parseRoute("/")).toBeNull()
     expect(parseRoute("")).toBeNull()
-    expect(parseRoute("/casa/%E0%A4%A")).toBeNull()
+    expect(parseRoute("/acme/%E0%A4%A")).toBeNull()
   })
 })
 
@@ -96,18 +96,18 @@ describe("repositoriesTool", () => {
     expect(result.isError).toBeUndefined()
     expect(text(result)).toBe(
       [
-        "- `casa`: Casa, Lo que corre en casa. Index: https://docs.example.org/casa/llms.txt",
+        "- `acme`: Acme, Lo que corre en Acme. Index: https://docs.example.org/acme/llms.txt",
         "- `nuevo`: Nuevo (no content yet)",
       ].join("\n")
     )
     expect(result.structuredContent).toEqual({
       repositories: [
         {
-          slug: "casa",
-          name: "Casa",
-          description: "Lo que corre en casa",
+          slug: "acme",
+          name: "Acme",
+          description: "Lo que corre en Acme",
           available: true,
-          index: "https://docs.example.org/casa/llms.txt",
+          index: "https://docs.example.org/acme/llms.txt",
         },
         {
           slug: "nuevo",
@@ -132,7 +132,7 @@ describe("indexTool", () => {
   test("without a repository is the global llms.txt", async () => {
     const { docs, skills } = fakeDocs()
     const result = await indexTool({ docs, skills, origin, input: {} })
-    expect(text(result)).toBe(llmsIndex([casa, nuevo], [], origin))
+    expect(text(result)).toBe(llmsIndex([acme, nuevo], [], origin))
   })
 
   test("with a repository is its llms.txt", async () => {
@@ -141,9 +141,9 @@ describe("indexTool", () => {
       docs,
       skills,
       origin,
-      input: { repository: "casa" },
+      input: { repository: "acme" },
     })
-    expect(text(result)).toBe(repositoryLlmsIndex(casa, [], origin))
+    expect(text(result)).toBe(repositoryLlmsIndex(acme, [], origin))
   })
 
   test("an unknown repository or one without content is an error", async () => {
@@ -168,9 +168,9 @@ describe("searchTool", () => {
     entities: [],
     results: [
       {
-        repository: { slug: "casa", name: "Casa" },
+        repository: { slug: "acme", name: "Acme" },
         path: "red/dns",
-        href: "/casa/red/dns#resolucion-inversa",
+        href: "/acme/red/dns#resolucion-inversa",
         title: "DNS",
         description: "Resolución de nombres",
         trail: ["Red"],
@@ -206,8 +206,8 @@ describe("searchTool", () => {
       [
         '2 results for "inversa". Pass a route to read for the whole page.',
         "",
-        "- **Red / DNS**: `/casa/red/dns#resolucion-inversa`",
-        "  Repository: Casa",
+        "- **Red / DNS**: `/acme/red/dns#resolucion-inversa`",
+        "  Repository: Acme",
         "  Resolución de nombres",
         "  > …la resolución inversa…",
         "- **Correo**: `/trabajo/correo`",
@@ -218,8 +218,8 @@ describe("searchTool", () => {
       partial: false,
       results: [
         {
-          repository: { slug: "casa", name: "Casa" },
-          route: "/casa/red/dns#resolucion-inversa",
+          repository: { slug: "acme", name: "Acme" },
+          route: "/acme/red/dns#resolucion-inversa",
           title: "DNS",
           description: "Resolución de nombres",
           trail: ["Red"],
@@ -250,7 +250,7 @@ describe("searchTool", () => {
       docs,
       skills,
       origin,
-      input: { query: "inversa", repository: "casa", limit: 10 },
+      input: { query: "inversa", repository: "acme", limit: 10 },
     })
     expect(text(result)).not.toContain("Repository:")
   })
@@ -288,9 +288,9 @@ describe("searchTool", () => {
   })
 
   const dnsWithSections: SearchOutput["results"][number] = {
-    repository: { slug: "casa", name: "Casa" },
+    repository: { slug: "acme", name: "Acme" },
     path: "red/dns",
-    href: "/casa/red/dns#caches",
+    href: "/acme/red/dns#caches",
     title: "DNS",
     description: "",
     trail: ["Red"],
@@ -298,7 +298,7 @@ describe("searchTool", () => {
     sections: [
       {
         heading: "Rendimiento",
-        href: "/casa/red/dns#rendimiento",
+        href: "/acme/red/dns#rendimiento",
         excerpt: { text: "Una caché caliente.", highlights: [] },
       },
     ],
@@ -325,9 +325,9 @@ describe("searchTool", () => {
       [
         '1 results for "caché ttl". Pass a route to read for the whole page.',
         "",
-        "- **Red / DNS**: `/casa/red/dns#caches`",
+        "- **Red / DNS**: `/acme/red/dns#caches`",
         "  > La caché guarda cada ttl.",
-        "  Also in **Rendimiento**: `/casa/red/dns#rendimiento`",
+        "  Also in **Rendimiento**: `/acme/red/dns#rendimiento`",
         "    > Una caché caliente.",
       ].join("\n")
     )
@@ -342,7 +342,7 @@ describe("searchTool", () => {
           ...dnsWithSections,
           excerpt: null,
           sections: [],
-          href: "/casa/red/dns",
+          href: "/acme/red/dns",
           missing: ["zigbee"],
         },
       ],
@@ -352,7 +352,7 @@ describe("searchTool", () => {
         '1 results for "router zigbee". Pass a route to read for the whole page.',
         "No page holds every word; these hold some of them.",
         "",
-        "- **Red / DNS**: `/casa/red/dns`",
+        "- **Red / DNS**: `/acme/red/dns`",
         "  Missing words: zigbee",
       ].join("\n")
     )
@@ -407,9 +407,9 @@ describe("readTool", () => {
       docs,
       skills,
       origin,
-      input: { route: "/casa/red/dns" },
+      input: { route: "/acme/red/dns" },
     })
-    expect(calls.page).toEqual([{ repository: "casa", path: "red/dns" }])
+    expect(calls.page).toEqual([{ repository: "acme", path: "red/dns" }])
     const expected = withOrigin(
       pageMarkdown({
         title: dns.header.title,
@@ -419,9 +419,9 @@ describe("readTool", () => {
       origin
     )
     expect(text(result)).toBe(
-      `Location: Casa / Red / DNS (https://docs.example.org/casa/red/dns)\n\n${expected}`
+      `Location: Acme / Red / DNS (https://docs.example.org/acme/red/dns)\n\n${expected}`
     )
-    expect(text(result)).toContain("(https://docs.example.org/casa/red/vpn)")
+    expect(text(result)).toContain("(https://docs.example.org/acme/red/vpn)")
   })
 
   test("with a section, is only that section and its subsections", async () => {
@@ -432,12 +432,12 @@ describe("readTool", () => {
       docs,
       skills,
       origin,
-      input: { route: "/casa/red/dns#resolucion-inversa" },
+      input: { route: "/acme/red/dns#resolucion-inversa" },
     })
-    expect(calls.page).toEqual([{ repository: "casa", path: "red/dns" }])
+    expect(calls.page).toEqual([{ repository: "acme", path: "red/dns" }])
     expect(text(result)).toBe(
       [
-        "Location: Casa / Red / DNS / Resolución inversa (https://docs.example.org/casa/red/dns#resolucion-inversa)",
+        "Location: Acme / Red / DNS / Resolución inversa (https://docs.example.org/acme/red/dns#resolucion-inversa)",
         "",
         "## Resolución inversa",
         "",
@@ -463,7 +463,7 @@ describe("readTool", () => {
       docs,
       skills,
       origin,
-      input: { route: "/casa/red/dns#ptr" },
+      input: { route: "/acme/red/dns#ptr" },
     })
     expect(text(result)).toContain("### PTR\n\nRegistros PTR.\n")
     expect(text(result)).not.toContain("Zonas")
@@ -478,18 +478,18 @@ describe("readTool", () => {
       docs,
       skills,
       origin,
-      input: { route: "/casa/red/dns#no-existe" },
+      input: { route: "/acme/red/dns#no-existe" },
     })
     expect(result.isError).toBe(true)
     expect(text(result)).toBe(
       [
-        'The page /casa/red/dns has no section "#no-existe". Its sections:',
+        'The page /acme/red/dns has no section "#no-existe". Its sections:',
         "- `#resolucion-inversa`: Resolución inversa",
         "- `#ptr`: PTR",
         "- `#zonas`: Zonas",
         "- `#caches`: Cachés",
         "- `#anidada`: Anidada",
-        "Read /casa/red/dns for the whole page.",
+        "Read /acme/red/dns for the whole page.",
       ].join("\n")
     )
   })
@@ -500,10 +500,10 @@ describe("readTool", () => {
       docs,
       skills,
       origin,
-      input: { route: "/casa/red/dns#x" },
+      input: { route: "/acme/red/dns#x" },
     })
     expect(result.isError).toBe(true)
-    expect(text(result)).toContain("Read /casa/red/dns for the whole page.")
+    expect(text(result)).toContain("Read /acme/red/dns for the whole page.")
   })
 
   test("a section nested in another element gives the whole page", async () => {
@@ -514,13 +514,13 @@ describe("readTool", () => {
       docs,
       skills,
       origin,
-      input: { route: "/casa/red/dns#anidada" },
+      input: { route: "/acme/red/dns#anidada" },
     })
     const whole = await readTool({
       docs,
       skills,
       origin,
-      input: { route: "/casa/red/dns" },
+      input: { route: "/acme/red/dns" },
     })
     expect(nested.isError).toBeUndefined()
     expect(text(nested)).toBe(text(whole))
@@ -541,7 +541,7 @@ describe("readTool", () => {
               {
                 type: "element",
                 tagName: "a",
-                properties: { href: "/casa/red/vpn" },
+                properties: { href: "/acme/red/vpn" },
                 children: [{ type: "text", value: "la VPN" }],
               },
             ],
@@ -555,14 +555,14 @@ describe("readTool", () => {
       docs,
       skills,
       origin,
-      input: { route: "/casa/red/dns#vpn" },
+      input: { route: "/acme/red/dns#vpn" },
     })
     const tree = linked.tree
     if (tree === null) throw new Error("No tree")
     expect(text(result)).toContain(
       withOrigin(`${bodyMarkdown(tree)}\n`, origin)
     )
-    expect(text(result)).toContain("(https://docs.example.org/casa/red/vpn)")
+    expect(text(result)).toContain("(https://docs.example.org/acme/red/vpn)")
   })
 
   test("a missing page is an error, not a failure", async () => {
@@ -571,10 +571,10 @@ describe("readTool", () => {
       docs,
       skills,
       origin,
-      input: { route: "/casa/no-existe" },
+      input: { route: "/acme/no-existe" },
     })
     expect(result.isError).toBe(true)
-    expect(text(result)).toContain('There is no page at "/casa/no-existe"')
+    expect(text(result)).toContain('There is no page at "/acme/no-existe"')
   })
 
   test("a route the reader rejects is an error too", async () => {
@@ -610,32 +610,32 @@ describe("readTool", () => {
       throw new ORPCError("INTERNAL_SERVER_ERROR")
     }
     await expect(
-      readTool({ docs, skills, origin, input: { route: "/casa/red/dns" } })
+      readTool({ docs, skills, origin, input: { route: "/acme/red/dns" } })
     ).rejects.toBeInstanceOf(ORPCError)
   })
 })
 
 describe("entityTool", () => {
-  const input = { repository: "casa", type: "servidor", id: "nas" }
+  const input = { repository: "acme", type: "servidor", id: "nas" }
 
   test("is its catalog page, as read returns it", async () => {
     const { docs, skills, calls } = fakeDocs()
     const result = await entityTool({ docs, skills, origin, input })
     expect(calls.page).toEqual([
-      { repository: "casa", path: "catalog/servidor/nas" },
+      { repository: "acme", path: "catalog/servidor/nas" },
     ])
     const read = await readTool({
       docs,
       skills,
       origin,
-      input: { route: "/casa/catalog/servidor/nas" },
+      input: { route: "/acme/catalog/servidor/nas" },
     })
     expect(result.isError).toBeUndefined()
     expect(text(result)).toBe(text(read))
     expect(text(result)).toStartWith(
-      "Location: Casa / Catálogo / Servidores / NAS (https://docs.example.org/casa/catalog/servidor/nas)"
+      "Location: Acme / Catálogo / Servidores / NAS (https://docs.example.org/acme/catalog/servidor/nas)"
     )
-    expect(text(result)).toContain("(https://docs.example.org/casa/copias)")
+    expect(text(result)).toContain("(https://docs.example.org/acme/copias)")
   })
 
   test("an unknown id points at its type's catalog page", async () => {
@@ -648,7 +648,7 @@ describe("entityTool", () => {
     })
     expect(result.isError).toBe(true)
     expect(text(result)).toBe(
-      'There is no entity "no-existe" of type "servidor" in "casa". Read /casa/catalog/servidor to list the entities of that type.'
+      'There is no entity "no-existe" of type "servidor" in "acme". Read /acme/catalog/servidor to list the entities of that type.'
     )
   })
 
@@ -662,7 +662,7 @@ describe("entityTool", () => {
     })
     expect(result.isError).toBe(true)
     expect(text(result)).toBe(
-      'There is no catalog type "no-existe" in "casa". Read /casa/catalog to list the catalog types.'
+      'There is no catalog type "no-existe" in "acme". Read /acme/catalog to list the catalog types.'
     )
   })
 
@@ -693,17 +693,17 @@ describe("entityTool", () => {
 
 describe("indexTool with skills", () => {
   test("is still /llms.txt, guide and repository skills included", async () => {
-    const skillList = [colofon, casaDeploy]
+    const skillList = [colofon, acmeDeploy]
     const { docs, skills } = fakeDocs({ skillList })
     const global = await indexTool({ docs, skills, origin, input: {} })
-    expect(text(global)).toBe(llmsIndex([casa, nuevo], skillList, origin))
+    expect(text(global)).toBe(llmsIndex([acme, nuevo], skillList, origin))
     const one = await indexTool({
       docs,
       skills,
       origin,
-      input: { repository: "casa" },
+      input: { repository: "acme" },
     })
-    expect(text(one)).toBe(repositoryLlmsIndex(casa, skillList, origin))
-    expect(text(one)).toContain("[casa-deploy]")
+    expect(text(one)).toBe(repositoryLlmsIndex(acme, skillList, origin))
+    expect(text(one)).toContain("[acme-deploy]")
   })
 })

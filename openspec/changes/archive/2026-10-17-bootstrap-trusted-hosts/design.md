@@ -5,7 +5,7 @@
 ## Decisions
 
 1. **One optional prompt, empty by default.** Most deployments need none, so pressing Enter changes nothing; the answer is validated as host names separated by commas, with no spaces, quotes or ports, so it cannot break the single-quoted `.env`.
-2. **An unanswered prompt still leaves a hint.** The `.env` gets a commented `# TRUSTED_GIT_HOSTS=git.casa.lan` line, so the variable is discoverable later.
+2. **An unanswered prompt still leaves a hint.** The `.env` gets a commented `# TRUSTED_GIT_HOSTS=git.acme.lan` line, so the variable is discoverable later.
 3. **Asked before the admin account**, with the other deployment-shaping answers, and shown in the summary before the confirmation.
 
 ## Risks / Trade-offs

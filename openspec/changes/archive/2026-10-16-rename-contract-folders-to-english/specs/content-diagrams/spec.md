@@ -11,8 +11,8 @@ The drawn diagram and the chain MAY declare `kindNames` (legend wording per node
 
 #### Scenario: A valid diagram
 
-- **WHEN** `diagrams/komodo.json` declares `title`, `desc`, `width: 600`, `height: 200`, the nodes `komodo` and `periphery` with their positions and an edge from `komodo` to `periphery` labelled `DEPLOY`
-- **THEN** the diagram `komodo` SHALL be valid
+- **WHEN** `diagrams/vortex.json` declares `title`, `desc`, `width: 600`, `height: 200`, the nodes `vortex` and `periphery` with their positions and an edge from `vortex` to `periphery` labelled `DEPLOY`
+- **THEN** the diagram `vortex` SHALL be valid
 
 #### Scenario: A valid chain
 
@@ -50,8 +50,8 @@ The drawn diagram and the chain MAY declare `kindNames` (legend wording per node
 
 #### Scenario: Shown in two pages
 
-- **WHEN** the pages `index` and `containers/komodo` both hold `<Diagram id="komodo" />`
-- **THEN** both SHALL show the diagram `komodo` and no problem SHALL be reported
+- **WHEN** the pages `index` and `containers/vortex` both hold `<Diagram id="vortex" />`
+- **THEN** both SHALL show the diagram `vortex` and no problem SHALL be reported
 
 #### Scenario: Illustration
 
@@ -81,8 +81,8 @@ A box or typed item with `entity` or `page` SHALL link to its page. Every drawin
 
 #### Scenario: Text version
 
-- **WHEN** a page shows the diagram `komodo`, whose box `komodo` is `entity: "services/komodo"` with `page: containers/komodo`, with an edge to the box `periphery` (`name: "Periphery"`) labelled `DEPLOY`
-- **THEN** the figure SHALL be captioned with the diagram's title and description and its text version SHALL hold the line "Komodo → Periphery: DEPLOY", with "Komodo" linking to the page `containers/komodo`
+- **WHEN** a page shows the diagram `vortex`, whose box `vortex` is `entity: "services/vortex"` with `page: containers/vortex`, with an edge to the box `periphery` (`name: "Periphery"`) labelled `DEPLOY`
+- **THEN** the figure SHALL be captioned with the diagram's title and description and its text version SHALL hold the line "Vortex → Periphery: DEPLOY", with "Vortex" linking to the page `containers/vortex`
 
 #### Scenario: Drawn diagram
 
@@ -91,7 +91,7 @@ A box or typed item with `entity` or `page` SHALL link to its page. Every drawin
 
 #### Scenario: Hue from the zone
 
-- **WHEN** the zone `casa` has `hue: "teal"` and the box `nas`, with no hue, says `zone: "casa"`
+- **WHEN** the zone `acme` has `hue: "teal"` and the box `nas`, with no hue, says `zone: "acme"`
 - **THEN** the box `nas` SHALL be drawn in the teal hue
 
 #### Scenario: Badge
@@ -106,12 +106,12 @@ A box or typed item with `entity` or `page` SHALL link to its page. Every drawin
 
 #### Scenario: Entity node in the drawing
 
-- **WHEN** a diagram's box is `entity: "services/komodo"` and the entity has no `page`
-- **THEN** the box SHALL link to the generated page `catalog/services/komodo`
+- **WHEN** a diagram's box is `entity: "services/vortex"` and the entity has no `page`
+- **THEN** the box SHALL link to the generated page `catalog/services/vortex`
 
 #### Scenario: Markdown without the drawing
 
-- **WHEN** an agent reads the `llm.txt` of a page showing `komodo`
+- **WHEN** an agent reads the `llm.txt` of a page showing `vortex`
 - **THEN** the diagram SHALL appear as its caption followed by its zones and connections as text, and nothing of the drawing
 
 ### Requirement: Diagrams are read with the pages
@@ -120,8 +120,8 @@ Diagram files SHALL be read when the pages are, from the same checkout, and thei
 
 #### Scenario: One broken diagram
 
-- **WHEN** `diagrams/red.json` holds a JSON syntax error and `diagrams/komodo.json` is valid
-- **THEN** `diagrams/red.json` SHALL be reported with its line and column, pages showing `komodo` SHALL render it, and pages showing `red` SHALL show a notice
+- **WHEN** `diagrams/red.json` holds a JSON syntax error and `diagrams/vortex.json` is valid
+- **THEN** `diagrams/red.json` SHALL be reported with its line and column, pages showing `vortex` SHALL render it, and pages showing `red` SHALL show a notice
 
 ### Requirement: SVG illustrations
 

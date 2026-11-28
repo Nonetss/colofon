@@ -482,7 +482,7 @@ function differencesOf(old: DiagramBox, box: DiagramBox): string[] {
   return found
 }
 
-/** "zona: Casa → Nube" when a retained box changes zone, else `null`. */
+/** "zona: Acme → Nube" when a retained box changes zone, else `null`. */
 function zoneChange(
   old: DiagramBox,
   box: DiagramBox,

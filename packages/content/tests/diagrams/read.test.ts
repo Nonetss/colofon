@@ -3,15 +3,15 @@ import { htmlOf, messagesOf, page, pageAt, siteOf } from "#tests/fixtures/site"
 
 // The fixture catalog has the type `maquinas` with the entity `nas`, which
 // has no page of its own.
-const KOMODO = {
-  title: "Cómo despliega Komodo",
-  desc: "Komodo manda a Periphery, que levanta los stacks",
+const VORTEX = {
+  title: "Cómo despliega Vortex",
+  desc: "Vortex manda a Periphery, que levanta los stacks",
   width: 600,
   height: 200,
-  zones: [{ id: "casa", x: 16, y: 16, w: 400, h: 120, label: "CASA" }],
+  zones: [{ id: "acme", x: 16, y: 16, w: 400, h: 120, label: "ACME" }],
   nodes: [
     {
-      id: "komodo",
+      id: "vortex",
       entity: "maquinas/nas",
       kind: "focal",
       tag: "Core",
@@ -19,7 +19,7 @@ const KOMODO = {
       y: 40,
       w: 160,
       h: 72,
-      zone: "casa",
+      zone: "acme",
     },
     {
       id: "periphery",
@@ -30,13 +30,13 @@ const KOMODO = {
       y: 40,
       w: 160,
       h: 72,
-      zone: "casa",
+      zone: "acme",
     },
     { id: "stacks", name: "Stacks", x: 440, y: 40, w: 140, h: 72 },
   ],
   edges: [
     {
-      from: "komodo",
+      from: "vortex",
       to: "periphery",
       points: [
         [184, 76],
@@ -59,9 +59,9 @@ const KOMODO = {
 
 const json = (value: unknown) => JSON.stringify(value, null, 2)
 
-/** KOMODO with `change` applied to a copy. */
-function komodoWith(change: (diagram: typeof KOMODO) => void): string {
-  const copy: typeof KOMODO = structuredClone(KOMODO)
+/** VORTEX with `change` applied to a copy. */
+function vortexWith(change: (diagram: typeof VORTEX) => void): string {
+  const copy: typeof VORTEX = structuredClone(VORTEX)
   change(copy)
   return json(copy)
 }
@@ -93,21 +93,21 @@ function diagramProblems(
 describe("diagram files", () => {
   test("a valid diagram reports nothing and renders, with its caption and text, in every page that shows it", async () => {
     const site = await siteOf({
-      "diagrams/komodo.json": json(KOMODO),
-      "docs/index.mdx": page("Casa", '<Diagram id="komodo" />'),
-      "docs/komodo.mdx": page("Komodo", 'Así:\n\n<Diagram id="komodo" />'),
+      "diagrams/vortex.json": json(VORTEX),
+      "docs/index.mdx": page("Acme", '<Diagram id="vortex" />'),
+      "docs/vortex.mdx": page("Vortex", 'Así:\n\n<Diagram id="vortex" />'),
     })
     expect(pageAt(site, "").problems).toEqual([])
-    expect(pageAt(site, "komodo").problems).toEqual([])
-    const html = htmlOf(pageAt(site, "komodo").tree)
+    expect(pageAt(site, "vortex").problems).toEqual([])
+    const html = htmlOf(pageAt(site, "vortex").tree)
     expect(html).toContain(
-      '<figure class="doc-diagram" data-diagram="komodo" data-drawn=""><figcaption><strong>Cómo despliega Komodo</strong>. Komodo manda a Periphery, que levanta los stacks</figcaption>'
+      '<figure class="doc-diagram" data-diagram="vortex" data-drawn=""><figcaption><strong>Cómo despliega Vortex</strong>. Vortex manda a Periphery, que levanta los stacks</figcaption>'
     )
     expect(html).toContain(
-      '<ul class="doc-diagram-zones"><li>CASA: <a href="/casa/catalog/maquinas/nas">nas</a>, Periphery</li></ul>'
+      '<ul class="doc-diagram-zones"><li>ACME: <a href="/acme/catalog/maquinas/nas">nas</a>, Periphery</li></ul>'
     )
     expect(html).toContain(
-      '<li><a href="/casa/catalog/maquinas/nas">nas</a> → Periphery: DEPLOY</li>'
+      '<li><a href="/acme/catalog/maquinas/nas">nas</a> → Periphery: DEPLOY</li>'
     )
     expect(html).toContain("<li>Periphery → Stacks</li>")
     expect(htmlOf(pageAt(site, "").tree)).toContain("<figure")
@@ -115,22 +115,22 @@ describe("diagram files", () => {
 
   test("a diagram is drawn at its positions, with its legend, and its text kept off screen", async () => {
     const site = await siteOf({
-      "diagrams/komodo.json": json(KOMODO),
-      "docs/index.mdx": page("Casa", '<Diagram id="komodo" />'),
+      "diagrams/vortex.json": json(VORTEX),
+      "docs/index.mdx": page("Acme", '<Diagram id="vortex" />'),
     })
     const html = htmlOf(pageAt(site, "").tree)
     expect(html).toContain(
       '<div class="doc-diagram-canvas"><svg class="doc-diagram-svg" viewBox="0 0 600 '
     )
     expect(html).toContain(
-      'role="img" aria-label="Cómo despliega Komodo. Komodo manda a Periphery, que levanta los stacks"><title>Cómo despliega Komodo</title>'
+      'role="img" aria-label="Cómo despliega Vortex. Vortex manda a Periphery, que levanta los stacks"><title>Cómo despliega Vortex</title>'
     )
     expect(html.match(/class="doc-diagram-box/g)).toHaveLength(3)
     expect(
       html.match(/<path class="doc-diagram-edge[^"]*" data-edge/g)
     ).toHaveLength(2)
     expect(html).toContain(
-      '<rect class="doc-diagram-zone" data-zone="casa" x="16" y="16" width="400" height="120" rx="8">'
+      '<rect class="doc-diagram-zone" data-zone="acme" x="16" y="16" width="400" height="120" rx="8">'
     )
     expect(html).toContain(">DEPLOY</text>")
     expect(html).toContain(">CORE</text>")
@@ -155,18 +155,18 @@ describe("diagram files", () => {
 
   test("an entity box links to the entity's page, carries its data and content text stays text", async () => {
     const site = await siteOf({
-      "diagrams/komodo.json": komodoWith((diagram) => {
+      "diagrams/vortex.json": vortexWith((diagram) => {
         const [, , stacks] = diagram.nodes
         if (stacks !== undefined) stacks.name = "<script>alert(1)</script>"
       }),
-      "docs/index.mdx": page("Casa", '<Diagram id="komodo" />'),
+      "docs/index.mdx": page("Acme", '<Diagram id="vortex" />'),
     })
     const html = htmlOf(pageAt(site, "").tree)
     expect(html).toContain(
-      '<a class="doc-diagram-box doc-diagram-link" href="/casa/catalog/maquinas/nas" data-node="komodo" data-zone="casa">'
+      '<a class="doc-diagram-box doc-diagram-link" href="/acme/catalog/maquinas/nas" data-node="vortex" data-zone="acme">'
     )
     expect(html).toContain(
-      '<path class="doc-diagram-hit" data-edge="0" data-from="komodo" data-to="periphery" data-label="DEPLOY"'
+      '<path class="doc-diagram-hit" data-edge="0" data-from="vortex" data-to="periphery" data-label="DEPLOY"'
     )
     expect(html).not.toContain("<script>")
     expect(html).toContain("&#x3C;script>alert(1)&#x3C;/script>")
@@ -186,7 +186,7 @@ describe("diagram files", () => {
       "nodes.1.page: `red/vpn` no es ninguna página de docs/",
     ])
     const html = htmlOf(pageAt(site, "notas").tree)
-    expect(html).toContain('href="/casa/notas" data-node="a"')
+    expect(html).toContain('href="/acme/notas" data-node="a"')
     expect(html).toContain('<g class="doc-diagram-box" data-node="b">')
   })
 
@@ -232,7 +232,7 @@ describe("diagram files", () => {
       "nodes.0.entity: `maquinas/old-01` no es ninguna entidad del catálogo",
     ])
     expect(htmlOf(pageAt(site, "red").tree)).toContain(
-      '<li>viejo → <a href="/casa/catalog/maquinas/nas">nas</a>: COPIA</li>'
+      '<li>viejo → <a href="/acme/catalog/maquinas/nas">nas</a>: COPIA</li>'
     )
     expect(messagesOf(pageAt(site, "red"))).toEqual([
       "diagrams/red.json: nodes.0.entity: `maquinas/old-01` no es ninguna entidad del catálogo",
@@ -241,11 +241,11 @@ describe("diagram files", () => {
 
   test("an arrow to an undeclared box is reported and drawn without that end", async () => {
     const site = await siteOf({
-      "diagrams/komodo.json": drawn({
-        nodes: [box("komodo", 24)],
+      "diagrams/vortex.json": drawn({
+        nodes: [box("vortex", 24)],
         edges: [
           {
-            from: "komodo",
+            from: "vortex",
             to: "stacks",
             points: [
               [144, 76],
@@ -254,16 +254,16 @@ describe("diagram files", () => {
           },
         ],
       }),
-      "docs/k.mdx": page("K", '<Diagram id="komodo" />'),
+      "docs/k.mdx": page("K", '<Diagram id="vortex" />'),
     })
-    expect(diagramProblems(site, "diagrams/komodo.json")).toEqual([
+    expect(diagramProblems(site, "diagrams/vortex.json")).toEqual([
       "edges.0.to: `stacks` no es ninguna de las cajas",
     ])
     const html = htmlOf(pageAt(site, "k").tree)
     expect(html).toContain(
-      '<path class="doc-diagram-edge" data-edge="0" data-from="komodo" d="M144 76 L240 76">'
+      '<path class="doc-diagram-edge" data-edge="0" data-from="vortex" d="M144 76 L240 76">'
     )
-    expect(html).not.toContain("<li>KOMODO →")
+    expect(html).not.toContain("<li>VORTEX →")
   })
 
   test("a diagonal segment is reported and its arrow left out", async () => {
@@ -293,14 +293,14 @@ describe("diagram files", () => {
         zones: [{ id: "home", x: 0, y: 0, w: 300, h: 150, label: "HOME" }],
         nodes: [
           box("nas", 0, { zone: ["home", "outside"] }),
-          box("vps", 140, { zone: "casa" }),
+          box("vps", 140, { zone: "acme" }),
           box("nas", 280),
         ],
       }),
     })
     expect(diagramProblems(site, "diagrams/red.json")).toEqual([
       "nodes.0.zone: Una caja está en una zona: el id de esa zona",
-      "nodes.1.zone: `casa` no es ninguna de las zonas",
+      "nodes.1.zone: `acme` no es ninguna de las zonas",
       "nodes.2.id: `nas` ya es el id de otra caja",
     ])
   })
@@ -446,9 +446,9 @@ describe("diagram files", () => {
   test("a JSON syntax error is reported with its line and column, and pages showing it get a notice", async () => {
     const site = await siteOf({
       "diagrams/red.json": '{\n  "title": "Red"\n  "desc": "x"\n}',
-      "diagrams/komodo.json": json(KOMODO),
+      "diagrams/vortex.json": json(VORTEX),
       "docs/red.mdx": page("Red", '<Diagram id="red" />'),
-      "docs/k.mdx": page("K", '<Diagram id="komodo" />'),
+      "docs/k.mdx": page("K", '<Diagram id="vortex" />'),
     })
     expect(diagramProblems(site, "diagrams/red.json")).toEqual([
       "JSON no válido en la línea 3, columna 3: falta una coma entre dos elementos",
@@ -483,16 +483,16 @@ describe("diagram files", () => {
 describe("<Diagram> and ```diagram", () => {
   test("an unknown id, a missing id and an unknown attribute are reported on the line", async () => {
     const site = await siteOf({
-      "diagrams/komodo.json": json(KOMODO),
+      "diagrams/vortex.json": json(VORTEX),
       "docs/notas.mdx": page(
         "Notas",
-        '<Diagram id="mapa" />\n\n<Diagram />\n\n<Diagram id="komodo" size="big" />'
+        '<Diagram id="mapa" />\n\n<Diagram />\n\n<Diagram id="vortex" size="big" />'
       ),
     })
     const notas = pageAt(site, "notas")
     expect(messagesOf(notas)).toEqual([
-      '<Diagram id="mapa">: no hay ningún diagrams/mapa.json ni diagrams/mapa.svg que se pueda leer (hay: komodo)',
-      "<Diagram> necesita id, el nombre de un fichero de diagrams/ (hay: komodo)",
+      '<Diagram id="mapa">: no hay ningún diagrams/mapa.json ni diagrams/mapa.svg que se pueda leer (hay: vortex)',
+      "<Diagram> necesita id, el nombre de un fichero de diagrams/ (hay: vortex)",
       "<Diagram> no tiene el atributo size",
     ])
     expect(notas.problems.map((problem) => problem.line)).toEqual([6, 8, 10])
@@ -501,8 +501,8 @@ describe("<Diagram> and ```diagram", () => {
 
   test("a <Diagram> inside a paragraph needs its own block", async () => {
     const site = await siteOf({
-      "diagrams/komodo.json": json(KOMODO),
-      "docs/notas.mdx": page("Notas", 'Mira <Diagram id="komodo" /> aquí'),
+      "diagrams/vortex.json": json(VORTEX),
+      "docs/notas.mdx": page("Notas", 'Mira <Diagram id="vortex" /> aquí'),
     })
     expect(messagesOf(pageAt(site, "notas"))).toEqual([
       "El componente <Diagram> va en su propio bloque, con una línea en blanco antes y después",
@@ -528,10 +528,10 @@ describe("<Diagram> and ```diagram", () => {
   })
 
   test("an entity's catalog page lists the diagrams it is a box of", async () => {
-    const site = await siteOf({ "diagrams/komodo.json": json(KOMODO) })
+    const site = await siteOf({ "diagrams/vortex.json": json(VORTEX) })
     const nas = pageAt(site, "catalog/maquinas/nas")
     expect(nas.headings.map((heading) => heading.text)).toEqual(["Diagramas"])
-    expect(htmlOf(nas.tree)).toContain('data-diagram="komodo"')
+    expect(htmlOf(nas.tree)).toContain('data-diagram="vortex"')
   })
 
   test("ops without rows are reported and the box drawn without them", async () => {
@@ -539,7 +539,7 @@ describe("<Diagram> and ```diagram", () => {
       "diagrams/red.json": drawn({
         nodes: [box("a", 24, { ops: [{ name: "login()" }] })],
       }),
-      "docs/index.mdx": page("Casa", '<Diagram id="red" />'),
+      "docs/index.mdx": page("Acme", '<Diagram id="red" />'),
     })
     expect(diagramProblems(site, "diagrams/red.json")).toEqual([
       "nodes.0.ops: ops va bajo las filas de una tabla: lleva rows",

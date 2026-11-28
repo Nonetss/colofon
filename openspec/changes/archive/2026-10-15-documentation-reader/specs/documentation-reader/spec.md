@@ -15,7 +15,7 @@ All three SHALL be `GET` procedures. An unknown repository, a page that does not
 
 #### Scenario: Navigation of two repositories
 
-- **WHEN** a signed-in user reads the navigation and the repositories `casa` and `trabajo` are stored with valid content
+- **WHEN** a signed-in user reads the navigation and the repositories `acme` and `trabajo` are stored with valid content
 - **THEN** the answer SHALL list both, ordered by name, each with its tree of sections and pages
 
 #### Scenario: Repository not synced yet
@@ -58,17 +58,17 @@ An unknown repository or page SHALL render the not-found page with status 404. E
 
 #### Scenario: Opening a page
 
-- **WHEN** a signed-in user opens `/casa/red/dns`
+- **WHEN** a signed-in user opens `/acme/red/dns`
 - **THEN** the response SHALL hold the page's title, description and body in its HTML
 
 #### Scenario: Unknown page
 
-- **WHEN** a signed-in user opens `/casa/no-existe`
+- **WHEN** a signed-in user opens `/acme/no-existe`
 - **THEN** the not-found page SHALL render with status 404
 
 #### Scenario: Signed-out visitor
 
-- **WHEN** a visitor without a session opens `/casa/red/dns`
+- **WHEN** a visitor without a session opens `/acme/red/dns`
 - **THEN** they SHALL be redirected to the login page
 
 ### Requirement: Documentation layout
@@ -96,7 +96,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Current page
 
-- **WHEN** the user opens `/casa/red/dns`
+- **WHEN** the user opens `/acme/red/dns`
 - **THEN** the section "red" SHALL be expanded and the DNS link SHALL be marked as current
 
 #### Scenario: Scope "Todos"
@@ -120,7 +120,7 @@ The top of the sidebar SHALL offer a select listing "Todos" and every stored rep
 
 #### Scenario: Following a link to another repository
 
-- **WHEN** the scope is "Casa" and the user opens a link to `/trabajo/red/vpn`
+- **WHEN** the scope is "Acme" and the user opens a link to `/trabajo/red/vpn`
 - **THEN** the scope SHALL become "Trabajo"
 
 ### Requirement: Page view
@@ -190,5 +190,5 @@ The navbar search SHALL list the pages of the current scope (every repository in
 
 #### Scenario: Finding a page
 
-- **WHEN** the scope is "Casa" and the user types "dns" in the search
-- **THEN** the DNS page of "Casa" SHALL appear as "Red › DNS", and selecting it SHALL open `/casa/red/dns`
+- **WHEN** the scope is "Acme" and the user types "dns" in the search
+- **THEN** the DNS page of "Acme" SHALL appear as "Red › DNS", and selecting it SHALL open `/acme/red/dns`

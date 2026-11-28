@@ -52,31 +52,31 @@ function graphOf(
   }
 }
 
-const KOMODO = graphOf(
+const VORTEX = graphOf(
   [
-    box("komodo", { tag: "CORE", info: "Despliega" }),
+    box("vortex", { tag: "CORE", info: "Despliega" }),
     box("periphery"),
     box("stacks"),
   ],
   [
-    edge("0", { from: "komodo", to: "periphery", label: "DEPLOY" }),
+    edge("0", { from: "vortex", to: "periphery", label: "DEPLOY" }),
     edge("1", { from: "periphery", to: "stacks" }),
   ]
 )
 
 describe("boxHighlight", () => {
   test("hovering a box lights its arrows and their far ends, and lists its connections", () => {
-    const lit = boxHighlight(KOMODO, "komodo")
-    expect(lit?.boxes).toEqual(new Set(["komodo", "periphery"]))
+    const lit = boxHighlight(VORTEX, "vortex")
+    expect(lit?.boxes).toEqual(new Set(["vortex", "periphery"]))
     expect(lit?.edges).toEqual(new Set(["0"]))
     expect(lit?.card).toEqual({
-      title: "Komodo",
+      title: "Vortex",
       tag: "CORE",
       text: "Despliega",
       lists: [["Conexiones", "→ Periphery\tDEPLOY"]],
     })
-    expect(boxHighlight(KOMODO, "periphery")?.card.lists).toEqual([
-      ["Conexiones", "← Komodo\tDEPLOY", "→ Stacks"],
+    expect(boxHighlight(VORTEX, "periphery")?.card.lists).toEqual([
+      ["Conexiones", "← Vortex\tDEPLOY", "→ Stacks"],
     ])
   })
 
@@ -148,32 +148,32 @@ describe("boxHighlight", () => {
 
 describe("edgeHighlight and zoneHighlight", () => {
   test("an arrow lights itself and its ends", () => {
-    const lit = edgeHighlight(KOMODO, "0")
-    expect(lit?.boxes).toEqual(new Set(["komodo", "periphery"]))
+    const lit = edgeHighlight(VORTEX, "0")
+    expect(lit?.boxes).toEqual(new Set(["vortex", "periphery"]))
     expect(lit?.card).toEqual({
-      title: "Komodo → Periphery",
+      title: "Vortex → Periphery",
       tag: "DEPLOY",
       text: "",
       lists: [],
     })
-    expect(edgeHighlight(KOMODO, "9")).toBeNull()
+    expect(edgeHighlight(VORTEX, "9")).toBeNull()
   })
 
   test("a zone title lights its boxes and every arrow that touches them", () => {
     const graph = graphOf(
-      [box("nas", { zone: "casa" }), box("pve", { zone: "casa" }), box("vps")],
+      [box("nas", { zone: "acme" }), box("pve", { zone: "acme" }), box("vps")],
       [
         edge("0", { from: "vps", to: "nas" }),
         edge("1", { from: "vps", to: "vps" }),
       ],
-      [["casa", "CASA"]]
+      [["acme", "ACME"]]
     )
-    const lit = zoneHighlight(graph, "casa")
+    const lit = zoneHighlight(graph, "acme")
     expect(lit.boxes).toEqual(new Set(["nas", "pve"]))
     expect(lit.edges).toEqual(new Set(["0"]))
-    expect(lit.zone).toBe("casa")
+    expect(lit.zone).toBe("acme")
     expect(lit.card).toEqual({
-      title: "CASA",
+      title: "ACME",
       tag: "2 piezas",
       text: "Nas · Pve",
       lists: [],
@@ -208,7 +208,7 @@ describe("data marks", () => {
   })
 
   test("a box is not a mark", () => {
-    expect(markHighlight(KOMODO, "komodo")).toBeNull()
+    expect(markHighlight(VORTEX, "vortex")).toBeNull()
   })
 
   test("a legend entry lights every mark of its series", () => {

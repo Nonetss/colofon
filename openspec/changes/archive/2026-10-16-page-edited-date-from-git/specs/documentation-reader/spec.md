@@ -31,8 +31,8 @@ A page SHALL show a header with its breadcrumbs (the repository, and the groups 
 
 #### Scenario: Breadcrumbs with a group
 
-- **WHEN** the group "Críticas" of `casa` lists `containers/komodo` and the user opens `/casa/containers/komodo/new-stack`
-- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Komodo" as a link
+- **WHEN** the group "Críticas" of `acme` lists `containers/vortex` and the user opens `/acme/containers/vortex/new-stack`
+- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Vortex" as a link
 
 #### Scenario: Long text in a table
 

@@ -5,14 +5,14 @@ import { loadContent } from "#contract/read/declarations"
 import { readSite, type Site, type SitePage } from "#pages/site"
 import { createContentDir } from "#tests/fixtures/content-dir"
 
-/** Routes as the reader builds them for the repository `casa`. */
+/** Routes as the reader builds them for the repository `acme`. */
 export const ROUTES = {
-  routeOf: (pagePath: string) => `/casa/${pagePath}`.replace(/\/$/, ""),
-  fileUrlOf: (docsPath: string) => `/files/casa/${docsPath}`,
+  routeOf: (pagePath: string) => `/acme/${pagePath}`.replace(/\/$/, ""),
+  fileUrlOf: (docsPath: string) => `/files/acme/${docsPath}`,
 }
 
 const CONFIG = [
-  "name: Casa",
+  "name: Acme",
   'contract: "2"',
   "header:",
   "  maquinas:",

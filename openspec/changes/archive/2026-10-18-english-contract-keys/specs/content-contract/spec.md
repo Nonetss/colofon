@@ -52,7 +52,7 @@ The kinds `url`, `email`, `ip`, `enum` and `ref` SHALL have the same name in bot
 
 #### Scenario: A version 1 entity
 
-- **WHEN** a version 1 entity says `fuente: komodo` and `actualizado: 2026-10-15`
+- **WHEN** a version 1 entity says `fuente: vortex` and `actualizado: 2026-10-15`
 - **THEN** the entity SHALL be valid and its source and date SHALL be those values
 
 ### Requirement: Contract 1 is reported as superseded
@@ -129,12 +129,12 @@ An entity's id SHALL be its file name without `.yaml`, made of lowercase letters
 
 #### Scenario: Reference to an entity that does not exist
 
-- **WHEN** a machine says `ubicacion: oficina` and the `ubicaciones` type has only `casa` and `hetzner`
+- **WHEN** a machine says `ubicacion: oficina` and the `ubicaciones` type has only `acme` and `hetzner`
 - **THEN** the value SHALL be invalid
 
 #### Scenario: Provenance without declaring it
 
-- **WHEN** an entity of a type that declares neither `source` nor `updated` says `source: komodo` and `updated: 2026-10-15`
+- **WHEN** an entity of a type that declares neither `source` nor `updated` says `source: vortex` and `updated: 2026-10-15`
 - **THEN** the entity SHALL be valid
 
 ### Requirement: Page paths
@@ -143,8 +143,8 @@ A page's path SHALL be its file path under `docs/` without `.mdx`, using `/` as 
 
 #### Scenario: A section index
 
-- **WHEN** `docs/contenedores/komodo/index.mdx` and `docs/red/dns.mdx` exist
-- **THEN** their paths SHALL be `contenedores/komodo` and `red/dns`
+- **WHEN** `docs/contenedores/vortex/index.mdx` and `docs/red/dns.mdx` exist
+- **THEN** their paths SHALL be `contenedores/vortex` and `red/dns`
 
 ### Requirement: Problems are reported per file
 
@@ -152,7 +152,7 @@ Reading a content repository SHALL report every problem it finds, not only the f
 
 #### Scenario: Unquoted colon
 
-- **WHEN** `doc.config.yaml` holds the line `name: Casa: la red`
+- **WHEN** `doc.config.yaml` holds the line `name: Acme: la red`
 - **THEN** the platform SHALL report, on `doc.config.yaml`, the line and column and that a text with `": "` inside has to go between quotes
 
 #### Scenario: Broken type does not cascade

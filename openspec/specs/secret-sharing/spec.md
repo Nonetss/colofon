@@ -11,27 +11,27 @@ The owner of a secret (`secret-management`) SHALL set the organizations it is sh
 
 #### Scenario: Sharing with two organizations
 
-- **WHEN** `ana`, a member of `equipo-docs` and `casa`, shares her secret `komodo` with both
-- **THEN** `komodo` SHALL be shared with exactly `equipo-docs` and `casa`
+- **WHEN** `ana`, a member of `equipo-docs` and `acme`, shares her secret `vortex` with both
+- **THEN** `vortex` SHALL be shared with exactly `equipo-docs` and `acme`
 
 #### Scenario: Stopping a share
 
-- **WHEN** `ana` sets the sharing of `komodo` to `equipo-docs` only
-- **THEN** `komodo` SHALL no longer be shared with `casa`
+- **WHEN** `ana` sets the sharing of `vortex` to `equipo-docs` only
+- **THEN** `vortex` SHALL no longer be shared with `acme`
 
 #### Scenario: Organization the owner isn't in
 
-- **WHEN** `ana` shares `komodo` with `ajena`, which she doesn't belong to
-- **THEN** the backend SHALL answer `NOT_FOUND` and the sharing of `komodo` SHALL stay as it was
+- **WHEN** `ana` shares `vortex` with `ajena`, which she doesn't belong to
+- **THEN** the backend SHALL answer `NOT_FOUND` and the sharing of `vortex` SHALL stay as it was
 
 #### Scenario: A member tries to change the sharing
 
-- **WHEN** `luis`, a member of `equipo-docs`, sets the sharing of `ana`'s `komodo`
+- **WHEN** `luis`, a member of `equipo-docs`, sets the sharing of `ana`'s `vortex`
 - **THEN** the backend SHALL answer `NOT_FOUND`
 
 #### Scenario: Sharing with an API key
 
-- **WHEN** a request authenticated with `ana`'s API key shares `komodo` with `equipo-docs`
+- **WHEN** a request authenticated with `ana`'s API key shares `vortex` with `equipo-docs`
 - **THEN** the request SHALL fail with a forbidden error and nothing SHALL be shared
 
 ### Requirement: Names are unique within an organization
@@ -40,13 +40,13 @@ Among the secrets shared with one organization, no two SHALL have the same name,
 
 #### Scenario: Two owners, one name
 
-- **WHEN** `ana` has shared her `komodo` with `equipo-docs` and `marta`, also a member, shares her own `komodo` with it
-- **THEN** the backend SHALL answer `CONFLICT` naming `equipo-docs`, and `marta`'s `komodo` SHALL stay unshared
+- **WHEN** `ana` has shared her `vortex` with `equipo-docs` and `marta`, also a member, shares her own `vortex` with it
+- **THEN** the backend SHALL answer `CONFLICT` naming `equipo-docs`, and `marta`'s `vortex` SHALL stay unshared
 
 #### Scenario: Renaming onto a shared name
 
-- **WHEN** `marta` renames her `pangolin`, shared with `equipo-docs`, to `komodo`
-- **THEN** the backend SHALL answer `CONFLICT` and `pangolin` SHALL keep its name
+- **WHEN** `marta` renames her `skylight`, shared with `equipo-docs`, to `vortex`
+- **THEN** the backend SHALL answer `CONFLICT` and `skylight` SHALL keep its name
 
 ### Requirement: What organization members can do
 
@@ -54,17 +54,17 @@ Every member of an organization a secret is shared with SHALL see it in their se
 
 #### Scenario: A member's agent uses a shared secret
 
-- **WHEN** `komodo` of `ana` is shared with `equipo-docs` and the agent of `luis`, a member, calls `request` with the header `X-Api-Key: {{equipo-docs/komodo.key}}` to an origin `komodo` allows
+- **WHEN** `vortex` of `ana` is shared with `equipo-docs` and the agent of `luis`, a member, calls `request` with the header `X-Api-Key: {{equipo-docs/vortex.key}}` to an origin `vortex` allows
 - **THEN** the request SHALL be sent with `ana`'s stored value, and `luis`'s agent SHALL only see it masked
 
 #### Scenario: A member edits it
 
-- **WHEN** `luis` updates or deletes `ana`'s `komodo`
+- **WHEN** `luis` updates or deletes `ana`'s `vortex`
 - **THEN** the backend SHALL answer `NOT_FOUND` and change nothing
 
 #### Scenario: Someone outside the organization
 
-- **WHEN** `pablo`, who is not in `equipo-docs`, uses `{{equipo-docs/komodo.key}}`
+- **WHEN** `pablo`, who is not in `equipo-docs`, uses `{{equipo-docs/vortex.key}}`
 - **THEN** the result SHALL be a tool error saying no such secret is available to him, and nothing SHALL be sent
 
 ### Requirement: When a share ends
@@ -73,18 +73,18 @@ A share SHALL end, and the organization's members SHALL stop seeing and using th
 
 #### Scenario: The owner leaves the organization
 
-- **WHEN** `ana` leaves `equipo-docs`, with which `komodo` is shared
-- **THEN** `komodo` SHALL no longer be shared with `equipo-docs`, and `luis`'s `{{equipo-docs/komodo.key}}` SHALL be refused
+- **WHEN** `ana` leaves `equipo-docs`, with which `vortex` is shared
+- **THEN** `vortex` SHALL no longer be shared with `equipo-docs`, and `luis`'s `{{equipo-docs/vortex.key}}` SHALL be refused
 
 #### Scenario: The owner's membership ends elsewhere
 
 - **WHEN** `ana`'s membership of `equipo-docs` is removed through a path that doesn't delete her shares
-- **THEN** `luis` SHALL no longer see or use `komodo`
+- **THEN** `luis` SHALL no longer see or use `vortex`
 
 #### Scenario: A member is removed
 
 - **WHEN** `luis` is removed from `equipo-docs`
-- **THEN** `komodo` SHALL no longer be listed for him
+- **THEN** `vortex` SHALL no longer be listed for him
 
 ### Requirement: Sharing in the secrets screen
 
@@ -92,8 +92,8 @@ On `/me/secrets`, each of the user's secrets SHALL show the organizations it is 
 
 #### Scenario: Sharing from the form
 
-- **WHEN** `ana` edits `komodo`, picks `equipo-docs` and saves
-- **THEN** `komodo` SHALL show `equipo-docs`, and `luis` SHALL see it in his shared list
+- **WHEN** `ana` edits `vortex`, picks `equipo-docs` and saves
+- **THEN** `vortex` SHALL show `equipo-docs`, and `luis` SHALL see it in his shared list
 
 #### Scenario: No organizations
 
@@ -103,4 +103,4 @@ On `/me/secrets`, each of the user's secrets SHALL show the organizations it is 
 #### Scenario: Shared list is read-only
 
 - **WHEN** `luis` opens `/me/secrets`
-- **THEN** `komodo` SHALL be listed among the secrets shared with him, with `equipo-docs`, `ana` and the prefix `equipo-docs/`, and SHALL offer no action to edit, delete or share it
+- **THEN** `vortex` SHALL be listed among the secrets shared with him, with `equipo-docs`, `ana` and the prefix `equipo-docs/`, and SHALL offer no action to edit, delete or share it

@@ -14,7 +14,7 @@ function section(nodes: NavNode[], title: string) {
 }
 
 const SITE = {
-  "docs/index.mdx": page("Casa"),
+  "docs/index.mdx": page("Acme"),
   "docs/red/index.mdx": page("Red", "", "order: 1\n"),
   "docs/red/dns.mdx": page("DNS", "", "order: 2\n"),
   "docs/red/vpn.mdx": page("VPN", "", "order: 1\n"),
@@ -106,11 +106,11 @@ describe("readSite", () => {
   })
 
   test("the home is docs/index.mdx, or a folder page titled with the site name without it", async () => {
-    expect(pageAt(await siteOf(SITE), "").header.title).toBe("Casa")
+    expect(pageAt(await siteOf(SITE), "").header.title).toBe("Acme")
     const withoutHome = await siteOf({ "docs/red/dns.mdx": page("DNS") })
     const home = pageAt(withoutHome, "")
     expect(home.source).toBe("folder")
-    expect(home.header.title).toBe("Casa")
+    expect(home.header.title).toBe("Acme")
     expect(titles(home.children)).toEqual(["red", "Catálogo"])
   })
 
@@ -481,7 +481,7 @@ describe("readSite with styles/", () => {
         ".typeset.doc { background: url(../docs/varios/img/foto.png) }",
     })
     expect(site.styles).toBe(
-      ":root{--primary:red}\n.typeset.doc{background:url(/files/casa/varios/img/foto.png)}"
+      ":root{--primary:red}\n.typeset.doc{background:url(/files/acme/varios/img/foto.png)}"
     )
     expect(site.problems).toEqual([])
   })

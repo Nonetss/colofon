@@ -37,7 +37,7 @@ export type TransformContext = {
   pages: ReadonlySet<string>
   /** Every file under `docs/`, relative to it (`red/img/zonas.svg`). */
   files: ReadonlySet<string>
-  /** The reader route of a page path (`red/dns` → `/casa/red/dns`). */
+  /** The reader route of a page path (`red/dns` → `/acme/red/dns`). */
   routeOf: (pagePath: string) => string
   /** The URL of a file under `docs/` (`red/img/zonas.svg`). */
   fileUrlOf: (docsPath: string) => string

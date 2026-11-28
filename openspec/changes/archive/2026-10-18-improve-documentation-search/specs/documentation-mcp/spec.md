@@ -6,8 +6,8 @@ The `search` tool SHALL take a query, an optional repository slug and an optiona
 
 #### Scenario: A match in a section
 
-- **WHEN** the agent searches "inversa" and the page `/casa/red/dns` holds it under the heading "Resolución inversa"
-- **THEN** a result SHALL show the route `/casa/red/dns#resolucion-inversa`, the trail and title "Red / DNS", and the excerpt around the word
+- **WHEN** the agent searches "inversa" and the page `/acme/red/dns` holds it under the heading "Resolución inversa"
+- **THEN** a result SHALL show the route `/acme/red/dns#resolucion-inversa`, the trail and title "Red / DNS", and the excerpt around the word
 
 #### Scenario: Unknown repository
 
@@ -21,8 +21,8 @@ The `search` tool SHALL take a query, an optional repository slug and an optiona
 
 #### Scenario: Extra sections
 
-- **WHEN** the agent searches "caché ttl" and the page `/casa/red/dns` points at "Cachés" with "Rendimiento" as an extra section
-- **THEN** that result SHALL also list "Rendimiento" with the route `/casa/red/dns#rendimiento` and its excerpt
+- **WHEN** the agent searches "caché ttl" and the page `/acme/red/dns` points at "Cachés" with "Rendimiento" as an extra section
+- **THEN** that result SHALL also list "Rendimiento" with the route `/acme/red/dns#rendimiento` and its excerpt
 
 #### Scenario: Partial answer
 

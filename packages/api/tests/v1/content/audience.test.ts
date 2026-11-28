@@ -20,7 +20,7 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup()
 })
 
-const casa = storedRepository({ id: "repo-casa", slug: "casa", name: "Casa" })
+const acme = storedRepository({ id: "repo-acme", slug: "acme", name: "Acme" })
 const apuntes = storedRepository({
   id: "repo-apuntes",
   slug: "apuntes",
@@ -30,9 +30,9 @@ const apuntes = storedRepository({
 
 describe("isVisibleTo", () => {
   test("a platform repository is visible to every audience", () => {
-    expect(isVisibleTo(casa, "all")).toBe(true)
-    expect(isVisibleTo(casa, "platform")).toBe(true)
-    expect(isVisibleTo(casa, userAudience("luis"))).toBe(true)
+    expect(isVisibleTo(acme, "all")).toBe(true)
+    expect(isVisibleTo(acme, "platform")).toBe(true)
+    expect(isVisibleTo(acme, userAudience("luis"))).toBe(true)
   })
 
   test("a user's repository is visible to its owner and to a full read only", () => {
@@ -50,11 +50,11 @@ describe("isVisibleTo", () => {
 
   test("a user's audience carries what is shared with them; without one, the platform's alone", async () => {
     const store = memoryRepositoryStore([], {
-      ana: new Map([["repo-x", "Casa"]]),
+      ana: new Map([["repo-x", "Acme"]]),
     })
     expect(await audienceOfUser(null, store)).toBe("platform")
     expect(await audienceOfUser({ id: "ana" }, store)).toEqual(
-      userAudience("ana", { "repo-x": "Casa" })
+      userAudience("ana", { "repo-x": "Acme" })
     )
     expect(await audienceOfUser({ id: "luis" }, store)).toEqual(
       userAudience("luis")
@@ -69,7 +69,7 @@ async function readerWith(
 ) {
   const root = await createContentFolder({})
   cleanups.push(root.remove)
-  const store = memoryRepositoryStore([casa, apuntes])
+  const store = memoryRepositoryStore([acme, apuntes])
   const reader = createContentReader({
     cloneRoot: root.root,
     repositories: store,
@@ -99,7 +99,7 @@ describe("contentReader audiences", () => {
     const outcomes = await reader.syncAll()
     expect(
       outcomes.map(({ repository }) => repository.slug).toSorted()
-    ).toEqual(["apuntes", "casa"])
+    ).toEqual(["acme", "apuntes"])
   })
 })
 
@@ -131,7 +131,7 @@ describe("syncing a user's repository", () => {
     cleanups.push(remote.remove)
     const { reader } = await readerWith(check)
 
-    const result = await reader.sync({ ...casa, url: remote.url })
+    const result = await reader.sync({ ...acme, url: remote.url })
 
     expect(result.ok).toBe(true)
     expect(check).not.toHaveBeenCalled()

@@ -6,7 +6,7 @@ The backend SHALL keep, for each content repository it can read, a search index 
 
 #### Scenario: A word only in the body finds the page
 
-- **WHEN** the body of the page "DNS" of "Casa" says "resolución inversa" and neither its title nor its description does, and a user searches "inversa"
+- **WHEN** the body of the page "DNS" of "Acme" says "resolución inversa" and neither its title nor its description does, and a user searches "inversa"
 - **THEN** that page SHALL be returned
 
 #### Scenario: A sync updates the index
@@ -74,7 +74,7 @@ Results SHALL be ordered by relevance. A match SHALL weigh more in the title tha
 
 ### Requirement: Search result excerpt and section
 
-Each result SHALL carry the page's route, title, description and trail of groups and sections. When some word of the query is found only in the page's headings or body, the result SHALL also carry an excerpt of at most about 160 characters of the section that holds the most of the query's words (the first such section on a tie), around the first of them, cut at word boundaries and marked with an ellipsis where it is cut, with the ranges of the matched words; and its route SHALL point at that section's heading (`/casa/red/dns#resolucion-inversa`). When every word is found in the title, description, header fields or trail, the result SHALL carry no excerpt and its route SHALL be the page's.
+Each result SHALL carry the page's route, title, description and trail of groups and sections. When some word of the query is found only in the page's headings or body, the result SHALL also carry an excerpt of at most about 160 characters of the section that holds the most of the query's words (the first such section on a tie), around the first of them, cut at word boundaries and marked with an ellipsis where it is cut, with the ranges of the matched words; and its route SHALL point at that section's heading (`/acme/red/dns#resolucion-inversa`). When every word is found in the title, description, header fields or trail, the result SHALL carry no excerpt and its route SHALL be the page's.
 
 #### Scenario: Body match points at its section
 
@@ -97,8 +97,8 @@ The API SHALL expose `v1.docs.search` as a read with `GET` for signed-in users a
 
 #### Scenario: Search within a scope
 
-- **WHEN** a signed-in user calls `v1.docs.search` with the query "dns" and the repository `casa`
-- **THEN** only pages of "casa" SHALL be returned
+- **WHEN** a signed-in user calls `v1.docs.search` with the query "dns" and the repository `acme`
+- **THEN** only pages of "acme" SHALL be returned
 
 #### Scenario: Search across every repository
 

@@ -4,7 +4,7 @@ import type { TypeDefinition } from "#contract/schema/meta-schema"
 
 const index: CatalogIndex = {
   entityIds: new Map([
-    ["ubicaciones", ["casa", "hetzner"]],
+    ["ubicaciones", ["acme", "hetzner"]],
     ["vacio", []],
   ]),
   pagePaths: ["red", "red/dns"],
@@ -36,7 +36,7 @@ const machine: TypeDefinition = {
 }
 
 const schema = entitySchema(machine, index)
-const valid = { ip: "192.168.1.10", ubicacion: "casa", clase: "vm" }
+const valid = { ip: "192.168.1.10", ubicacion: "acme", clase: "vm" }
 
 describe("entitySchema", () => {
   test("accepts an entity with only its required fields", () => {
@@ -50,7 +50,7 @@ describe("entitySchema", () => {
       alta: "2026-10-15",
       discos: 2,
       contenedores: [{ name: "adguard", puertos: ["53:53/udp"] }],
-      source: "komodo",
+      source: "vortex",
       updated: "2026-10-15",
     })
     expect(result.success).toBe(true)

@@ -153,7 +153,7 @@ trusted_hosts_line() {
   if [[ -n "$TRUSTED_GIT_HOSTS" ]]; then
     printf 'TRUSTED_GIT_HOSTS=%s' "$(env_quote "$TRUSTED_GIT_HOSTS")"
   else
-    printf '# TRUSTED_GIT_HOSTS=git.casa.lan'
+    printf '# TRUSTED_GIT_HOSTS=git.acme.lan'
   fi
 }
 

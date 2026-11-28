@@ -9,18 +9,18 @@ import {
 // (line, head, hit band, label) and a zone around the first box.
 const DRAWING = `
 <svg class="doc-diagram-svg" viewBox="0 0 400 200">
-  <rect class="doc-diagram-zone" data-zone="casa" x="0" y="0" width="200" height="150" rx="8"></rect>
-  <path class="doc-diagram-edge doc-diagram-edge-accent" data-edge="0" data-from="komodo" data-to="periphery" d="M120 76 L200 76"></path>
-  <path class="doc-diagram-head doc-diagram-head-accent" data-edge="0" data-from="komodo" data-to="periphery" d="M0 0"></path>
-  <path class="doc-diagram-hit" data-edge="0" data-from="komodo" data-to="periphery" data-label="DEPLOY" data-info="Cada hora" d="M120 76 L200 76"></path>
-  <g class="doc-diagram-zone-title" data-zone="casa"><text class="doc-diagram-legend">CASA</text></g>
+  <rect class="doc-diagram-zone" data-zone="acme" x="0" y="0" width="200" height="150" rx="8"></rect>
+  <path class="doc-diagram-edge doc-diagram-edge-accent" data-edge="0" data-from="vortex" data-to="periphery" d="M120 76 L200 76"></path>
+  <path class="doc-diagram-head doc-diagram-head-accent" data-edge="0" data-from="vortex" data-to="periphery" d="M0 0"></path>
+  <path class="doc-diagram-hit" data-edge="0" data-from="vortex" data-to="periphery" data-label="DEPLOY" data-info="Cada hora" d="M120 76 L200 76"></path>
+  <g class="doc-diagram-zone-title" data-zone="acme"><text class="doc-diagram-legend">ACME</text></g>
   <g class="doc-diagram-edge-label" data-edge="0"><text class="doc-diagram-label">DEPLOY</text></g>
-  <a class="doc-diagram-box doc-diagram-link" href="/casa/komodo" data-node="komodo" data-zone="casa" data-info="Despliega">
+  <a class="doc-diagram-box doc-diagram-link" href="/acme/vortex" data-node="vortex" data-zone="acme" data-info="Despliega">
     <rect class="doc-diagram-node doc-diagram-focal"></rect>
     <text class="doc-diagram-tag">CORE</text>
-    <text class="doc-diagram-name">Komodo</text>
+    <text class="doc-diagram-name">Vortex</text>
   </a>
-  <g class="doc-diagram-box" data-node="periphery" data-needs="komodo">
+  <g class="doc-diagram-box" data-node="periphery" data-needs="vortex">
     <rect class="doc-diagram-node doc-diagram-service"></rect>
     <text class="doc-diagram-name">Periphery</text>
   </g>
@@ -66,22 +66,22 @@ afterEach(() => {
 describe("graphOf", () => {
   test("reads boxes, arrows and zones from the drawing's data", () => {
     const graph = graphOf(drawing())
-    expect(graph.boxes.get("komodo")).toEqual({
-      id: "komodo",
-      name: "Komodo",
+    expect(graph.boxes.get("vortex")).toEqual({
+      id: "vortex",
+      name: "Vortex",
       tag: "CORE",
       info: "Despliega",
-      zone: "casa",
+      zone: "acme",
       trace: false,
       needs: [],
       series: null,
       value: null,
     })
-    expect(graph.boxes.get("periphery")?.needs).toEqual(["komodo"])
+    expect(graph.boxes.get("periphery")?.needs).toEqual(["vortex"])
     expect(graph.edges).toEqual([
       {
         id: "0",
-        from: "komodo",
+        from: "vortex",
         to: "periphery",
         toZone: null,
         label: "DEPLOY",
@@ -89,21 +89,21 @@ describe("graphOf", () => {
         accent: true,
       },
     ])
-    expect(graph.zones).toEqual(new Map([["casa", "CASA"]]))
+    expect(graph.zones).toEqual(new Map([["acme", "ACME"]]))
   })
 })
 
 describe("showFor", () => {
   test("hovering a box lights it, its arrow's parts and its far end, marks what falls, and fades the rest", () => {
     const svg = drawing()
-    const card = showFor(part(svg, '[data-node="komodo"]'))
+    const card = showFor(part(svg, '[data-node="vortex"]'))
     expect(svg.classList.contains("doc-diagram-focus")).toBe(true)
     expect(lit(svg)).toEqual([
       "doc-diagram-edge:0",
       "doc-diagram-head:0",
       "doc-diagram-hit:0",
       "doc-diagram-edge-label:0",
-      "doc-diagram-box:komodo",
+      "doc-diagram-box:vortex",
       "doc-diagram-box:periphery",
     ])
     expect(
@@ -120,9 +120,9 @@ describe("showFor", () => {
   test("hovering a zone title lights the zone's frame, title and boxes", () => {
     const svg = drawing()
     showFor(part(svg, ".doc-diagram-zone-title"))
-    expect(lit(svg)).toContain("doc-diagram-zone:casa")
-    expect(lit(svg)).toContain("doc-diagram-zone-title:casa")
-    expect(lit(svg)).toContain("doc-diagram-box:komodo")
+    expect(lit(svg)).toContain("doc-diagram-zone:acme")
+    expect(lit(svg)).toContain("doc-diagram-zone-title:acme")
+    expect(lit(svg)).toContain("doc-diagram-box:vortex")
     expect(lit(svg)).not.toContain("doc-diagram-box:otro")
   })
 })
@@ -184,7 +184,7 @@ describe("setupDiagramHighlights", () => {
   test("on a touch screen the first tap on a linked box shows its card and keeps the link from opening; the second follows it", () => {
     setupDiagramHighlights()
     const svg = drawing()
-    const link = part(svg, '[data-node="komodo"]')
+    const link = part(svg, '[data-node="vortex"]')
     const name = part(link, ".doc-diagram-name")
     name.dispatchEvent(
       new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" })
@@ -193,7 +193,7 @@ describe("setupDiagramHighlights", () => {
     name.dispatchEvent(first)
     expect(first.defaultPrevented).toBe(true)
     expect(document.querySelector(".doc-diagram-tip strong")?.textContent).toBe(
-      "Komodo"
+      "Vortex"
     )
     const second = new MouseEvent("click", { bubbles: true, cancelable: true })
     name.dispatchEvent(second)

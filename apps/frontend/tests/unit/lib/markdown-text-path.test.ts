@@ -7,20 +7,20 @@ import {
 describe("isMarkdownTextPath", () => {
   test("the global and repository indexes are text paths", () => {
     expect(isMarkdownTextPath("/llms.txt")).toBe(true)
-    expect(isMarkdownTextPath("/casa/llms.txt")).toBe(true)
+    expect(isMarkdownTextPath("/acme/llms.txt")).toBe(true)
   })
 
   test("a page's or a repository home's llm.txt is a text path", () => {
-    expect(isMarkdownTextPath("/casa/llm.txt")).toBe(true)
-    expect(isMarkdownTextPath("/casa/red/dns/llm.txt")).toBe(true)
+    expect(isMarkdownTextPath("/acme/llm.txt")).toBe(true)
+    expect(isMarkdownTextPath("/acme/red/dns/llm.txt")).toBe(true)
   })
 
   test("reader pages and look-alikes are not", () => {
-    expect(isMarkdownTextPath("/casa/red/dns")).toBe(false)
+    expect(isMarkdownTextPath("/acme/red/dns")).toBe(false)
     expect(isMarkdownTextPath("/llms.txt/x")).toBe(false)
-    expect(isMarkdownTextPath("/casa/llm.txtx")).toBe(false)
+    expect(isMarkdownTextPath("/acme/llm.txtx")).toBe(false)
     expect(isMarkdownTextPath("/llm.txt")).toBe(false)
-    expect(isMarkdownTextPath("/casa/red/llms.txt")).toBe(false)
+    expect(isMarkdownTextPath("/acme/red/llms.txt")).toBe(false)
   })
 })
 
@@ -31,7 +31,7 @@ describe("isOptionalCredentialPath", () => {
       isOptionalCredentialPath("/.well-known/agent-skills/index.json")
     ).toBe(true)
     expect(
-      isOptionalCredentialPath("/.well-known/agent-skills/casa-deploy/SKILL.md")
+      isOptionalCredentialPath("/.well-known/agent-skills/acme-deploy/SKILL.md")
     ).toBe(true)
   })
 
@@ -46,16 +46,16 @@ describe("isOptionalCredentialPath", () => {
 
   test("a repository's index, the pages and look-alikes still do", () => {
     for (const path of [
-      "/casa/llms.txt",
-      "/casa/red/dns/llm.txt",
+      "/acme/llms.txt",
+      "/acme/red/dns/llm.txt",
       "/.well-known/agent-skills/",
       "/.well-known/agent-skills/../SKILL.md",
-      "/.well-known/agent-skills/casa/../colofon/SKILL.md",
-      "/.well-known/agent-skills/casa/./SKILL.md",
-      "/.well-known/agent-skills/casa//SKILL.md",
-      "/.well-known/agent-skills/casa/",
-      "/.well-known/agent-skills/Casa.tar.gz",
-      "/.well-known/agent-skills/casa.tar.gz/x",
+      "/.well-known/agent-skills/acme/../colofon/SKILL.md",
+      "/.well-known/agent-skills/acme/./SKILL.md",
+      "/.well-known/agent-skills/acme//SKILL.md",
+      "/.well-known/agent-skills/acme/",
+      "/.well-known/agent-skills/Acme.tar.gz",
+      "/.well-known/agent-skills/acme.tar.gz/x",
       "/.well-known/other",
     ])
       expect(isOptionalCredentialPath(path)).toBe(false)

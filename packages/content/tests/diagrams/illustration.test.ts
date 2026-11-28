@@ -25,7 +25,7 @@ function messages(text: string): string[] {
 function figureHtml(text: string): string {
   const { diagram } = read(text)
   if (diagram === null) throw new Error("not drawn")
-  const figure = diagramFigure(diagram, (pagePath) => `/casa/${pagePath}`)
+  const figure = diagramFigure(diagram, (pagePath) => `/acme/${pagePath}`)
   return toHtml(sanitize({ type: "root", children: [figure] }, SANITIZE_SCHEMA))
 }
 
@@ -124,7 +124,7 @@ describe("illustrations", () => {
         steps: [{ id: "a", name: "A" }],
       }),
       "docs/index.mdx": page(
-        "Casa",
+        "Acme",
         '<Diagram id="despiece" />\n\n<Diagram id="planta" />'
       ),
     })

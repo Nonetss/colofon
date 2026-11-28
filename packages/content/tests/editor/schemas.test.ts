@@ -66,7 +66,7 @@ describe("editorSchemas", () => {
     expect(machines.schema).toMatchObject({
       title: "Máquina",
       properties: {
-        ubicacion: { enum: ["casa"] },
+        ubicacion: { enum: ["acme"] },
         ficha: { enum: ["red", "red/dns"] },
       },
       required: ["ip", "ubicacion"],
@@ -104,7 +104,7 @@ describe("editorSchemas", () => {
     expect(diagram.patterns).toEqual(["diagrams/*.json"])
     const text = JSON.stringify(diagram.schema)
     expect(text).toContain(
-      '"enum":["maquinas/nas","maquinas/pve-01","ubicaciones/casa"]'
+      '"enum":["maquinas/nas","maquinas/pve-01","ubicaciones/acme"]'
     )
     expect(text).toContain('"enum":["red","red/dns"]')
     expect(text).toContain(
@@ -127,7 +127,7 @@ describe("editorSchemas", () => {
     expect(text).not.toContain('"nodes"')
     expect(text).toContain('"additionalProperties":false')
     expect(text).toContain(
-      '"enum":["maquinas/nas","maquinas/pve-01","ubicaciones/casa"]'
+      '"enum":["maquinas/nas","maquinas/pve-01","ubicaciones/acme"]'
     )
     const drawn = branches[0]
     expect(JSON.stringify(drawn)).toContain('"type":{"not":{}}')
@@ -147,7 +147,7 @@ describe("editorSchemas", () => {
     expect(text).not.toContain('"nodes"')
     expect(text).toContain('"additionalProperties":false')
     expect(text).toContain(
-      '"enum":["maquinas/nas","maquinas/pve-01","ubicaciones/casa"]'
+      '"enum":["maquinas/nas","maquinas/pve-01","ubicaciones/acme"]'
     )
   })
 
@@ -163,7 +163,7 @@ describe("editorSchemas", () => {
   test("no schema carries an entity's field values, only ids", async () => {
     const text = JSON.stringify(editorSchemas(await loadSite()))
     expect(text).not.toContain("192.168.1.10")
-    expect(text).toContain(`"casa"`)
+    expect(text).toContain(`"acme"`)
   })
 })
 

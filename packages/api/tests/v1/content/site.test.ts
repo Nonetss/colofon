@@ -160,11 +160,11 @@ describe("contentReader edit dates", () => {
 
 describe("readerRoutesOf", () => {
   test("pages go under the slug and files under the docs API, encoded", () => {
-    const routes = readerRoutesOf("casa")
-    expect(routes.routeOf("")).toBe("/casa")
-    expect(routes.routeOf("red/dns")).toBe("/casa/red/dns")
+    const routes = readerRoutesOf("acme")
+    expect(routes.routeOf("")).toBe("/acme")
+    expect(routes.routeOf("red/dns")).toBe("/acme/red/dns")
     expect(routes.fileUrlOf("red/img/mapa de red.svg")).toBe(
-      "/api/v1/docs/casa/files/red/img/mapa%20de%20red.svg"
+      "/api/v1/docs/acme/files/red/img/mapa%20de%20red.svg"
     )
   })
 })
@@ -189,7 +189,7 @@ describe("contentReader with a content folder", () => {
       })
     )
     const read = await reader.site("documentacion", "all")
-    expect(read?.declarations?.config.name).toBe("Homelab")
+    expect(read?.declarations?.config.name).toBe("Knowhow")
     expect([...(read?.declarations?.types.keys() ?? [])].toSorted()).toEqual([
       "maquinas",
       "ubicaciones",

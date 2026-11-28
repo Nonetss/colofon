@@ -10,12 +10,12 @@ import { page, siteOf } from "#tests/fixtures/site"
 const LONG_TEXT = Array.from({ length: 40 }, (_, i) => `palabra${i}`).join(" ")
 
 const SITE = {
-  "docs/index.mdx": page("Casa"),
-  "docs/red/index.mdx": page("Red", "La red de casa."),
+  "docs/index.mdx": page("Acme"),
+  "docs/red/index.mdx": page("Red", "La red de Acme."),
   "docs/red/dns.mdx": page(
     "DNS",
     [
-      "Servidor de nombres de la casa.",
+      "Servidor de nombres de Acme.",
       "",
       "## Resolución inversa",
       "",
@@ -56,11 +56,11 @@ const SERVICES = {
   "catalog/servicios/web.yaml": "name: Web\nnota: Va detrás del proxy\n",
 }
 
-const CASA = new Set(["casa"])
+const ACME = new Set(["acme"])
 
 async function searchOf(files: Record<string, string> = SITE) {
   const search = createDocsSearch()
-  search.update("casa", await siteOf(files))
+  search.update("acme", await siteOf(files))
   return search
 }
 
@@ -68,7 +68,7 @@ function answerFor(
   search: DocsSearch,
   query: string,
   limit = 20,
-  repositories: ReadonlySet<string> = CASA
+  repositories: ReadonlySet<string> = ACME
 ): SearchAnswer {
   return search.search(query, { repositories, limit, entityLimit: 5 })
 }
@@ -102,7 +102,7 @@ describe("docsSearch: what is indexed", () => {
     const search = await searchOf()
     expect(titlesFor(search, "pihole")).toEqual([])
     search.update(
-      "casa",
+      "acme",
       await siteOf({
         ...SITE,
         "docs/red/dns.mdx": page("DNS", "Ahora con pihole."),
@@ -116,8 +116,8 @@ describe("docsSearch: what is indexed", () => {
   test("updating a repository with the same site indexes nothing twice", async () => {
     const site = await siteOf(SITE)
     const search = createDocsSearch()
-    search.update("casa", site)
-    search.update("casa", site)
+    search.update("acme", site)
+    search.update("acme", site)
     expect(titlesFor(search, "vlan")).toEqual(["VLAN", "Router"])
   })
 
@@ -132,7 +132,7 @@ describe("docsSearch: what is indexed", () => {
       await siteOf({ "docs/pihole.mdx": page("Pihole", "Mi pihole.") })
     )
     expect(titlesFor(search, "pihole")).toEqual([])
-    const both = answerFor(search, "pihole", 20, new Set(["casa", "propia"]))
+    const both = answerFor(search, "pihole", 20, new Set(["acme", "propia"]))
     expect(both.hits.map((hit) => hit.repository)).toEqual(["propia"])
     expect(answerFor(search, "proxy").entities).toEqual([])
   })
@@ -236,7 +236,7 @@ describe("docsSearch: ranking", () => {
   })
 
   test("repository size does not bias the ranking", async () => {
-    const notes = page("Notas", "Aquí va el proxy de la casa.")
+    const notes = page("Notas", "Aquí va el proxy de Acme.")
     const many = Object.fromEntries(
       Array.from({ length: 50 }, (_, i) => [
         `docs/tema${i}.mdx`,
@@ -258,8 +258,8 @@ describe("docsSearch: ranking", () => {
       await siteOf({ "docs/vlan.mdx": page("VLAN", "Otra vlan.") })
     )
     const alone = titlesFor(search, "vlan")
-    const together = answerFor(search, "vlan", 20, new Set(["casa", "otra"]))
-      .hits.filter((hit) => hit.repository === "casa")
+    const together = answerFor(search, "vlan", 20, new Set(["acme", "otra"]))
+      .hits.filter((hit) => hit.repository === "acme")
       .map((hit) => hit.title)
     expect(together).toEqual(alone)
   })
@@ -402,7 +402,7 @@ describe("docsSearch: entities", () => {
     const search = await searchOf({ ...SITE, ...SERVICES })
     const [first] = answerFor(search, "DATABASE_URL").entities
     expect(first).toEqual({
-      repository: "casa",
+      repository: "acme",
       type: { id: "servicios", plural: "Servicios" },
       id: "database-url",
       label: "DATABASE_URL",
@@ -438,7 +438,7 @@ describe("docsSearch: entities", () => {
   test("at most the entity limit", async () => {
     const search = await searchOf({ ...SITE, ...SERVICES })
     const answer = search.search("servicios", {
-      repositories: CASA,
+      repositories: ACME,
       limit: 10,
       entityLimit: 2,
     })

@@ -22,7 +22,7 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup()
 })
 
-const casa = storedRepository({ id: "repo-casa", slug: "casa", name: "Casa" })
+const acme = storedRepository({ id: "repo-acme", slug: "acme", name: "Acme" })
 const trabajo = storedRepository({
   id: "repo-trabajo",
   slug: "trabajo",
@@ -35,7 +35,7 @@ function skill(name: string, description: string): string {
 
 const PLATFORM: Record<string, string> = {
   "platform/skills/colofon/SKILL.md": skill("colofon", "Cómo usar el sitio."),
-  "platform/skills/casa-deploy/SKILL.md": skill("casa-deploy", "Choca."),
+  "platform/skills/acme-deploy/SKILL.md": skill("acme-deploy", "Choca."),
   "writing/skills/colofon-docs/SKILL.md": skill(
     "colofon-docs",
     "Cómo escribir páginas."
@@ -78,8 +78,8 @@ function digest(bytes: string | Uint8Array): string {
 }
 
 const repositoryFiles = {
-  ...inClone(casa, {
-    "skills/deploy/SKILL.md": skill("deploy", "Cómo se despliega en casa."),
+  ...inClone(acme, {
+    "skills/deploy/SKILL.md": skill("deploy", "Cómo se despliega en Acme."),
     "skills/red/SKILL.md": skill("red", "La red."),
   }),
   ...inClone(trabajo, {
@@ -96,10 +96,10 @@ const trabajoDeploy =
 
 describe("skills.list", () => {
   test("without a user, only the platform's skills", async () => {
-    const handler = await setup([casa, trabajo], repositoryFiles)
+    const handler = await setup([acme, trabajo], repositoryFiles)
     const { skills } = await handler.list({ context: anonymousContext() })
     expect(skills.map((entry) => entry.name)).toEqual([
-      "casa-deploy",
+      "acme-deploy",
       "colofon",
       "colofon-docs",
     ])
@@ -107,15 +107,15 @@ describe("skills.list", () => {
   })
 
   test("with a user, the platform's then each repository's, as <slug>-<name>", async () => {
-    const handler = await setup([casa, trabajo], repositoryFiles)
+    const handler = await setup([acme, trabajo], repositoryFiles)
     const { skills } = await handler.list({ context: userContext() })
     expect(
       skills.map((entry) => [entry.name, entry.repository?.slug ?? null])
     ).toEqual([
-      ["casa-deploy", null],
+      ["acme-deploy", null],
       ["colofon", null],
       ["colofon-docs", null],
-      ["casa-red", "casa"],
+      ["acme-red", "acme"],
       ["trabajo-deploy", "trabajo"],
     ])
     expect(skills[4]).toEqual({
@@ -133,15 +133,15 @@ describe("skills.list", () => {
   test("a published name over 64 characters is left out", async () => {
     const long = "a".repeat(60)
     const handler = await setup(
-      [casa],
-      inClone(casa, { [`skills/${long}/SKILL.md`]: skill(long, "Larga.") })
+      [acme],
+      inClone(acme, { [`skills/${long}/SKILL.md`]: skill(long, "Larga.") })
     )
     const { skills } = await handler.list({ context: userContext() })
-    expect(skills.map((entry) => entry.name)).not.toContain(`casa-${long}`)
+    expect(skills.map((entry) => entry.name)).not.toContain(`acme-${long}`)
   })
 
   test("a repository without content serves no skill", async () => {
-    const handler = await setup([casa, trabajo], inClone(casa, {}))
+    const handler = await setup([acme, trabajo], inClone(acme, {}))
     const { skills } = await handler.list({ context: userContext() })
     expect(skills.filter((entry) => entry.repository !== null)).toEqual([])
   })
@@ -149,7 +149,7 @@ describe("skills.list", () => {
 
 describe("skills.get", () => {
   test("is the text the listing's digest covers, with the name rewritten", async () => {
-    const handler = await setup([casa, trabajo], repositoryFiles)
+    const handler = await setup([acme, trabajo], repositoryFiles)
     const context = userContext()
     const { skills } = await handler.list({ context })
     const got = await handler.get({
@@ -165,7 +165,7 @@ describe("skills.get", () => {
   })
 
   test("a platform skill is readable without a user, unchanged", async () => {
-    const handler = await setup([casa], repositoryFiles)
+    const handler = await setup([acme], repositoryFiles)
     const got = await handler.get({
       context: anonymousContext(),
       input: { name: "colofon" },
@@ -174,9 +174,9 @@ describe("skills.get", () => {
   })
 
   test("a content skill without a user, or an unknown name, is NOT_FOUND", async () => {
-    const handler = await setup([casa], repositoryFiles)
+    const handler = await setup([acme], repositoryFiles)
     await expectErrorCode(
-      handler.get({ context: anonymousContext(), input: { name: "casa-red" } }),
+      handler.get({ context: anonymousContext(), input: { name: "acme-red" } }),
       "NOT_FOUND"
     )
     await expectErrorCode(
@@ -186,12 +186,12 @@ describe("skills.get", () => {
   })
 
   test("a content skill whose published name is a platform skill's is the platform's", async () => {
-    const handler = await setup([casa], repositoryFiles)
+    const handler = await setup([acme], repositoryFiles)
     const got = await handler.get({
       context: userContext(),
-      input: { name: "casa-deploy" },
+      input: { name: "acme-deploy" },
     })
-    expect(got.text).toBe(skill("casa-deploy", "Choca."))
+    expect(got.text).toBe(skill("acme-deploy", "Choca."))
   })
 })
 
@@ -247,7 +247,7 @@ describe("platform skills with files", () => {
   })
 
   test("file reads SKILL.md and each listed file, and nothing else", async () => {
-    const handler = await setup([casa], repositoryFiles)
+    const handler = await setup([acme], repositoryFiles)
     const context = userContext()
     expect(
       await handler.file({
@@ -261,10 +261,10 @@ describe("platform skills with files", () => {
     })
     const skillFile = await handler.file({
       context,
-      input: { name: "casa-red", path: "SKILL.md" },
+      input: { name: "acme-red", path: "SKILL.md" },
     })
     expect(skillFile.text).toBe(
-      "---\nname: casa-red\ndescription: La red.\n---\n\n# red\n"
+      "---\nname: acme-red\ndescription: La red.\n---\n\n# red\n"
     )
     for (const path of [
       "references/no.md",

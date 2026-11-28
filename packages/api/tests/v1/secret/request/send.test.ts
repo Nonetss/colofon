@@ -9,7 +9,7 @@ import {
 
 const request: RenderedRequest = {
   method: "GET",
-  url: "https://komodo.casa.lan/read",
+  url: "https://vortex.acme.lan/read",
   headers: new Headers({ "x-api-key": "value" }),
   body: undefined,
 }

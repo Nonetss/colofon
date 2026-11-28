@@ -6,7 +6,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Current page
 
-- **WHEN** the user opens `/casa/red/dns`
+- **WHEN** the user opens `/acme/red/dns`
 - **THEN** the section "red" SHALL be expanded and the DNS link SHALL be marked as current
 
 #### Scenario: Scope "Todos"
@@ -16,7 +16,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Groups of the menu
 
-- **WHEN** the repository `casa` has a `menu.yaml` with the groups "Red" (`icono: network`) and "Datos" (listing `catalogo`)
+- **WHEN** the repository `acme` has a `menu.yaml` with the groups "Red" (`icono: network`) and "Datos" (listing `catalogo`)
 - **THEN** the sidebar SHALL show the heading "Red" with its icon and entries, then the heading "Datos" with the section "Catálogo" holding one link per catalog type
 
 #### Scenario: Entity page
@@ -50,8 +50,8 @@ A page SHALL show a header with its breadcrumbs (the repository, and the groups 
 
 #### Scenario: Breadcrumbs with a group
 
-- **WHEN** the group "Críticas" of `casa` lists `containers/komodo` and the user opens `/casa/containers/komodo/new-stack`
-- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Komodo" as a link
+- **WHEN** the group "Críticas" of `acme` lists `containers/vortex` and the user opens `/acme/containers/vortex/new-stack`
+- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Vortex" as a link
 
 #### Scenario: Long text in a table
 

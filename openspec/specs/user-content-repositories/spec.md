@@ -25,7 +25,7 @@ A content repository SHALL either belong to no user (a platform repository, as c
 
 #### Scenario: Periodic sync
 
-- **WHEN** the five-minute job runs with the platform repository `casa` and `ana`'s `apuntes`
+- **WHEN** the five-minute job runs with the platform repository `acme` and `ana`'s `apuntes`
 - **THEN** both SHALL be synced
 
 #### Scenario: Shared with the reader's organization
@@ -74,7 +74,7 @@ The backend SHALL expose to every signed-in user procedures, under `v1.content`,
 
 #### Scenario: Editing a platform repository
 
-- **WHEN** a non-admin user edits the platform repository `casa` through the owner procedures
+- **WHEN** a non-admin user edits the platform repository `acme` through the owner procedures
 - **THEN** the backend SHALL answer `NOT_FOUND`
 
 #### Scenario: Slug already used by another user
@@ -165,7 +165,7 @@ The server MAY list host names in `TRUSTED_GIT_HOSTS` (`environment-configuratio
 
 #### Scenario: Internal host that is listed
 
-- **WHEN** `TRUSTED_GIT_HOSTS` is `git.noneweb.online`, that name resolves to `10.1.1.10`, and a user adds `https://git.noneweb.online/nonete/homelab`
+- **WHEN** `TRUSTED_GIT_HOSTS` is `git.example.com`, that name resolves to `10.1.1.10`, and a user adds `https://git.example.com/acme/knowhow`
 - **THEN** the repository SHALL be stored and its sync SHALL run
 
 #### Scenario: Another internal host
@@ -175,7 +175,7 @@ The server MAY list host names in `TRUSTED_GIT_HOSTS` (`environment-configuratio
 
 #### Scenario: Plain HTTP on a listed host
 
-- **WHEN** a user adds `http://git.noneweb.online/x.git`
+- **WHEN** a user adds `http://git.example.com/x.git`
 - **THEN** the request SHALL fail input validation
 
 #### Scenario: Variable unset

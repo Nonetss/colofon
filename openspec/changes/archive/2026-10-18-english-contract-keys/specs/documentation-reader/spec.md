@@ -11,7 +11,7 @@ All three SHALL be `GET` procedures. An unknown repository, one the caller canno
 
 #### Scenario: Navigation of two repositories
 
-- **WHEN** a signed-in user reads the navigation and the repositories `casa` and `trabajo` are stored with valid content
+- **WHEN** a signed-in user reads the navigation and the repositories `acme` and `trabajo` are stored with valid content
 - **THEN** the answer SHALL list both, ordered by name, each with its tree of sections and pages
 
 #### Scenario: Repository not synced yet
@@ -75,8 +75,8 @@ A page SHALL show a header with its breadcrumbs (the repository, and the groups 
 
 #### Scenario: Breadcrumbs with a group
 
-- **WHEN** the group "Críticas" of `casa` lists `containers/komodo` and the user opens `/casa/containers/komodo/new-stack`
-- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Komodo" as a link
+- **WHEN** the group "Críticas" of `acme` lists `containers/vortex` and the user opens `/acme/containers/vortex/new-stack`
+- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Vortex" as a link
 
 #### Scenario: Long text in a table
 
@@ -104,7 +104,7 @@ The "Todos" home at `/` SHALL be written like a documentation page, not as cards
 
 #### Scenario: Repository with a menu
 
-- **WHEN** the repository `casa` has a `menu.yaml` with the groups "Red" and "Datos"
+- **WHEN** the repository `acme` has a `menu.yaml` with the groups "Red" and "Datos"
 - **THEN** its part of the home SHALL list "Red" and "Datos", each with its entries and their descriptions
 
 ### Requirement: Pages with problems
@@ -127,7 +127,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Current page
 
-- **WHEN** the user opens `/casa/red/dns`
+- **WHEN** the user opens `/acme/red/dns`
 - **THEN** the section "red" SHALL be expanded and the DNS link SHALL be marked as current
 
 #### Scenario: Scope "Todos"
@@ -137,7 +137,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Groups of the menu
 
-- **WHEN** the repository `casa` has a `menu.yaml` with the groups "Red" (`icon: network`) and "Datos" (listing `catalog`)
+- **WHEN** the repository `acme` has a `menu.yaml` with the groups "Red" (`icon: network`) and "Datos" (listing `catalog`)
 - **THEN** the sidebar SHALL show the heading "Red" with its icon and entries, then the heading "Datos" with the section "Catálogo" holding one link per catalog type
 
 #### Scenario: Entity page

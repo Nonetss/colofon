@@ -6,8 +6,8 @@ When the repository has a valid `menu.yaml`, its navigation SHALL be one group p
 
 #### Scenario: A folder shown in another group
 
-- **WHEN** the group "Críticas" lists `containers/komodo` and the group "Red" lists `network`
-- **THEN** the sidebar SHALL show "Red" with the section "network" and its pages, then "Críticas" with the section "containers/komodo" and its pages, and the URL of every page SHALL still be its file path
+- **WHEN** the group "Críticas" lists `containers/vortex` and the group "Red" lists `network`
+- **THEN** the sidebar SHALL show "Red" with the section "network" and its pages, then "Críticas" with the section "containers/vortex" and its pages, and the URL of every page SHALL still be its file path
 
 #### Scenario: A folder entry with only an index
 
@@ -16,10 +16,10 @@ When the repository has a valid `menu.yaml`, its navigation SHALL be one group p
 
 #### Scenario: Breadcrumbs follow the menu
 
-- **WHEN** the group "Críticas" lists `containers/komodo` and the user opens `containers/komodo/new-stack`
-- **THEN** its breadcrumbs SHALL be "Críticas" without a link, then "Komodo" linking to `containers/komodo`
+- **WHEN** the group "Críticas" lists `containers/vortex` and the user opens `containers/vortex/new-stack`
+- **THEN** its breadcrumbs SHALL be "Críticas" without a link, then "Vortex" linking to `containers/vortex`
 
 #### Scenario: Previous and next across groups
 
-- **WHEN** the group "Red" ends with the page `network/dns` and the next group starts with the section `containers/komodo`
-- **THEN** the next page of `network/dns` SHALL be `containers/komodo`
+- **WHEN** the group "Red" ends with the page `network/dns` and the next group starts with the section `containers/vortex`
+- **THEN** the next page of `network/dns` SHALL be `containers/vortex`

@@ -58,7 +58,7 @@ Reading a content repository SHALL report every problem it finds, not only the f
 
 #### Scenario: Unquoted colon
 
-- **WHEN** `doc.config.yaml` holds the line `nombre: Casa: la red`
+- **WHEN** `doc.config.yaml` holds the line `nombre: Acme: la red`
 - **THEN** the platform SHALL report, on `doc.config.yaml`, the line and column and that a text with `": "` inside has to go between quotes
 
 #### Scenario: Broken type does not cascade

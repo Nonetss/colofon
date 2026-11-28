@@ -15,7 +15,7 @@ The platform SHALL keep its content repositories in the database, one record per
 
 #### Scenario: Two repositories
 
-- **WHEN** an admin creates the repositories `documentacion` and `homelab`
+- **WHEN** an admin creates the repositories `documentacion` and `knowhow`
 - **THEN** both SHALL be stored, and each SHALL have its own schema catalog
 
 #### Scenario: Invalid slug
@@ -74,8 +74,8 @@ Creating a repository, or changing its `url` or `ref`, SHALL start a sync of tha
 
 #### Scenario: Deleted repository
 
-- **WHEN** an admin deletes the repository `homelab`
-- **THEN** its clone SHALL be removed and `GET /api/v1/content/schemas/homelab` SHALL answer `NOT_FOUND`
+- **WHEN** an admin deletes the repository `knowhow`
+- **THEN** its clone SHALL be removed and `GET /api/v1/content/schemas/knowhow` SHALL answer `NOT_FOUND`
 
 ### Requirement: Content admin screen
 

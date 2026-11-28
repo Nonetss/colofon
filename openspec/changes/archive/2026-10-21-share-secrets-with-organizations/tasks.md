@@ -13,9 +13,9 @@
 
 ## 3. Requests with shared secrets (packages/api)
 
-- [x] 3.1 Accept the optional `<slug>/` prefix in `placeholders.ts` (`REF`, `LEADING_NAME`, `isSecretName` fed addresses and prefixes) (design §3); verify `tests/v1/secret/request` parser tests for `{{equipo-docs/komodo.key}}`, prefixed refs inside `basic`/`base64`/`urlencode`, and `{{equipo-docs/komodo}}` reported as malformed
-- [x] 3.2 Switch the planner and masker to `UsableSecret` keyed by address, with the shared-specific refusal texts (unknown prefixed address, unreadable shared secret, duplicate address refused as ambiguous); verify planner tests for every new scenario of `secret-requests` (own and shared with the same name, shared secret's own `allowWrite`, mask label `[secret:equipo-docs/komodo.key]`)
-- [x] 3.3 In `executeRequest`, load own secrets plus `sharedSecretsOf`, record `secretNames` as addresses, and update `lastUsedAt` by secret id; verify an executor test where a member's request decrypts the owner's value, is logged under the member with `equipo-docs/komodo`, and bumps the owner's `lastUsedAt`
+- [x] 3.1 Accept the optional `<slug>/` prefix in `placeholders.ts` (`REF`, `LEADING_NAME`, `isSecretName` fed addresses and prefixes) (design §3); verify `tests/v1/secret/request` parser tests for `{{equipo-docs/vortex.key}}`, prefixed refs inside `basic`/`base64`/`urlencode`, and `{{equipo-docs/vortex}}` reported as malformed
+- [x] 3.2 Switch the planner and masker to `UsableSecret` keyed by address, with the shared-specific refusal texts (unknown prefixed address, unreadable shared secret, duplicate address refused as ambiguous); verify planner tests for every new scenario of `secret-requests` (own and shared with the same name, shared secret's own `allowWrite`, mask label `[secret:equipo-docs/vortex.key]`)
+- [x] 3.3 In `executeRequest`, load own secrets plus `sharedSecretsOf`, record `secretNames` as addresses, and update `lastUsedAt` by secret id; verify an executor test where a member's request decrypts the owner's value, is logged under the member with `equipo-docs/vortex`, and bumps the owner's `lastUsedAt`
 - [x] 3.4 Widen `usage` to the caller's calls plus anyone's calls with the caller's own secrets, with `user: { id, name }` per entry and `secretId` accepted for a shared secret (design §5); verify tests for: the owner sees a member's call, a member doesn't see another member's call, filter by a shared secret returns only the caller's calls
 
 ## 4. MCP (packages/api)

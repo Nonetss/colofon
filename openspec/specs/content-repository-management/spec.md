@@ -18,7 +18,7 @@ A repository SHALL be hosted exactly when its `url` is its own marker. The marke
 
 #### Scenario: Two repositories
 
-- **WHEN** an admin creates the repositories `documentacion` and `homelab`
+- **WHEN** an admin creates the repositories `documentacion` and `knowhow`
 - **THEN** both SHALL be stored, and each SHALL have its own schema catalog
 
 #### Scenario: Invalid slug
@@ -114,8 +114,8 @@ Creating an external repository, or changing a repository's `url` or `ref` or ma
 
 #### Scenario: Deleted repository
 
-- **WHEN** an admin deletes the repository `homelab`
-- **THEN** its clone SHALL be removed and `GET /api/v1/content/schemas/homelab` SHALL answer `NOT_FOUND`
+- **WHEN** an admin deletes the repository `knowhow`
+- **THEN** its clone SHALL be removed and `GET /api/v1/content/schemas/knowhow` SHALL answer `NOT_FOUND`
 
 #### Scenario: Deleted hosted repository
 

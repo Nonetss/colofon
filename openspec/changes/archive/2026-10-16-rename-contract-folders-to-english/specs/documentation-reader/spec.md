@@ -11,7 +11,7 @@ All three SHALL be `GET` procedures. An unknown repository, a page that does not
 
 #### Scenario: Navigation of two repositories
 
-- **WHEN** a signed-in user reads the navigation and the repositories `casa` and `trabajo` are stored with valid content
+- **WHEN** a signed-in user reads the navigation and the repositories `acme` and `trabajo` are stored with valid content
 - **THEN** the answer SHALL list both, ordered by name, each with its tree of sections and pages
 
 #### Scenario: Repository not synced yet
@@ -45,7 +45,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Current page
 
-- **WHEN** the user opens `/casa/red/dns`
+- **WHEN** the user opens `/acme/red/dns`
 - **THEN** the section "red" SHALL be expanded and the DNS link SHALL be marked as current
 
 #### Scenario: Scope "Todos"
@@ -55,7 +55,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Groups of the menu
 
-- **WHEN** the repository `casa` has a `menu.yaml` with the groups "Red" (`icono: network`) and "Datos" (listing `catalog`)
+- **WHEN** the repository `acme` has a `menu.yaml` with the groups "Red" (`icono: network`) and "Datos" (listing `catalog`)
 - **THEN** the sidebar SHALL show the heading "Red" with its icon and entries, then the heading "Datos" with the section "Catálogo" holding one link per catalog type
 
 #### Scenario: Entity page
@@ -74,18 +74,18 @@ The navbar search SHALL list the pages of the current scope (every repository in
 
 #### Scenario: Finding a page
 
-- **WHEN** the scope is "Casa" and the user types "dns" in the search
-- **THEN** the DNS page of "Casa" SHALL appear as "Red › DNS", and selecting it SHALL open `/casa/red/dns`
+- **WHEN** the scope is "Acme" and the user types "dns" in the search
+- **THEN** the DNS page of "Acme" SHALL appear as "Red › DNS", and selecting it SHALL open `/acme/red/dns`
 
 #### Scenario: Finding a catalog type
 
-- **WHEN** the scope is "Casa", the menu shows `catalog` in the group "Datos" and the user types "machines"
-- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/casa/catalog/machines`
+- **WHEN** the scope is "Acme", the menu shows `catalog` in the group "Datos" and the user types "machines"
+- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/acme/catalog/machines`
 
 #### Scenario: Finding a page by its body
 
-- **WHEN** the scope is "Casa" and the user types "inversa", a word only the body of "DNS" holds, under its heading "Resolución inversa"
-- **THEN** "Red › DNS" SHALL appear with an excerpt where "inversa" is highlighted, and selecting it SHALL open `/casa/red/dns` at that heading
+- **WHEN** the scope is "Acme" and the user types "inversa", a word only the body of "DNS" holds, under its heading "Resolución inversa"
+- **THEN** "Red › DNS" SHALL appear with an excerpt where "inversa" is highlighted, and selecting it SHALL open `/acme/red/dns` at that heading
 
 #### Scenario: Title matches come first
 
@@ -94,8 +94,8 @@ The navbar search SHALL list the pages of the current scope (every repository in
 
 #### Scenario: Search respects the scope
 
-- **WHEN** the scope is "Casa" and a page of another repository also matches
-- **THEN** only pages of "Casa" SHALL be listed
+- **WHEN** the scope is "Acme" and a page of another repository also matches
+- **THEN** only pages of "Acme" SHALL be listed
 
 #### Scenario: One character searches nothing
 

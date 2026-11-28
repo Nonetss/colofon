@@ -10,9 +10,9 @@ type DocsSearchResult = DocsSearchAnswer["results"][number]
 
 function result(overrides: Partial<DocsSearchResult> = {}): DocsSearchResult {
   return {
-    repository: { slug: "casa", name: "Casa" },
+    repository: { slug: "acme", name: "Acme" },
     path: "red/dns",
-    href: "/casa/red/dns#resolución-inversa",
+    href: "/acme/red/dns#resolución-inversa",
     title: "DNS",
     description: "Nombres",
     trail: ["Red"],
@@ -29,11 +29,11 @@ function result(overrides: Partial<DocsSearchResult> = {}): DocsSearchResult {
 
 function entity(overrides: Partial<DocsSearchEntity> = {}): DocsSearchEntity {
   return {
-    repository: { slug: "casa", name: "Casa" },
+    repository: { slug: "acme", name: "Acme" },
     type: { id: "maquinas", plural: "Máquinas" },
     id: "nas",
     label: "NAS",
-    href: "/casa/catalog/maquinas/nas",
+    href: "/acme/catalog/maquinas/nas",
     exact: false,
     ...overrides,
   }
@@ -54,13 +54,13 @@ describe("docSearchEntries", () => {
   test("keeps the server's order and maps each page with its route, keywords and excerpt", () => {
     const entries = docSearchEntries(
       answer({
-        results: [result(), result({ title: "VPN", href: "/casa/red/vpn" })],
+        results: [result(), result({ title: "VPN", href: "/acme/red/vpn" })],
       })
     )
     expect(entries.map((entry) => entry.label)).toEqual(["DNS", "VPN"])
     expect(entries[0]).toEqual({
       params: {},
-      href: "/casa/red/dns#resolución-inversa",
+      href: "/acme/red/dns#resolución-inversa",
       trail: ["Red"],
       label: "DNS",
       description: "Nombres",
@@ -84,7 +84,7 @@ describe("docSearchEntries", () => {
             sections: [
               {
                 heading: "Cachés",
-                href: "/casa/red/dns#cachés",
+                href: "/acme/red/dns#cachés",
                 excerpt: { text: "La caché", highlights: [] },
               },
             ],
@@ -95,7 +95,7 @@ describe("docSearchEntries", () => {
     expect(entry?.missing).toEqual(["zigbee"])
     expect(entry?.sections).toEqual([
       {
-        href: "/casa/red/dns#cachés",
+        href: "/acme/red/dns#cachés",
         label: "Cachés",
         excerpt: { text: "La caché", highlights: [] },
       },
@@ -113,7 +113,7 @@ describe("docSearchEntries", () => {
     const [entry] = docSearchEntries(
       answer({ allRepositories: true, results: [result()] })
     )
-    expect(entry?.trail).toEqual(["Casa", "Red"])
+    expect(entry?.trail).toEqual(["Acme", "Red"])
   })
 })
 

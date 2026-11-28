@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { ORPCError } from "@orpc/server"
 import {
-  casaDeploy,
+  acmeDeploy,
   colofon,
   colofonDiagrams,
   fakeDocs,
@@ -13,7 +13,7 @@ import { skillsTool, skillTool } from "#v1/mcp/tools/skills"
 describe("skillsTool", () => {
   test("lists each skill with its owner, description, address and files", async () => {
     const { docs, skills } = fakeDocs({
-      skillList: [colofon, colofonDiagrams, casaDeploy],
+      skillList: [colofon, colofonDiagrams, acmeDeploy],
     })
     const result = await skillsTool({ docs, skills, origin })
     expect(text(result)).toBe(
@@ -21,7 +21,7 @@ describe("skillsTool", () => {
         "- `colofon` (the platform's): Cómo usar el sitio. https://docs.example.org/.well-known/agent-skills/colofon/SKILL.md",
         "- `colofon-diagrams` (the platform's): Cómo dibujar diagramas. https://docs.example.org/.well-known/agent-skills/colofon-diagrams/SKILL.md",
         "  Files: `references/type-bar.md`, `references/type-line.md`",
-        "- `casa-deploy` (Casa's): Cómo se despliega. https://docs.example.org/.well-known/agent-skills/casa-deploy/SKILL.md",
+        "- `acme-deploy` (Acme's): Cómo se despliega. https://docs.example.org/.well-known/agent-skills/acme-deploy/SKILL.md",
         "",
         "Call skill with a name for its SKILL.md, or with a name and one of its files' paths for that file. To install them all, follow the setup procedure in the site's /llms.txt.",
       ].join("\n")
@@ -43,10 +43,10 @@ describe("skillsTool", () => {
           files: ["references/type-bar.md", "references/type-line.md"],
         },
         {
-          name: "casa-deploy",
-          repository: "casa",
+          name: "acme-deploy",
+          repository: "acme",
           description: "Cómo se despliega.",
-          url: "https://docs.example.org/.well-known/agent-skills/casa-deploy/SKILL.md",
+          url: "https://docs.example.org/.well-known/agent-skills/acme-deploy/SKILL.md",
           files: [],
         },
       ],

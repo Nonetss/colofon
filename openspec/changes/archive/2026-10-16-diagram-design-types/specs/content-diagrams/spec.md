@@ -11,8 +11,8 @@ The drawn diagram and the chain MAY declare `kindNames` (legend wording per node
 
 #### Scenario: A valid diagram
 
-- **WHEN** `diagramas/komodo.json` declares `title`, `desc`, `width: 600`, `height: 200`, the nodes `komodo` and `periphery` with their positions and an edge from `komodo` to `periphery` labelled `DEPLOY`
-- **THEN** the diagram `komodo` SHALL be valid
+- **WHEN** `diagramas/vortex.json` declares `title`, `desc`, `width: 600`, `height: 200`, the nodes `vortex` and `periphery` with their positions and an edge from `vortex` to `periphery` labelled `DEPLOY`
+- **THEN** the diagram `vortex` SHALL be valid
 
 #### Scenario: A valid chain
 
@@ -69,8 +69,8 @@ Every problem SHALL be reported on the diagram's file with the field path, and t
 
 #### Scenario: Entity box without a name
 
-- **WHEN** a box says `entity: "services/komodo"`, has no `name`, and the entity's label is "Komodo"
-- **THEN** the box SHALL be named "Komodo" and SHALL link to the entity's page
+- **WHEN** a box says `entity: "services/vortex"`, has no `name`, and the entity's label is "Vortex"
+- **THEN** the box SHALL be named "Vortex" and SHALL link to the entity's page
 
 #### Scenario: Page that does not exist
 
@@ -79,7 +79,7 @@ Every problem SHALL be reported on the diagram's file with the field path, and t
 
 #### Scenario: Connection to an undeclared node
 
-- **WHEN** an edge says `from: "komodo", to: "stacks"` and no box has the id `stacks`
+- **WHEN** an edge says `from: "vortex", to: "stacks"` and no box has the id `stacks`
 - **THEN** the diagram SHALL be reported on that edge naming `stacks`, and the edge SHALL still be drawn without that end
 
 #### Scenario: Diagonal segment
@@ -109,8 +109,8 @@ Every problem SHALL be reported on the diagram's file with the field path, and t
 
 #### Scenario: Zone that does not exist
 
-- **WHEN** the box `nas` says `zone: "casa"` and no zone has the id `casa`
-- **THEN** the diagram SHALL be reported on `nodes.<index>.zone` naming `casa`
+- **WHEN** the box `nas` says `zone: "acme"` and no zone has the id `acme`
+- **THEN** the diagram SHALL be reported on `nodes.<index>.zone` naming `acme`
 
 #### Scenario: Repeated id
 
@@ -128,8 +128,8 @@ Every problem SHALL be reported on the diagram's file with the field path, and t
 
 #### Scenario: Shown in two pages
 
-- **WHEN** the pages `index` and `containers/komodo` both hold `<Diagram id="komodo" />`
-- **THEN** both SHALL show the diagram `komodo` and no problem SHALL be reported
+- **WHEN** the pages `index` and `containers/vortex` both hold `<Diagram id="vortex" />`
+- **THEN** both SHALL show the diagram `vortex` and no problem SHALL be reported
 
 #### Scenario: Illustration
 
@@ -159,8 +159,8 @@ A box or typed item with `entity` or `page` SHALL link to its page. Every drawin
 
 #### Scenario: Text version
 
-- **WHEN** a page shows the diagram `komodo`, whose box `komodo` is `entity: "services/komodo"` with `page: containers/komodo`, with an edge to the box `periphery` (`name: "Periphery"`) labelled `DEPLOY`
-- **THEN** the figure SHALL be captioned with the diagram's title and description and its text version SHALL hold the line "Komodo → Periphery: DEPLOY", with "Komodo" linking to the page `containers/komodo`
+- **WHEN** a page shows the diagram `vortex`, whose box `vortex` is `entity: "services/vortex"` with `page: containers/vortex`, with an edge to the box `periphery` (`name: "Periphery"`) labelled `DEPLOY`
+- **THEN** the figure SHALL be captioned with the diagram's title and description and its text version SHALL hold the line "Vortex → Periphery: DEPLOY", with "Vortex" linking to the page `containers/vortex`
 
 #### Scenario: Drawn diagram
 
@@ -169,7 +169,7 @@ A box or typed item with `entity` or `page` SHALL link to its page. Every drawin
 
 #### Scenario: Hue from the zone
 
-- **WHEN** the zone `casa` has `hue: "teal"` and the box `nas`, with no hue, says `zone: "casa"`
+- **WHEN** the zone `acme` has `hue: "teal"` and the box `nas`, with no hue, says `zone: "acme"`
 - **THEN** the box `nas` SHALL be drawn in the teal hue
 
 #### Scenario: Badge
@@ -184,12 +184,12 @@ A box or typed item with `entity` or `page` SHALL link to its page. Every drawin
 
 #### Scenario: Entity node in the drawing
 
-- **WHEN** a diagram's box is `entity: "services/komodo"` and the entity has no `page`
-- **THEN** the box SHALL link to the generated page `catalogo/services/komodo`
+- **WHEN** a diagram's box is `entity: "services/vortex"` and the entity has no `page`
+- **THEN** the box SHALL link to the generated page `catalogo/services/vortex`
 
 #### Scenario: Markdown without the drawing
 
-- **WHEN** an agent reads the `llm.txt` of a page showing `komodo`
+- **WHEN** an agent reads the `llm.txt` of a page showing `vortex`
 - **THEN** the diagram SHALL appear as its caption followed by its zones and connections as text, and nothing of the drawing
 
 ### Requirement: Measured problems
@@ -226,8 +226,8 @@ Leaving, losing focus or pressing Escape SHALL clear it. On a touch screen the f
 
 #### Scenario: Hovering a box
 
-- **WHEN** a reader hovers the box `komodo`, which has an edge to `periphery` labelled `DEPLOY`
-- **THEN** `komodo`, `periphery` and that edge SHALL be lit, the rest faded, and the card SHALL list "→ Periphery" with `DEPLOY`
+- **WHEN** a reader hovers the box `vortex`, which has an edge to `periphery` labelled `DEPLOY`
+- **THEN** `vortex`, `periphery` and that edge SHALL be lit, the rest faded, and the card SHALL list "→ Periphery" with `DEPLOY`
 
 #### Scenario: What falls with a box
 

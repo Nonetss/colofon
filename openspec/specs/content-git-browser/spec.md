@@ -31,7 +31,7 @@ It SHALL answer `NOT_FOUND` for an unknown slug, for a repository that is not ho
 
 #### Scenario: External repository
 
-- **WHEN** an admin lists the root of `main` of `homelab`, an external repository
+- **WHEN** an admin lists the root of `main` of `knowhow`, an external repository
 - **THEN** the backend SHALL answer `NOT_FOUND`
 
 #### Scenario: Escaping the root

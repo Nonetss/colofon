@@ -75,14 +75,14 @@ describe("architecture-delta", () => {
 
   test("a retained box in another zone is moved, naming both zones", () => {
     const zones = [
-      { id: "casa", x: 0, y: 0, w: 150, h: 100, label: "CASA" },
+      { id: "acme", x: 0, y: 0, w: 150, h: 100, label: "ACME" },
       { id: "nube", x: 200, y: 0, w: 150, h: 100, label: "NUBE" },
     ]
     const spec = delta(
-      snapshot([box("nas", 20, 20, { zone: "casa" })], [], { zones }),
+      snapshot([box("nas", 20, 20, { zone: "acme" })], [], { zones }),
       snapshot([box("nas", 220, 20, { zone: "nube" })], [], { zones })
     )
-    expect(ledger(spec)).toEqual(["MOVIDO: nas (zona: CASA → NUBE)"])
+    expect(ledger(spec)).toEqual(["MOVIDO: nas (zona: ACME → NUBE)"])
   })
 
   test("a connection that moves one end to a retained box is rewired, and its old self dashed", () => {

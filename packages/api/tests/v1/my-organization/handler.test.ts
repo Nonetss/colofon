@@ -271,13 +271,13 @@ describe("myOrganization.update and delete", () => {
     fakeDb.queue("query.member.findFirst", ownOwner)
     fakeDb.queue(
       "query.organization.findFirst",
-      organizationRow({ id: "org-2", slug: "casa" })
+      organizationRow({ id: "org-2", slug: "acme" })
     )
 
     await expectErrorCode(
       myOrganizationHandler.update({
         context,
-        input: { id: ORG_ID, slug: "casa" },
+        input: { id: ORG_ID, slug: "acme" },
       }),
       "CONFLICT"
     )

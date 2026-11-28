@@ -65,7 +65,7 @@ export async function readDiagrams(
         file,
         line: null,
         message:
-          "El nombre del fichero es el id del diagrama: en minúsculas, sin acentos y con guiones (red-de-casa)",
+          "El nombre del fichero es el id del diagrama: en minúsculas, sin acentos y con guiones (red-de-acme)",
       })
       continue
     }

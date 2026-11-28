@@ -7,7 +7,7 @@
 ## 2. `menu.yaml` declaration
 
 - [x] 2.1 Add the `menu.yaml` meta-schema (`secciones` → `titulo`, `icono`, `descripcion`, `paginas` of text or `{ ruta, titulo, icono }`, strict keys) and read it in `loadContent` as optional `menu` in `ContentDeclarations`; verify with tests: valid menu, missing file (no problem), unknown key `orden` and a bad icon reported with field paths, declarations invalid on a structural error
-- [x] 2.2 Add section folder paths to `CatalogIndex` (alongside `pagePaths`) for the menu checks and editor schema; verify with a loader test listing `network` and `containers/komodo` for the example layout
+- [x] 2.2 Add section folder paths to `CatalogIndex` (alongside `pagePaths`) for the menu checks and editor schema; verify with a loader test listing `network` and `containers/vortex` for the example layout
 
 ## 3. Navigation from the menu
 

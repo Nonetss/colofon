@@ -103,7 +103,7 @@ solo para ella.
       mostrar los errores a los administradores.
 - [ ] Bóveda y broker de secretos: conexiones, `consultar`, `actuar`,
       `generar_secreto`, redacción y auditoría. Primer caso: Duplicati.
-- [ ] Importadores (por ejemplo, los dockers desde Komodo).
+- [ ] Importadores (por ejemplo, los dockers desde Vortex).
 - [x] Webhook del servidor git para sincronizar al hacer push.
 - [ ] Conectores SSH y de bases de datos en solo lectura.
 - [ ] Actualizar `VISION.md`: diagramas, búsqueda y `llms.txt` ya están hechos.

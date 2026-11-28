@@ -159,8 +159,8 @@ function routeSection(route: string): string | null {
 
 /**
  * The repository, page and section `route` names, in any form an agent has
- * seen: a reader route (`/casa/red/dns`), a search result's (`…#section`),
- * an index link (`https://…/casa/red/dns/llm.txt`), with or without a
+ * seen: a reader route (`/acme/red/dns`), a search result's (`…#section`),
+ * an index link (`https://…/acme/red/dns/llm.txt`), with or without a
  * trailing slash or query. Null when it names no repository.
  */
 export function parseRoute(route: string): ParsedRoute | null {

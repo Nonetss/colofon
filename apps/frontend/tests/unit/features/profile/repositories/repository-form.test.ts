@@ -170,11 +170,11 @@ describe("sharing", () => {
       sharedOrganizationIds({
         ...stored,
         organizations: [
-          { id: "org-casa", name: "Casa", slug: "casa" },
+          { id: "org-acme", name: "Acme", slug: "acme" },
           { id: "org-equipo", name: "Equipo", slug: "equipo" },
         ],
       })
-    ).toEqual(["org-casa", "org-equipo"])
+    ).toEqual(["org-acme", "org-equipo"])
   })
 })
 

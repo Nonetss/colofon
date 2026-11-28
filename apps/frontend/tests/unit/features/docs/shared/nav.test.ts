@@ -10,21 +10,21 @@ import {
 function entry(path: string, title: string) {
   return {
     path,
-    href: `/casa/${path}`,
+    href: `/acme/${path}`,
     title,
     description: `Sobre ${title}`,
     icon: null,
   }
 }
 
-const casa: DocsRepository = {
-  slug: "casa",
-  name: "Casa",
-  title: "Homelab",
+const acme: DocsRepository = {
+  slug: "acme",
+  name: "Acme",
+  title: "Knowhow",
   description: null,
   available: true,
   sharedBy: null,
-  home: { ...entry("", "Inicio"), href: "/casa" },
+  home: { ...entry("", "Inicio"), href: "/acme" },
   nodes: [
     {
       kind: "section",
@@ -43,23 +43,23 @@ const casa: DocsRepository = {
 
 describe("sectionsAbove", () => {
   test("names the sections that hold a page, outermost first", () => {
-    expect(sectionsAbove(casa.nodes, "/casa/red/vpn/wg")).toEqual([
-      "/casa/red",
-      "/casa/red/vpn",
+    expect(sectionsAbove(acme.nodes, "/acme/red/vpn/wg")).toEqual([
+      "/acme/red",
+      "/acme/red/vpn",
     ])
   })
 
   test("a section's own route opens it", () => {
-    expect(sectionsAbove(casa.nodes, "/casa/red")).toEqual(["/casa/red"])
+    expect(sectionsAbove(acme.nodes, "/acme/red")).toEqual(["/acme/red"])
   })
 
   test("a page outside every section opens nothing", () => {
-    expect(sectionsAbove(casa.nodes, "/casa")).toEqual([])
+    expect(sectionsAbove(acme.nodes, "/acme")).toEqual([])
   })
 
   test("a page outside the navigation opens the sections above its closest listed page", () => {
-    expect(sectionsAbove(menuNodes, "/casa/catalog/maquinas/nas")).toEqual([
-      "/casa/catalog",
+    expect(sectionsAbove(menuNodes, "/acme/catalog/maquinas/nas")).toEqual([
+      "/acme/catalog",
     ])
   })
 })
@@ -83,30 +83,30 @@ const menuNodes: DocsRepository["nodes"] = [
 
 describe("currentHref", () => {
   test("a listed page is its own current entry", () => {
-    expect(currentHref(casa.nodes, "/casa/red/dns")).toBe("/casa/red/dns")
+    expect(currentHref(acme.nodes, "/acme/red/dns")).toBe("/acme/red/dns")
   })
 
   test("a page outside the navigation takes the deepest listed page above it", () => {
-    expect(currentHref(menuNodes, "/casa/catalog/maquinas/nas")).toBe(
-      "/casa/catalog/maquinas"
+    expect(currentHref(menuNodes, "/acme/catalog/maquinas/nas")).toBe(
+      "/acme/catalog/maquinas"
     )
-    expect(currentHref(casa.nodes, "/casa/red/vpn/wg/extra")).toBe(
-      "/casa/red/vpn/wg"
+    expect(currentHref(acme.nodes, "/acme/red/vpn/wg/extra")).toBe(
+      "/acme/red/vpn/wg"
     )
   })
 
   test("a prefix counts only at a path boundary", () => {
-    expect(currentHref(casa.nodes, "/casa/redes")).toBeNull()
+    expect(currentHref(acme.nodes, "/acme/redes")).toBeNull()
   })
 
   test("the home and pages with nothing listed above them have no current entry", () => {
-    expect(currentHref(casa.nodes, "/casa")).toBeNull()
-    expect(currentHref(casa.nodes, "/otra/red")).toBeNull()
+    expect(currentHref(acme.nodes, "/acme")).toBeNull()
+    expect(currentHref(acme.nodes, "/otra/red")).toBeNull()
   })
 })
 
 describe("pagesMeta", () => {
-  const [red] = casa.nodes
+  const [red] = acme.nodes
 
   test("a section counts itself and every page under it", () => {
     if (red === undefined) throw new Error("fixture without sections")
@@ -129,14 +129,14 @@ describe("pagesMeta", () => {
 // The same pages, with a menu: "Red" in the group "Infraestructura", and the
 // catalog in "Datos".
 const withMenu: DocsRepository = {
-  ...casa,
+  ...acme,
   nodes: [
     {
       kind: "group",
       title: "Infraestructura",
-      description: "Lo de casa",
+      description: "Lo de Acme",
       icon: "network",
-      children: casa.nodes,
+      children: acme.nodes,
     },
     {
       kind: "group",
@@ -158,12 +158,12 @@ const withMenu: DocsRepository = {
 
 describe("navigation with menu groups", () => {
   test("the sections above a page are found through its group", () => {
-    expect(sectionsAbove(withMenu.nodes, "/casa/red/vpn/wg")).toEqual([
-      "/casa/red",
-      "/casa/red/vpn",
+    expect(sectionsAbove(withMenu.nodes, "/acme/red/vpn/wg")).toEqual([
+      "/acme/red",
+      "/acme/red/vpn",
     ])
-    expect(sectionsAbove(withMenu.nodes, "/casa/catalog/machines")).toEqual([
-      "/casa/catalog",
+    expect(sectionsAbove(withMenu.nodes, "/acme/catalog/machines")).toEqual([
+      "/acme/catalog",
     ])
   })
 
@@ -174,7 +174,7 @@ describe("navigation with menu groups", () => {
   })
 
   test("cards come in one block per group, and loose entries in their own", () => {
-    const blocks = cardBlocks([...casa.nodes, ...withMenu.nodes])
+    const blocks = cardBlocks([...acme.nodes, ...withMenu.nodes])
     expect(
       blocks.map((block) => [
         block.group?.title ?? null,

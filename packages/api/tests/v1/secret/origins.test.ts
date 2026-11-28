@@ -3,11 +3,11 @@ import { normalizeOrigin, originAllowed } from "#v1/secret/origins"
 
 describe("normalizeOrigin", () => {
   test("lowercases and drops the default port and trailing slash", () => {
-    expect(normalizeOrigin("HTTPS://Pangolin.Example.com:443/")).toBe(
-      "https://pangolin.example.com"
+    expect(normalizeOrigin("HTTPS://Skylight.Example.com:443/")).toBe(
+      "https://skylight.example.com"
     )
-    expect(normalizeOrigin("http://komodo.casa.lan:80")).toBe(
-      "http://komodo.casa.lan"
+    expect(normalizeOrigin("http://vortex.acme.lan:80")).toBe(
+      "http://vortex.acme.lan"
     )
   })
 
@@ -19,12 +19,12 @@ describe("normalizeOrigin", () => {
   })
 
   test.each([
-    "https://komodo.casa.lan/api",
-    "https://komodo.casa.lan?x=1",
-    "https://komodo.casa.lan/#top",
-    "https://user:pass@komodo.casa.lan",
-    "ftp://komodo.casa.lan",
-    "komodo.casa.lan",
+    "https://vortex.acme.lan/api",
+    "https://vortex.acme.lan?x=1",
+    "https://vortex.acme.lan/#top",
+    "https://user:pass@vortex.acme.lan",
+    "ftp://vortex.acme.lan",
+    "vortex.acme.lan",
     "https://a.*.example.com",
     "https://*.",
     "",
@@ -36,16 +36,16 @@ describe("normalizeOrigin", () => {
 describe("originAllowed", () => {
   test("allows an equal origin and nothing else without a wildcard", () => {
     expect(
-      originAllowed("https://komodo.casa.lan", "https://komodo.casa.lan")
+      originAllowed("https://vortex.acme.lan", "https://vortex.acme.lan")
     ).toBe(true)
     expect(
-      originAllowed("https://evil.example", "https://komodo.casa.lan")
+      originAllowed("https://evil.example", "https://vortex.acme.lan")
     ).toBe(false)
     expect(
-      originAllowed("http://komodo.casa.lan", "https://komodo.casa.lan")
+      originAllowed("http://vortex.acme.lan", "https://vortex.acme.lan")
     ).toBe(false)
     expect(
-      originAllowed("https://komodo.casa.lan:8443", "https://komodo.casa.lan")
+      originAllowed("https://vortex.acme.lan:8443", "https://vortex.acme.lan")
     ).toBe(false)
   })
 

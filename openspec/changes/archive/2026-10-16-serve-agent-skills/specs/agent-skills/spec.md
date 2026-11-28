@@ -24,12 +24,12 @@ The skills of a content repository (its `skills/<name>/SKILL.md`, `content-contr
 
 #### Scenario: Two projects with the same skill name
 
-- **WHEN** the repositories `casa` and `trabajo` both hold `skills/deploy/SKILL.md` and a user who can read both lists the skills
-- **THEN** the list SHALL hold `casa-deploy` and `trabajo-deploy`, each with its own repository's text and `name` rewritten to its published name
+- **WHEN** the repositories `acme` and `trabajo` both hold `skills/deploy/SKILL.md` and a user who can read both lists the skills
+- **THEN** the list SHALL hold `acme-deploy` and `trabajo-deploy`, each with its own repository's text and `name` rewritten to its published name
 
 #### Scenario: No credential
 
-- **WHEN** a request without session or API key asks for `/.well-known/agent-skills/casa-deploy/SKILL.md`
+- **WHEN** a request without session or API key asks for `/.well-known/agent-skills/acme-deploy/SKILL.md`
 - **THEN** the response SHALL be status 404
 
 ### Requirement: Skills discovery index
@@ -38,8 +38,8 @@ The web SHALL serve `/.well-known/agent-skills/index.json` as `application/json`
 
 #### Scenario: Signed-in user
 
-- **WHEN** a user who can read `casa` (holding `skills/deploy/SKILL.md`) requests the index with an API key
-- **THEN** it SHALL list `colofon`, `doc-writing` and `casa-deploy`, in that order, each with its full `url` and a digest that matches the bytes served at that `url`
+- **WHEN** a user who can read `acme` (holding `skills/deploy/SKILL.md`) requests the index with an API key
+- **THEN** it SHALL list `colofon`, `doc-writing` and `acme-deploy`, in that order, each with its full `url` and a digest that matches the bytes served at that `url`
 
 #### Scenario: Anonymous agent
 

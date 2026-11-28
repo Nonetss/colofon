@@ -6,8 +6,8 @@
 
 #### Scenario: Host answered
 
-- **WHEN** the operator answers `git.casa.lan,gitea.lan`
-- **THEN** the `.env` SHALL contain `TRUSTED_GIT_HOSTS='git.casa.lan,gitea.lan'`
+- **WHEN** the operator answers `git.acme.lan,gitea.lan`
+- **THEN** the `.env` SHALL contain `TRUSTED_GIT_HOSTS='git.acme.lan,gitea.lan'`
 
 #### Scenario: Left empty
 
@@ -16,5 +16,5 @@
 
 #### Scenario: Invalid answer
 
-- **WHEN** the operator answers `git.casa.lan:3000`
+- **WHEN** the operator answers `git.acme.lan:3000`
 - **THEN** the script SHALL exit with an error and write nothing

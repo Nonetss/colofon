@@ -11,7 +11,7 @@ All three SHALL be `GET` procedures. An unknown repository, a page that does not
 
 #### Scenario: Navigation of two repositories
 
-- **WHEN** a signed-in user reads the navigation and the repositories `casa` and `trabajo` are stored with valid content
+- **WHEN** a signed-in user reads the navigation and the repositories `acme` and `trabajo` are stored with valid content
 - **THEN** the answer SHALL list both, ordered by name, each with its tree of sections and pages
 
 #### Scenario: Repository not synced yet

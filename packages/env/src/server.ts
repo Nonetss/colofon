@@ -49,7 +49,7 @@ export const env = createEnv({
       .refine(isBase64Key, "Must be the Base64 of exactly 32 bytes")
       .optional(),
     // Internal git hosts users may add repositories from, comma separated
-    // (git.casa.lan,gitea.lan). Any other host that resolves to a private
+    // (git.acme.lan,gitea.lan). Any other host that resolves to a private
     // address is refused.
     TRUSTED_GIT_HOSTS: z.string().optional(),
     // Hosted MCP servers. Where the backend reaches the MCP runner

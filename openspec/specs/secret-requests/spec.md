@@ -11,13 +11,13 @@ The MCP `secrets` tool SHALL take no arguments and return the caller's own secre
 
 #### Scenario: Listing
 
-- **WHEN** the user has the secret `komodo` with the fields `key` and `secret` and the agent calls `secrets`
-- **THEN** the text SHALL name `komodo`, its description and origins, and the placeholders `{{komodo.key}}` and `{{komodo.secret}}`, and SHALL NOT hold either value
+- **WHEN** the user has the secret `vortex` with the fields `key` and `secret` and the agent calls `secrets`
+- **THEN** the text SHALL name `vortex`, its description and origins, and the placeholders `{{vortex.key}}` and `{{vortex.secret}}`, and SHALL NOT hold either value
 
 #### Scenario: Shared secret
 
-- **WHEN** `ana`'s `komodo` is shared with `equipo-docs` and its member `luis`'s agent calls `secrets`
-- **THEN** the text SHALL name `komodo` as shared by `ana` through `equipo-docs`, with the placeholders `{{equipo-docs/komodo.key}}` and `{{equipo-docs/komodo.secret}}`
+- **WHEN** `ana`'s `vortex` is shared with `equipo-docs` and its member `luis`'s agent calls `secrets`
+- **THEN** the text SHALL name `vortex` as shared by `ana` through `equipo-docs`, with the placeholders `{{equipo-docs/vortex.key}}` and `{{equipo-docs/vortex.secret}}`
 
 #### Scenario: No secrets
 
@@ -37,7 +37,7 @@ The tool SHALL be declared not read-only, destructive, not idempotent and open-w
 
 #### Scenario: Host header
 
-- **WHEN** the agent sends the header `Host: intranet.casa.lan` to an allowed origin
+- **WHEN** the agent sends the header `Host: intranet.acme.lan` to an allowed origin
 - **THEN** the result SHALL be a tool error naming the `host` header, and nothing SHALL be sent
 
 #### Scenario: Body on a GET
@@ -58,7 +58,7 @@ A `<ref>` is `<secret>.<field>`, where `<secret>` is either the name of one of t
 
 #### Scenario: Two headers
 
-- **WHEN** the agent sends headers `X-Api-Key: {{komodo.key}}` and `X-Api-Secret: {{komodo.secret}}`
+- **WHEN** the agent sends headers `X-Api-Key: {{vortex.key}}` and `X-Api-Secret: {{vortex.secret}}`
 - **THEN** the outgoing request SHALL carry the two stored values in those headers
 
 #### Scenario: Basic authentication
@@ -73,18 +73,18 @@ A `<ref>` is `<secret>.<field>`, where `<secret>` is either the name of one of t
 
 #### Scenario: Own secret and shared secret with the same name
 
-- **WHEN** the caller has their own `komodo` and `ana`'s `komodo` is shared with them through `equipo-docs`
-- **THEN** `{{komodo.key}}` SHALL be the caller's value and `{{equipo-docs/komodo.key}}` SHALL be `ana`'s
+- **WHEN** the caller has their own `vortex` and `ana`'s `vortex` is shared with them through `equipo-docs`
+- **THEN** `{{vortex.key}}` SHALL be the caller's value and `{{equipo-docs/vortex.key}}` SHALL be `ana`'s
 
 #### Scenario: Placeholder in the host
 
-- **WHEN** the agent calls `request` with the URL `https://{{casa.host}}/api`
+- **WHEN** the agent calls `request` with the URL `https://{{acme.host}}/api`
 - **THEN** the result SHALL be a tool error saying placeholders can't appear in the origin, and nothing SHALL be sent
 
 #### Scenario: Malformed placeholder
 
-- **WHEN** the caller has the secret `komodo` and a header value holds `{{komodo}}`
-- **THEN** the result SHALL be a tool error quoting `{{komodo}}`, and nothing SHALL be sent
+- **WHEN** the caller has the secret `vortex` and a header value holds `{{vortex}}`
+- **THEN** the result SHALL be a tool error quoting `{{vortex}}`, and nothing SHALL be sent
 
 #### Scenario: A template in the body
 
@@ -106,23 +106,23 @@ The error text SHALL name the secret and the rule, and SHALL NOT hold any value.
 
 #### Scenario: Origin not allowed
 
-- **WHEN** the agent sends `{{komodo.key}}` to `https://evil.example/collect` and `komodo` allows only `https://komodo.casa.lan`
-- **THEN** the result SHALL be a tool error naming `komodo` and the origins it allows, and no request SHALL leave the server
+- **WHEN** the agent sends `{{vortex.key}}` to `https://evil.example/collect` and `vortex` allows only `https://vortex.acme.lan`
+- **THEN** the result SHALL be a tool error naming `vortex` and the origins it allows, and no request SHALL leave the server
 
 #### Scenario: Internal service
 
-- **WHEN** the secret `pangolin` allows `http://10.0.0.5:3003` and the agent sends `GET http://10.0.0.5:3003/v1/sites` with `Authorization: Bearer {{pangolin.token}}`
+- **WHEN** the secret `skylight` allows `http://10.0.0.5:3003` and the agent sends `GET http://10.0.0.5:3003/v1/sites` with `Authorization: Bearer {{skylight.token}}`
 - **THEN** the request SHALL be sent to that private address
 
 #### Scenario: Write not allowed
 
-- **WHEN** the agent sends `DELETE` with a placeholder of `pangolin`, which has `allowWrite` false
-- **THEN** the result SHALL be a tool error saying `pangolin` only allows reading methods, and nothing SHALL be sent
+- **WHEN** the agent sends `DELETE` with a placeholder of `skylight`, which has `allowWrite` false
+- **THEN** the result SHALL be a tool error saying `skylight` only allows reading methods, and nothing SHALL be sent
 
 #### Scenario: Body not allowed
 
-- **WHEN** the agent puts `{{komodo.secret}}` in the body and `komodo` has `allowInBody` false
-- **THEN** the result SHALL be a tool error saying `komodo` can't be used in the body
+- **WHEN** the agent puts `{{vortex.secret}}` in the body and `vortex` has `allowInBody` false
+- **THEN** the result SHALL be a tool error saying `vortex` can't be used in the body
 
 #### Scenario: Two secrets, one origin
 
@@ -141,13 +141,13 @@ The error text SHALL name the secret and the rule, and SHALL NOT hold any value.
 
 #### Scenario: Shared secret not available
 
-- **WHEN** the agent uses `{{casa/komodo.key}}` and no secret `komodo` is shared with the caller through `casa`
-- **THEN** the result SHALL be a tool error naming `casa/komodo`, and nothing SHALL be sent
+- **WHEN** the agent uses `{{acme/vortex.key}}` and no secret `vortex` is shared with the caller through `acme`
+- **THEN** the result SHALL be a tool error naming `acme/vortex`, and nothing SHALL be sent
 
 #### Scenario: Shared secret's own rules
 
-- **WHEN** a member's agent sends `POST` with `{{equipo-docs/pangolin.token}}` and `pangolin` has `allowWrite` false
-- **THEN** the result SHALL be a tool error saying `equipo-docs/pangolin` only allows reading methods
+- **WHEN** a member's agent sends `POST` with `{{equipo-docs/skylight.token}}` and `skylight` has `allowWrite` false
+- **THEN** the result SHALL be a tool error saying `equipo-docs/skylight` only allows reading methods
 
 ### Requirement: Sending the request
 
@@ -173,8 +173,8 @@ The text body SHALL be cut at 1 MB (1,048,576 bytes, on a character boundary). A
 
 #### Scenario: Echoed credential
 
-- **WHEN** the service answers with a JSON body holding the value of `komodo.key`
-- **THEN** the returned body SHALL hold `[secret:komodo.key]` where the value was
+- **WHEN** the service answers with a JSON body holding the value of `vortex.key`
+- **THEN** the returned body SHALL hold `[secret:vortex.key]` where the value was
 
 #### Scenario: Echoed basic header
 

@@ -8,7 +8,7 @@ function clean(css: string) {
   return cleanStyleModule(css, {
     file: FILE,
     docsFiles: new Set(["img/fondo.png", "img/notas.txt", "red/dns.mdx"]),
-    fileUrlOf: (docsPath) => `/api/v1/docs/casa/files/${docsPath}`,
+    fileUrlOf: (docsPath) => `/api/v1/docs/acme/files/${docsPath}`,
   })
 }
 
@@ -104,7 +104,7 @@ describe("cleanStyleModule", () => {
   test("a relative path to an image under docs/ is rewritten to the reader's route", () => {
     const result = clean(".a { background-image: url(../docs/img/fondo.png) }")
     expect(result.css).toBe(
-      ".a{background-image:url(/api/v1/docs/casa/files/img/fondo.png)}"
+      ".a{background-image:url(/api/v1/docs/acme/files/img/fondo.png)}"
     )
     expect(result.problems).toEqual([])
   })
@@ -143,7 +143,7 @@ describe("cleanStyleModule", () => {
       ].join("\n")
     )
     expect(result.css).not.toContain("evil.example")
-    expect(result.css).toContain('"/api/v1/docs/casa/files/img/fondo.png"')
+    expect(result.css).toContain('"/api/v1/docs/acme/files/img/fondo.png"')
     expect(result.problems.map((problem) => problem.line)).toEqual([1, 2])
   })
 

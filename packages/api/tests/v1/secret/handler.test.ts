@@ -42,7 +42,7 @@ const equipo = organizationRow({
   name: "Equipo docs",
   slug: "equipo-docs",
 })
-const casa = organizationRow({ id: "org-casa", name: "Casa", slug: "casa" })
+const acme = organizationRow({ id: "org-acme", name: "Acme", slug: "acme" })
 
 /** `row` as the owner procedures read it, with the organizations it is shared with. */
 function withShares(
@@ -99,10 +99,10 @@ describe("secret.list", () => {
     expect(secrets).toEqual([
       {
         id: SECRET_ID,
-        name: "komodo",
+        name: "vortex",
         description: null,
         fields: ["key", "secret"],
-        origins: ["https://komodo.casa.lan"],
+        origins: ["https://vortex.acme.lan"],
         allowWrite: false,
         allowInUrl: false,
         allowInBody: false,
@@ -118,14 +118,14 @@ describe("secret.list", () => {
 
   test("lists the organizations of each own secret by name", async () => {
     fakeDb.queue("query.secret.findMany", [
-      withShares(storedRow(), [equipo, casa]),
+      withShares(storedRow(), [equipo, acme]),
     ])
     fakeDb.queue("select", [])
 
     const { secrets } = await secretHandler.list({ context })
 
     expect(secrets[0]?.organizations).toEqual([
-      { id: "org-casa", name: "Casa", slug: "casa" },
+      { id: "org-acme", name: "Acme", slug: "acme" },
       { id: "org-equipo", name: "Equipo docs", slug: "equipo-docs" },
     ])
   })
@@ -154,10 +154,10 @@ describe("secret.list", () => {
     expect(shared).toEqual([
       {
         id: anaSecret.id,
-        name: "komodo",
+        name: "vortex",
         description: null,
         fields: ["key", "secret"],
-        origins: ["https://komodo.casa.lan"],
+        origins: ["https://vortex.acme.lan"],
         allowWrite: false,
         allowInUrl: false,
         allowInBody: false,
@@ -216,12 +216,12 @@ describe("secret.create", () => {
   })
 
   const input = secretInput.create.parse({
-    name: "komodo",
+    name: "vortex",
     fields: [
       { name: "key", value: "new-key-value" },
       { name: "secret", value: "new-secret-value" },
     ],
-    origins: ["HTTPS://Komodo.Casa.Lan/"],
+    origins: ["HTTPS://Vortex.Acme.Lan/"],
     allowWrite: true,
   })
 
@@ -251,7 +251,7 @@ describe("secret.create", () => {
   })
 
   test("normalizes the origins", () => {
-    expect(input.origins).toEqual(["https://komodo.casa.lan"])
+    expect(input.origins).toEqual(["https://vortex.acme.lan"])
   })
 })
 
@@ -330,13 +330,13 @@ describe("secret.update", () => {
 
     await secretHandler.update({
       context,
-      input: { id: SECRET_ID, description: "Komodo de casa" },
+      input: { id: SECRET_ID, description: "Vortex de Acme" },
     })
 
     const [update] = fakeDb.calls("update")
     if (!update) throw new Error("no update recorded")
     expect(stepArgs(update, "set")[0]).toEqual({
-      description: "Komodo de casa",
+      description: "Vortex de Acme",
     })
   })
 
@@ -456,7 +456,7 @@ describe("secret.share", () => {
     fakeDb.queue("query.secret.findFirst", withShares(storedRow(), [equipo]))
     fakeDb.queue("query.member.findMany", [
       { ...memberRow({ organizationId: "org-equipo" }), organization: equipo },
-      { ...memberRow({ organizationId: "org-casa" }), organization: casa },
+      { ...memberRow({ organizationId: "org-acme" }), organization: acme },
     ])
     fakeDb.queue("select", [])
     fakeDb.queue("delete", [])
@@ -464,7 +464,7 @@ describe("secret.share", () => {
 
     const shared = await secretHandler.share({
       context,
-      input: { id: SECRET_ID, organizationIds: ["org-equipo", "org-casa"] },
+      input: { id: SECRET_ID, organizationIds: ["org-equipo", "org-acme"] },
     })
 
     expect(fakeDb.calls("transaction")).toHaveLength(1)
@@ -472,10 +472,10 @@ describe("secret.share", () => {
     if (!insert) throw new Error("no insert recorded")
     expect(stepArgs(insert, "values")[0]).toEqual([
       { secretId: SECRET_ID, organizationId: "org-equipo" },
-      { secretId: SECRET_ID, organizationId: "org-casa" },
+      { secretId: SECRET_ID, organizationId: "org-acme" },
     ])
     expect(shared.organizations.map((each) => each.name)).toEqual([
-      "Casa",
+      "Acme",
       "Equipo docs",
     ])
   })
@@ -538,9 +538,9 @@ describe("secret.usage", () => {
         id: first.id,
         user: { id: USER_ID, name: "Luis" },
         apiKeyId: null,
-        secretNames: ["komodo"],
+        secretNames: ["vortex"],
         method: "GET",
-        url: "https://komodo.casa.lan/read",
+        url: "https://vortex.acme.lan/read",
         outcome: "sent",
         status: 200,
         detail: null,
@@ -554,7 +554,7 @@ describe("secret.usage", () => {
   test("names who made a member's call with the caller's secret", async () => {
     const memberCall = secretUsageRow({
       userId: "luis",
-      secretNames: ["equipo-docs/komodo"],
+      secretNames: ["equipo-docs/vortex"],
     })
     fakeDb.queue("select", [
       { usage: memberCall, caller: { id: "luis", name: "Luis" } },
@@ -566,7 +566,7 @@ describe("secret.usage", () => {
     })
 
     expect(page.entries[0]?.user).toEqual({ id: "luis", name: "Luis" })
-    expect(page.entries[0]?.secretNames).toEqual(["equipo-docs/komodo"])
+    expect(page.entries[0]?.secretNames).toEqual(["equipo-docs/vortex"])
   })
 
   test("a call by a deleted user has no user", async () => {

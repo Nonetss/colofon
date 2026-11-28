@@ -25,7 +25,7 @@ The earlier documentation site is a static Astro build: its `llms.txt.ts` page b
 
 ### Routes in Astro, next to the reader
 
-`src/pages/llms.txt.ts`, `src/pages/[repo]/llms.txt.ts` and `src/pages/[repo]/[...path]/llm.txt.ts` as `APIRoute` `GET` handlers, using `createServerClient(Astro.request)` like `[repo]/[...path].astro`. Astro ranks a static final segment above the bare rest route, so `/casa/red/dns/llm.txt` reaches the text route and `/casa/llm.txt` matches it with an empty `path`. `NOT_FOUND`/`BAD_REQUEST` from the backend become a plain 404 (`isMissing` from the reader route moves to a shared helper so both use it).
+`src/pages/llms.txt.ts`, `src/pages/[repo]/llms.txt.ts` and `src/pages/[repo]/[...path]/llm.txt.ts` as `APIRoute` `GET` handlers, using `createServerClient(Astro.request)` like `[repo]/[...path].astro`. Astro ranks a static final segment above the bare rest route, so `/acme/red/dns/llm.txt` reaches the text route and `/acme/llm.txt` matches it with an empty `path`. `NOT_FOUND`/`BAD_REQUEST` from the backend become a plain 404 (`isMissing` from the reader route moves to a shared helper so both use it).
 
 *Alternative:* a backend Hono route serving the text. Rejected: the Markdown writer lives in the frontend (hast → mdast), and the gateway would need a new mapping.
 

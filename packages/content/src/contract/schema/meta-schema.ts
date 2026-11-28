@@ -135,7 +135,7 @@ export function createMetaSchemas(options: MetaSchemaOptions = {}) {
       z.strictObject({
         type: z.enum(SCALAR_FIELD_KINDS).meta({
           description:
-            "Tipo del campo. `page` es la ruta de una página de docs/ (contenedores/komodo)",
+            "Tipo del campo. `page` es la ruta de una página de docs/ (contenedores/vortex)",
         }),
         ...modifiers,
       }),

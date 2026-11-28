@@ -90,7 +90,7 @@ export function cleanDiagramOf(
 
 /** The figure's HTML after the page sanitizer, as a reader gets it. */
 export function htmlOf(diagram: Diagram): string {
-  const figure = diagramFigure(diagram, (pagePath) => `/casa/${pagePath}`)
+  const figure = diagramFigure(diagram, (pagePath) => `/acme/${pagePath}`)
   return toHtml(sanitize({ type: "root", children: [figure] }, SANITIZE_SCHEMA))
 }
 

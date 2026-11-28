@@ -12,7 +12,7 @@ describe("matchesSearch", () => {
   test("matches the name or the slug, ignoring case and accents", () => {
     expect(matchesSearch(manual, "MAN")).toBe(true)
     expect(matchesSearch(manual, "operacion")).toBe(true)
-    expect(matchesSearch({ name: "Docs", slug: "homelab" }, "lab")).toBe(true)
+    expect(matchesSearch({ name: "Docs", slug: "knowhow" }, "how")).toBe(true)
   })
 
   test("every word must appear, in any order", () => {

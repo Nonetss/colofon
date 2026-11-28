@@ -13,7 +13,7 @@ See proposal.md for the motivation. Today `features/docs/page/model/interactive-
 
 **Non-Goals:**
 - Free-text filters per column (the earlier site had them for columns with many values). The shared column filter lists every value with a search box, and the toolbar box takes `column:value`, which covers the same need.
-- The earlier site's chart bars that filter a table, and its old hash links (`/webs/#pangolin`).
+- The earlier site's chart bars that filter a table, and its old hash links (`/webs/#skylight`).
 - Resizing or reordering columns.
 
 ## Decisions

@@ -262,8 +262,8 @@ The navbar search SHALL remember, in the browser's `localStorage` and scoped to 
 
 #### Scenario: Recent pages are suggested first
 
-- **WHEN** the user has opened `/casa/red/dns` and then `/casa/red/vlan`, navigates to `/colofon/frontend` and opens the search dialog without typing
-- **THEN** a "Recientes" group SHALL list "Casa › Red › VLAN" and then "Casa › Red › DNS"
+- **WHEN** the user has opened `/acme/red/dns` and then `/acme/red/vlan`, navigates to `/colofon/frontend` and opens the search dialog without typing
+- **THEN** a "Recientes" group SHALL list "Acme › Red › VLAN" and then "Acme › Red › DNS"
 
 #### Scenario: Current page is not suggested as recent
 
@@ -516,10 +516,10 @@ searchable. Opening a record page SHALL NOT add it to the "Recientes" group.
 
 #### Scenario: Finding a documentation page by title
 
-- **WHEN** the scope is "Casa" and the user types "dns"
+- **WHEN** the scope is "Acme" and the user types "dns"
 - **THEN** a result reading "Red › DNS" SHALL appear in the documentation
   group, and selecting it SHALL close the dialog and navigate to
-  `/casa/red/dns`
+  `/acme/red/dns`
 
 #### Scenario: Excerpt replaces the description
 
@@ -547,12 +547,12 @@ searchable. Opening a record page SHALL NOT add it to the "Recientes" group.
 
 #### Scenario: Current record is marked
 
-- **WHEN** the user is on `/casa/red/dns` and that page appears in the results
+- **WHEN** the user is on `/acme/red/dns` and that page appears in the results
 - **THEN** that result SHALL be visually marked as the current page
 
 #### Scenario: Record pages are not recorded as recent
 
-- **WHEN** the user visits `/casa/red/dns` and later opens the search dialog
+- **WHEN** the user visits `/acme/red/dns` and later opens the search dialog
   without typing
 - **THEN** the "Recientes" group SHALL NOT include that page
 

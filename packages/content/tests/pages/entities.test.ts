@@ -6,10 +6,10 @@ import { loadContent } from "#contract/read/declarations"
 import { type EntitiesContext, entitiesTable } from "#pages/entities"
 import { type ContentDir, createContentDir } from "#tests/fixtures/content-dir"
 
-// A catalog shaped like the example homelab: services grouped by an enum,
+// A catalog shaped like the example site: services grouped by an enum,
 // machines labelled by an optional field and pointing at a location.
 const FILES: Record<string, string> = {
-  "doc.config.yaml": 'name: Homelab\ncontract: "2"\n',
+  "doc.config.yaml": 'name: Knowhow\ncontract: "2"\n',
   "catalog/locations/_type.yaml": [
     "name: Location",
     "plural: Locations",
@@ -47,8 +47,8 @@ const FILES: Record<string, string> = {
     "  machine: { type: ref, to: machines }",
     "  page: { type: page, optional: true }",
   ].join("\n"),
-  "catalog/services/komodo.yaml":
-    "name: Komodo\ncategory: containers\nurl: https://komodo.example\nmachine: docker-01\npage: containers/komodo\n",
+  "catalog/services/vortex.yaml":
+    "name: Vortex\ncategory: containers\nurl: https://vortex.example\nmachine: docker-01\npage: containers/vortex\n",
   "catalog/services/adguard.yaml":
     "name: AdGuard\ncategory: network\nmachine: docker-01\n",
   "catalog/services/duplicati.yaml":
@@ -66,7 +66,7 @@ const FILES: Record<string, string> = {
     "fields:",
     "  tag: { type: integer }",
   ].join("\n"),
-  "docs/containers/komodo.mdx": "---\ntitle: Komodo\n---\n",
+  "docs/containers/vortex.mdx": "---\ntitle: Vortex\n---\n",
 }
 
 let dir: ContentDir
@@ -84,7 +84,7 @@ afterAll(() => dir.remove())
 function context(over: Partial<EntitiesContext> = {}): EntitiesContext {
   return {
     catalog,
-    routeOf: (pagePath) => `/casa/${pagePath}`,
+    routeOf: (pagePath) => `/acme/${pagePath}`,
     titleOf: (pagePath) => `Título de ${pagePath}`,
     ...over,
   }
@@ -173,20 +173,20 @@ describe("entitiesTable", () => {
   test("the entity with a page links to it; one without links to its catalog page", () => {
     const { html } = render({ type: "services", columns: "name" })
     expect(html).toContain(
-      '<td><a href="/casa/containers/komodo">Komodo</a></td>'
+      '<td><a href="/acme/containers/vortex">Vortex</a></td>'
     )
     expect(html).toContain(
-      '<td><a href="/casa/catalog/services/adguard">AdGuard</a></td>'
+      '<td><a href="/acme/catalog/services/adguard">AdGuard</a></td>'
     )
   })
 
   test("cells by kind: url, ficha, booleano and lista", () => {
     const services = render({ type: "services", columns: "name,url,page" })
     expect(services.html).toContain(
-      '<a href="https://komodo.example">https://komodo.example</a>'
+      '<a href="https://vortex.example">https://vortex.example</a>'
     )
     expect(services.html).toContain(
-      '<a href="/casa/containers/komodo">Título de containers/komodo</a>'
+      '<a href="/acme/containers/vortex">Título de containers/vortex</a>'
     )
     const machines = render({ type: "machines", columns: "id,virtual,tags" })
     expect(rowsOf(machines.html)).toEqual([
@@ -200,7 +200,7 @@ describe("entitiesTable", () => {
     expect(rowsOf(html).map(([name]) => name)).toEqual([
       "AdGuard",
       "Duplicati",
-      "Komodo",
+      "Vortex",
     ])
   })
 

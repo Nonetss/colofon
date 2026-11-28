@@ -7,7 +7,7 @@ de [`docs/human/`](docs/human/README.md) y en las specs de `openspec/specs/`.
 ## El propósito
 
 Una **plataforma para documentar sistemas** (la infraestructura del trabajo,
-un homelab o cualquier otra cosa) que sirva por igual a **personas** y a
+un proyecto personal o cualquier otra cosa) que sirva por igual a **personas** y a
 **agentes de IA**.
 
 La idea nace de la documentación de la infraestructura del trabajo. Con su
@@ -95,7 +95,7 @@ ve quien edita y la lee la IA.
 - **Una entidad por fichero.** Diffs limpios, y la IA toca una cosa sin
   reescribir un YAML de miles de líneas.
 - **Procedencia.** Toda entidad admite `fuente` (de dónde sale el dato:
-  `manual`, `komodo`…) y `actualizado` (la fecha del dato).
+  `manual`, `vortex`…) y `actualizado` (la fecha del dato).
 - **Referencias.** Una ficha declara de qué habla con los campos que el sitio
   añade a la cabecera en `doc.config.yaml` (`maquinas: [nas]`,
   `frutas: [manzana]`). Eso permite, en cada entidad, la lista de "fichas que
@@ -166,14 +166,14 @@ un binario de Go, y la interacción habría que añadirla encima).
 ### Skills (pendiente)
 
 La idea: le dices a un agente "en esta web están las skills de mi trabajo"
-(o de mi homelab), y él las descubre, se las trae y a partir de ahí sabe
+(o de un proyecto personal), y él las descubre, se las trae y a partir de ahí sabe
 trabajar con la plataforma desde cualquier proyecto.
 
 - **Dos conjuntos.** Las **de la plataforma**, en este repositorio y comunes a
   cualquier sitio: cómo se escribe una ficha, cómo se hace un diagrama, cómo
   se usan el MCP y las conexiones. Y las **del contenido**, en `skills/` del
   repositorio de contenido: lo propio de ese trabajo ("todo se despliega con
-  Komodo", "antes de tocar la red, mira X").
+  Vortex", "antes de tocar la red, mira X").
 - **Descubrimiento.** `llms.txt` las anuncia; `/skills/index.json` las lista
   con su versión; `/skills/<nombre>/SKILL.md` las sirve en el formato estándar
   de Agent Skills; el MCP también las ofrece.
@@ -197,7 +197,7 @@ Auth, para que cualquier agente consulte la documentación:
 
 ### Bóveda y broker de secretos (pendiente)
 
-La pieza central. Quiero poder documentar Komodo, Pangolin o Duplicati sin
+La pieza central. Quiero poder documentar Vortex, Skylight o Duplicati sin
 pasarle nunca una contraseña a la IA, y que sirva para **cualquier app** sin
 tener que programar cada una.
 
@@ -206,14 +206,14 @@ leer: ni en el chat, ni en un `.env` local, ni en un fichero del repo (un
 agente con Bash puede leer cualquier cosa del disco). Los secretos viven
 cifrados en el backend, y la IA solo tiene un mando a distancia.
 
-**Conexiones genéricas.** No se programa "esto es Komodo". Se da de alta una
+**Conexiones genéricas.** No se programa "esto es Vortex". Se da de alta una
 *conexión* con:
 
 - una **URL base fija**;
 - una **autenticación declarativa** con huecos para los secretos, que cubre
   casi todo con pocos tipos:
-  - cabeceras (`X-Api-Key: {{api_key}}`, como Komodo);
-  - bearer (`Authorization: Bearer {{token}}`, como Pangolin);
+  - cabeceras (`X-Api-Key: {{api_key}}`, como Vortex);
+  - bearer (`Authorization: Bearer {{token}}`, como Skylight);
   - basic, o un parámetro en la URL;
   - **login previo**: una petición con la contraseña devuelve un token, que se
     extrae, se cachea y se inyecta (como Duplicati);
@@ -252,14 +252,14 @@ de datos sin conocerla.
 2. **Secretos propios en la respuesta.** Antes de devolver nada, se borra el
    valor de cada secreto de la conexión, también en base64 y codificado para
    URL.
-3. **Secretos de terceros en la respuesta.** Komodo devuelve las variables de
+3. **Secretos de terceros en la respuesta.** Vortex devuelve las variables de
    entorno de los stacks, y Duplicati sus passphrases. Se redactan con reglas
    (claves como `password`, `secret`, `token`, `key`…) y con detectores de
    formatos conocidos. Seamos honestos: lo que se garantiza es que **tus
    credenciales** no llegan a la IA; lo de terceros se mitiga, no se
    garantiza.
 4. **Que no rompa nada.** Cada conexión declara qué rutas son de lectura y
-   cuáles de escritura (Komodo es RPC, así que va por ruta, no por método
+   cuáles de escritura (Vortex es RPC, así que va por ruta, no por método
    HTTP). Por defecto solo lectura.
 5. **Auditoría.** Cada llamada queda registrada: quién, con qué conexión, a qué
    ruta y con qué resultado.
@@ -271,7 +271,7 @@ justo el caso de las referencias a secretos.
 
 ### Importadores (pendiente)
 
-Comandos como "sincroniza los dockers desde la conexión de Komodo" que piden
+Comandos como "sincroniza los dockers desde la conexión de Vortex" que piden
 los datos al broker y escriben las entidades del catálogo, validadas contra su
 esquema. Los datos grandes (las 3.000 líneas de dockers de la documentación
 anterior) no pasan por el modelo, y regenerarlos es un comando en vez de una

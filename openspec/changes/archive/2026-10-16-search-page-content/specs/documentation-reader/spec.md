@@ -6,18 +6,18 @@ The navbar search SHALL list the pages of the current scope (every repository in
 
 #### Scenario: Finding a page
 
-- **WHEN** the scope is "Casa" and the user types "dns" in the search
-- **THEN** the DNS page of "Casa" SHALL appear as "Red › DNS", and selecting it SHALL open `/casa/red/dns`
+- **WHEN** the scope is "Acme" and the user types "dns" in the search
+- **THEN** the DNS page of "Acme" SHALL appear as "Red › DNS", and selecting it SHALL open `/acme/red/dns`
 
 #### Scenario: Finding a catalog type
 
-- **WHEN** the scope is "Casa", the menu shows `catalogo` in the group "Datos" and the user types "machines"
-- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/casa/catalogo/machines`
+- **WHEN** the scope is "Acme", the menu shows `catalogo` in the group "Datos" and the user types "machines"
+- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/acme/catalogo/machines`
 
 #### Scenario: Finding a page by its body
 
-- **WHEN** the scope is "Casa" and the user types "inversa", a word only the body of "DNS" holds, under its heading "Resolución inversa"
-- **THEN** "Red › DNS" SHALL appear with an excerpt where "inversa" is highlighted, and selecting it SHALL open `/casa/red/dns` at that heading
+- **WHEN** the scope is "Acme" and the user types "inversa", a word only the body of "DNS" holds, under its heading "Resolución inversa"
+- **THEN** "Red › DNS" SHALL appear with an excerpt where "inversa" is highlighted, and selecting it SHALL open `/acme/red/dns` at that heading
 
 #### Scenario: Title matches come first
 
@@ -26,8 +26,8 @@ The navbar search SHALL list the pages of the current scope (every repository in
 
 #### Scenario: Search respects the scope
 
-- **WHEN** the scope is "Casa" and a page of another repository also matches
-- **THEN** only pages of "Casa" SHALL be listed
+- **WHEN** the scope is "Acme" and a page of another repository also matches
+- **THEN** only pages of "Acme" SHALL be listed
 
 #### Scenario: One character searches nothing
 

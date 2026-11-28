@@ -14,18 +14,18 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 
 #### Scenario: Finding a page
 
-- **WHEN** the scope is "Casa" and the user types "dns" in the search
-- **THEN** the DNS page of "Casa" SHALL appear as "Red › DNS", and selecting it SHALL open `/casa/red/dns`
+- **WHEN** the scope is "Acme" and the user types "dns" in the search
+- **THEN** the DNS page of "Acme" SHALL appear as "Red › DNS", and selecting it SHALL open `/acme/red/dns`
 
 #### Scenario: Finding a catalog type
 
-- **WHEN** the scope is "Casa", the menu shows `catalog` in the group "Datos" and the user types "machines"
-- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/casa/catalog/machines`
+- **WHEN** the scope is "Acme", the menu shows `catalog` in the group "Datos" and the user types "machines"
+- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/acme/catalog/machines`
 
 #### Scenario: Finding a page by its body
 
-- **WHEN** the scope is "Casa" and the user types "inversa", a word only the body of "DNS" holds, under its heading "Resolución inversa"
-- **THEN** "Red › DNS" SHALL appear with an excerpt where "inversa" is highlighted, and selecting it SHALL open `/casa/red/dns` at that heading
+- **WHEN** the scope is "Acme" and the user types "inversa", a word only the body of "DNS" holds, under its heading "Resolución inversa"
+- **THEN** "Red › DNS" SHALL appear with an excerpt where "inversa" is highlighted, and selecting it SHALL open `/acme/red/dns` at that heading
 
 #### Scenario: Title matches come first
 
@@ -34,8 +34,8 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 
 #### Scenario: Search respects the scope
 
-- **WHEN** the scope is "Casa" and a page of another repository also matches
-- **THEN** only pages of "Casa" SHALL be listed
+- **WHEN** the scope is "Acme" and a page of another repository also matches
+- **THEN** only pages of "Acme" SHALL be listed
 
 #### Scenario: One character searches nothing
 
@@ -45,7 +45,7 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 #### Scenario: Extra sections under a page
 
 - **WHEN** the search returns "Red › DNS" pointing at "Cachés" with "Rendimiento" as an extra section
-- **THEN** "Rendimiento" SHALL be listed indented right under "Red › DNS" with its excerpt, and selecting it SHALL open `/casa/red/dns#rendimiento`
+- **THEN** "Rendimiento" SHALL be listed indented right under "Red › DNS" with its excerpt, and selecting it SHALL open `/acme/red/dns#rendimiento`
 
 #### Scenario: Partial results
 
@@ -64,13 +64,13 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 
 #### Scenario: Switching to every repository
 
-- **WHEN** the scope is "Casa", the dialog is open and the user switches it to "Todos"
-- **THEN** the results SHALL come from every readable repository with each trail starting with the repository's name, and the reader's scope SHALL still be "Casa" once the dialog closes
+- **WHEN** the scope is "Acme", the dialog is open and the user switches it to "Todos"
+- **THEN** the results SHALL come from every readable repository with each trail starting with the repository's name, and the reader's scope SHALL still be "Acme" once the dialog closes
 
 #### Scenario: Tab switches the scope
 
-- **WHEN** the scope is "Casa", the user has typed "dns" and presses Tab in the search field
-- **THEN** the switch SHALL be set to "Todos", the results of every repository SHALL be listed and the focus SHALL stay in the field; pressing Tab again SHALL set it back to "Casa"
+- **WHEN** the scope is "Acme", the user has typed "dns" and presses Tab in the search field
+- **THEN** the switch SHALL be set to "Todos", the results of every repository SHALL be listed and the focus SHALL stay in the field; pressing Tab again SHALL set it back to "Acme"
 
 #### Scenario: Tab without a switch
 
@@ -79,7 +79,7 @@ When the reader's scope is a repository, the dialog SHALL show a switch between 
 
 #### Scenario: Nothing in the scope
 
-- **WHEN** the scope is "Casa", nothing in "Casa" matches "pihole" and the user picks the empty state's offer
+- **WHEN** the scope is "Acme", nothing in "Acme" matches "pihole" and the user picks the empty state's offer
 - **THEN** the switch SHALL be set to "Todos" and the results of every repository SHALL be listed
 
 #### Scenario: The switch resets

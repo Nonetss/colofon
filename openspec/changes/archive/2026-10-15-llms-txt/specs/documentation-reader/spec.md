@@ -11,20 +11,20 @@ An unknown repository or page SHALL render the not-found page with status 404. E
 
 #### Scenario: Opening a page
 
-- **WHEN** a signed-in user opens `/casa/red/dns`
+- **WHEN** a signed-in user opens `/acme/red/dns`
 - **THEN** the response SHALL hold the page's title, description and body in its HTML
 
 #### Scenario: Opening a page with an API key
 
-- **WHEN** a request without cookies sends a valid key in `x-api-key` to `/casa/red/dns`
+- **WHEN** a request without cookies sends a valid key in `x-api-key` to `/acme/red/dns`
 - **THEN** the response SHALL hold the page's title, description and body in its HTML, read as the key's owner
 
 #### Scenario: Unknown page
 
-- **WHEN** a signed-in user opens `/casa/no-existe`
+- **WHEN** a signed-in user opens `/acme/no-existe`
 - **THEN** the not-found page SHALL render with status 404
 
 #### Scenario: Signed-out visitor
 
-- **WHEN** a visitor without a session opens `/casa/red/dns`
+- **WHEN** a visitor without a session opens `/acme/red/dns`
 - **THEN** they SHALL be redirected to the login page

@@ -43,7 +43,7 @@ Every tool SHALL be declared read-only and idempotent, and SHALL NOT change any 
 
 #### Scenario: Unknown page
 
-- **WHEN** the agent calls `read` with the route `/casa/no-existe`
+- **WHEN** the agent calls `read` with the route `/acme/no-existe`
 - **THEN** the result SHALL be marked as an error, with a text saying that page does not exist
 
 #### Scenario: Missing argument
@@ -57,8 +57,8 @@ The `repositories` tool SHALL take no arguments and return every content reposit
 
 #### Scenario: Two repositories
 
-- **WHEN** the repositories `casa` (with content) and `nuevo` (not synced yet) exist and the agent calls `repositories`
-- **THEN** the result SHALL list `casa` with its title and `llms.txt` address, and `nuevo` marked as having no content yet
+- **WHEN** the repositories `acme` (with content) and `nuevo` (not synced yet) exist and the agent calls `repositories`
+- **THEN** the result SHALL list `acme` with its title and `llms.txt` address, and `nuevo` marked as having no content yet
 
 ### Requirement: Index tool
 
@@ -71,8 +71,8 @@ The `index` tool SHALL take an optional repository slug. Without it, it SHALL re
 
 #### Scenario: One repository
 
-- **WHEN** the agent calls `index` with `repository: "casa"`
-- **THEN** the text SHALL be identical to what `/casa/llms.txt` answers the same user
+- **WHEN** the agent calls `index` with `repository: "acme"`
+- **THEN** the text SHALL be identical to what `/acme/llms.txt` answers the same user
 
 #### Scenario: Unknown repository
 
@@ -85,8 +85,8 @@ The `search` tool SHALL take a query, an optional repository slug and an optiona
 
 #### Scenario: A match in a section
 
-- **WHEN** the agent searches "inversa" and the page `/casa/red/dns` holds it under the heading "Resolución inversa"
-- **THEN** a result SHALL show the route `/casa/red/dns#resolucion-inversa`, the trail and title "Red / DNS", and the excerpt around the word
+- **WHEN** the agent searches "inversa" and the page `/acme/red/dns` holds it under the heading "Resolución inversa"
+- **THEN** a result SHALL show the route `/acme/red/dns#resolucion-inversa`, the trail and title "Red / DNS", and the excerpt around the word
 
 #### Scenario: Unknown repository
 
@@ -104,15 +104,15 @@ The `read` tool SHALL take a route to a page and return that page as Markdown: a
 
 #### Scenario: Route from a search result
 
-- **WHEN** the agent calls `read` with `/casa/red/dns#resolucion-inversa`
-- **THEN** the text SHALL start with `Location: Casa / Red / DNS (https://docs.example.org/casa/red/dns)` followed by the whole page `/casa/red/dns` as Markdown, identical to `/casa/red/dns/llm.txt`
+- **WHEN** the agent calls `read` with `/acme/red/dns#resolucion-inversa`
+- **THEN** the text SHALL start with `Location: Acme / Red / DNS (https://docs.example.org/acme/red/dns)` followed by the whole page `/acme/red/dns` as Markdown, identical to `/acme/red/dns/llm.txt`
 
 #### Scenario: Link from the index
 
-- **WHEN** the agent calls `read` with `https://docs.example.org/casa/red/dns/llm.txt` and the public origin is `https://docs.example.org`
-- **THEN** the text SHALL be the page `/casa/red/dns` as Markdown
+- **WHEN** the agent calls `read` with `https://docs.example.org/acme/red/dns/llm.txt` and the public origin is `https://docs.example.org`
+- **THEN** the text SHALL be the page `/acme/red/dns` as Markdown
 
 #### Scenario: Repository home
 
-- **WHEN** the agent calls `read` with `/casa`
-- **THEN** the text SHALL be the Markdown of the home of `casa`
+- **WHEN** the agent calls `read` with `/acme`
+- **THEN** the text SHALL be the Markdown of the home of `acme`

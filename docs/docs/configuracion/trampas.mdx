@@ -15,7 +15,7 @@ updated: 2026-10-18
 | En un servidor por `http`, el inicio de sesión no hace nada | Las cookies de sesión son `Secure`: sobre `http` plano el navegador solo las guarda en `localhost` | Sirve la web por `https` |
 | El retorno de OIDC va a una dirección que no existe | `BETTER_AUTH_URL` apunta al puerto del backend y no al origen público | Ponle el mismo valor que `CORS_ORIGIN` |
 | Los enlaces de `llms.txt` llevan otro origen o `http` en vez de `https` | El frontend no tiene `CORS_ORIGIN` y usa el de la petición, que detrás de un proxy TLS puede venir mal | Define `CORS_ORIGIN` con la URL pública |
-| Añadir un repositorio de un servidor git de casa se rechaza | Su host resuelve a una dirección privada y no está en `TRUSTED_GIT_HOSTS` | Añade el nombre exacto del host a `TRUSTED_GIT_HOSTS` y reinicia el backend |
+| Añadir un repositorio de un servidor git interno se rechaza | Su host resuelve a una dirección privada y no está en `TRUSTED_GIT_HOSTS` | Añade el nombre exacto del host a `TRUSTED_GIT_HOSTS` y reinicia el backend |
 | Los secretos o las credenciales git aparecen desactivados | Falta `SECRETS_ENCRYPTION_KEY` | Defínela (ver [Configuración](index.mdx)) |
 | `bun run postgres:start` falla porque el puerto 5432 está ocupado | Ya hay otro PostgreSQL en la máquina | Pon otro puerto en `POSTGRES_PORT` y el mismo en `DATABASE_URL` |
 

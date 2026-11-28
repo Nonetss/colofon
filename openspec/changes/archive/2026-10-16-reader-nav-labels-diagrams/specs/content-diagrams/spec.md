@@ -13,8 +13,8 @@ The drawing SHALL follow the reader's light or dark theme, SHALL shrink to the c
 
 #### Scenario: Text version
 
-- **WHEN** a page shows the diagram `komodo`, whose node `komodo` is `entidad: services/komodo` with `page: containers/komodo`, connected to `periphery` (`nombre: Periphery`) with the label "deploy"
-- **THEN** the figure SHALL be captioned with the diagram's title and description and its text version SHALL hold the line "Komodo → Periphery: deploy", with "Komodo" linking to the page `containers/komodo`
+- **WHEN** a page shows the diagram `vortex`, whose node `vortex` is `entidad: services/vortex` with `page: containers/vortex`, connected to `periphery` (`nombre: Periphery`) with the label "deploy"
+- **THEN** the figure SHALL be captioned with the diagram's title and description and its text version SHALL hold the line "Vortex → Periphery: deploy", with "Vortex" linking to the page `containers/vortex`
 
 #### Scenario: Drawn diagram
 
@@ -23,10 +23,10 @@ The drawing SHALL follow the reader's light or dark theme, SHALL shrink to the c
 
 #### Scenario: Entity node in the drawing
 
-- **WHEN** a diagram's node `komodo` is `entidad: services/komodo` and the entity has no `page`
-- **THEN** the node's box SHALL link to the generated page `catalogo/services/komodo`
+- **WHEN** a diagram's node `vortex` is `entidad: services/vortex` and the entity has no `page`
+- **THEN** the node's box SHALL link to the generated page `catalogo/services/vortex`
 
 #### Scenario: Markdown without the drawing
 
-- **WHEN** an agent reads the `llm.txt` of a page showing `komodo`
+- **WHEN** an agent reads the `llm.txt` of a page showing `vortex`
 - **THEN** the diagram SHALL appear as its caption followed by its zones and connections as text, and nothing of the drawing

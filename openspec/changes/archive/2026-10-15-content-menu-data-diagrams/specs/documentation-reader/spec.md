@@ -6,7 +6,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Current page
 
-- **WHEN** the user opens `/casa/red/dns`
+- **WHEN** the user opens `/acme/red/dns`
 - **THEN** the section "red" SHALL be expanded and the DNS link SHALL be marked as current
 
 #### Scenario: Scope "Todos"
@@ -16,7 +16,7 @@ The sidebar SHALL list, for the current scope, an "Inicio" link to the scope's h
 
 #### Scenario: Groups of the menu
 
-- **WHEN** the repository `casa` has a `menu.yaml` with the groups "Red" (`icono: network`) and "Datos" (listing `catalogo`)
+- **WHEN** the repository `acme` has a `menu.yaml` with the groups "Red" (`icono: network`) and "Datos" (listing `catalogo`)
 - **THEN** the sidebar SHALL show the heading "Red" with its icon and entries, then the heading "Datos" with the section "Catálogo" holding one link per catalog type
 
 ### Requirement: Page view
@@ -40,8 +40,8 @@ A page SHALL show a header with its breadcrumbs (the repository, and the groups 
 
 #### Scenario: Breadcrumbs with a group
 
-- **WHEN** the group "Críticas" of `casa` lists `containers/komodo` and the user opens `/casa/containers/komodo/new-stack`
-- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Komodo" as a link
+- **WHEN** the group "Críticas" of `acme` lists `containers/vortex` and the user opens `/acme/containers/vortex/new-stack`
+- **THEN** the breadcrumbs SHALL be the repository, "Críticas" as text and "Vortex" as a link
 
 ### Requirement: Home of every repository
 
@@ -59,7 +59,7 @@ The "Todos" home at `/` SHALL be written like a documentation page, not as cards
 
 #### Scenario: Repository with a menu
 
-- **WHEN** the repository `casa` has a `menu.yaml` with the groups "Red" and "Datos"
+- **WHEN** the repository `acme` has a `menu.yaml` with the groups "Red" and "Datos"
 - **THEN** its part of the home SHALL list "Red" and "Datos", each with its entries and their descriptions
 
 ### Requirement: Search of documentation pages
@@ -68,10 +68,10 @@ The navbar search SHALL list the pages of the current scope (every repository in
 
 #### Scenario: Finding a page
 
-- **WHEN** the scope is "Casa" and the user types "dns" in the search
-- **THEN** the DNS page of "Casa" SHALL appear as "Red › DNS", and selecting it SHALL open `/casa/red/dns`
+- **WHEN** the scope is "Acme" and the user types "dns" in the search
+- **THEN** the DNS page of "Acme" SHALL appear as "Red › DNS", and selecting it SHALL open `/acme/red/dns`
 
 #### Scenario: Finding a catalog type
 
-- **WHEN** the scope is "Casa", the menu shows `catalogo` in the group "Datos" and the user types "machines"
-- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/casa/catalogo/machines`
+- **WHEN** the scope is "Acme", the menu shows `catalogo` in the group "Datos" and the user types "machines"
+- **THEN** the page "Machines" SHALL appear as "Datos › Catálogo › Machines", and selecting it SHALL open `/acme/catalogo/machines`

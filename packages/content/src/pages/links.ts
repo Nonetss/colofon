@@ -26,7 +26,7 @@ export type LinkContext = {
   files: ReadonlySet<string>
   /** The catalog `catalog:` links read from. */
   catalog: Catalog
-  /** The reader route of a page path (`red/dns` → `/casa/red/dns`). */
+  /** The reader route of a page path (`red/dns` → `/acme/red/dns`). */
   routeOf: (pagePath: string) => string
   /** The URL of a file under `docs/` (`red/img/zonas.svg`). */
   fileUrlOf: (docsPath: string) => string

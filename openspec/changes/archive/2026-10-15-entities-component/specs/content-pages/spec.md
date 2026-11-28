@@ -22,8 +22,8 @@ An attribute other than `type`, `columns` and `group`, an attribute value in bra
 
 #### Scenario: Entity linked to its page
 
-- **WHEN** the service `komodo` has `page: containers/komodo` in repository `casa`, and the service `adguard` has no `page`
-- **THEN** "Komodo" SHALL link to `/casa/containers/komodo` and "AdGuard" SHALL render as plain text
+- **WHEN** the service `vortex` has `page: containers/vortex` in repository `acme`, and the service `adguard` has no `page`
+- **THEN** "Vortex" SHALL link to `/acme/containers/vortex` and "AdGuard" SHALL render as plain text
 
 #### Scenario: Unknown column
 
@@ -87,8 +87,8 @@ A relative link to another page (`.mdx`, with or without an anchor) SHALL be rew
 
 #### Scenario: Link to another page
 
-- **WHEN** `docs/red/index.mdx` of repository `casa` links `[DNS](dns.mdx#zonas)`
-- **THEN** the link SHALL point to `/casa/red/dns#zonas`
+- **WHEN** `docs/red/index.mdx` of repository `acme` links `[DNS](dns.mdx#zonas)`
+- **THEN** the link SHALL point to `/acme/red/dns#zonas`
 
 #### Scenario: Broken link
 
@@ -97,8 +97,8 @@ A relative link to another page (`.mdx`, with or without an anchor) SHALL be rew
 
 #### Scenario: Link to an entity
 
-- **WHEN** a page of repository `casa` links `[Komodo](catalogo:services/komodo)` and `komodo` has `page: containers/komodo`, and links `[docker-01](catalogo:machines/docker-01)` and `docker-01` has no page
-- **THEN** "Komodo" SHALL link to `/casa/containers/komodo`, "docker-01" SHALL render as plain text, and no problem SHALL be reported
+- **WHEN** a page of repository `acme` links `[Vortex](catalogo:services/vortex)` and `vortex` has `page: containers/vortex`, and links `[docker-01](catalogo:machines/docker-01)` and `docker-01` has no page
+- **THEN** "Vortex" SHALL link to `/acme/containers/vortex`, "docker-01" SHALL render as plain text, and no problem SHALL be reported
 
 #### Scenario: Link to a missing entity
 
@@ -107,5 +107,5 @@ A relative link to another page (`.mdx`, with or without an anchor) SHALL be rew
 
 #### Scenario: Image in the repository
 
-- **WHEN** `docs/red/dns.mdx` of repository `casa` shows `![esquema](img/zonas.svg)` and the file exists
-- **THEN** the image SHALL load from the file URL of `casa` for `red/img/zonas.svg`
+- **WHEN** `docs/red/dns.mdx` of repository `acme` shows `![esquema](img/zonas.svg)` and the file exists
+- **THEN** the image SHALL load from the file URL of `acme` for `red/img/zonas.svg`

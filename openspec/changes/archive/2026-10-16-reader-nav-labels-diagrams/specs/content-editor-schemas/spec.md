@@ -13,8 +13,8 @@ Every `icono` in these schemas SHALL list the Lucide icon names the platform acc
 
 #### Scenario: Reference suggestions
 
-- **WHEN** the editor requests the `maquinas` schema of `documentacion` and that repository's `ubicaciones` type has `casa` and `hetzner`
-- **THEN** the `ubicacion` field SHALL accept only `casa` and `hetzner`
+- **WHEN** the editor requests the `maquinas` schema of `documentacion` and that repository's `ubicaciones` type has `acme` and `hetzner`
+- **THEN** the `ubicacion` field SHALL accept only `acme` and `hetzner`
 
 #### Scenario: Menu suggestions
 
@@ -38,5 +38,5 @@ Every `icono` in these schemas SHALL list the Lucide icon names the platform acc
 
 #### Scenario: Repositories stay apart
 
-- **WHEN** `documentacion` has a `maquinas` type and `homelab` does not
-- **THEN** `GET /api/v1/content/schemas/homelab/entities/maquinas` SHALL answer `NOT_FOUND`
+- **WHEN** `documentacion` has a `maquinas` type and `knowhow` does not
+- **THEN** `GET /api/v1/content/schemas/knowhow/entities/maquinas` SHALL answer `NOT_FOUND`

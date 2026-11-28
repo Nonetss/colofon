@@ -6,18 +6,18 @@ The web SHALL serve `/llms.txt`, an index following llmstxt.org: a level 1 headi
 
 #### Scenario: Two repositories
 
-- **WHEN** the repositories `casa` (title "Casa") and `trabajo` (title "Trabajo") both have content and a signed-in user requests `/llms.txt`
-- **THEN** the index SHALL hold a `## Casa` section followed by a `## Trabajo` section, each listing its own pages
+- **WHEN** the repositories `acme` (title "Acme") and `trabajo` (title "Trabajo") both have content and a signed-in user requests `/llms.txt`
+- **THEN** the index SHALL hold a `## Acme` section followed by a `## Trabajo` section, each listing its own pages
 
 #### Scenario: Nested page
 
-- **WHEN** the repository `casa` has the section "Red" holding the page "DNS" described as "Resolución de nombres" and the public origin is `https://docs.example.org`
-- **THEN** its section SHALL hold the line `- [Red / DNS](https://docs.example.org/casa/red/dns/llm.txt): Resolución de nombres`
+- **WHEN** the repository `acme` has the section "Red" holding the page "DNS" described as "Resolución de nombres" and the public origin is `https://docs.example.org`
+- **THEN** its section SHALL hold the line `- [Red / DNS](https://docs.example.org/acme/red/dns/llm.txt): Resolución de nombres`
 
 #### Scenario: Page inside a group
 
-- **WHEN** the `menu.yaml` of `casa` lists the folder `red` in the group "Infraestructura", and `red` holds the page "DNS"
-- **THEN** its section SHALL hold the line `- [Infraestructura / Red / DNS](https://docs.example.org/casa/red/dns/llm.txt): Resolución de nombres`
+- **WHEN** the `menu.yaml` of `acme` lists the folder `red` in the group "Infraestructura", and `red` holds the page "DNS"
+- **THEN** its section SHALL hold the line `- [Infraestructura / Red / DNS](https://docs.example.org/acme/red/dns/llm.txt): Resolución de nombres`
 
 #### Scenario: Repository not synced yet
 

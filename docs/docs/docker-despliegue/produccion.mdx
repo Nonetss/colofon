@@ -39,7 +39,7 @@ Hace falta `docker` con el plugin `docker compose`, `openssl` y `curl`.
 
 El `.env` lleva `FRONTEND_PORT`, `CORS_ORIGIN` (la URL pública), `POSTGRES_PASSWORD`, `DATABASE_URL` (ya resuelta, apuntando al servicio `db`), `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `TRUSTED_GIT_HOSTS` (o una línea de ejemplo comentada si lo dejaste vacío) y los `ADMIN_*`. Todos los valores van entre comillas simples para que compose los lea tal cual, sin interpolar `$` ni cortar en `#`; consérvalas si lo editas. Qué significa cada variable: [Configuración](../configuracion/index.mdx).
 
-`TRUSTED_GIT_HOSTS` es la excepción a una regla de seguridad: el backend rechaza un repositorio cuyo host resuelve a una dirección privada, porque lo clonaría desde dentro de tu red. Los hosts de la lista (un Gitea de casa, por ejemplo) se aceptan igualmente. Van separados por comas, con el nombre exacto, sin comodines ni puertos.
+`TRUSTED_GIT_HOSTS` es la excepción a una regla de seguridad: el backend rechaza un repositorio cuyo host resuelve a una dirección privada, porque lo clonaría desde dentro de tu red. Los hosts de la lista (un Gitea interno, por ejemplo) se aceptan igualmente. Van separados por comas, con el nombre exacto, sin comodines ni puertos.
 
 Para usar una base de datos externa, se cambia `DATABASE_URL` en el `.env` y se quita el servicio `db` de `compose.prod.yml`.
 

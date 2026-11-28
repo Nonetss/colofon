@@ -3,7 +3,7 @@
 - Repository sharing (`2026-10-19-share-repositories-with-organizations`) already brought self-service organizations (`v1.myOrganization`, `/me/organizations`) and one way of sharing: a join table `content_repository_share`, visibility that also requires the owner to still be a member of the organization (`sharedRepositoriesOf`, `packages/api/src/v1/content/handler.ts`), a share procedure that replaces the whole list (`shareMyRepository`), share cleanup when the owner leaves or is removed (`removeMembership`, `packages/api/src/v1/my-organization/handler.ts`) and a `SharingField` on the repository form (`apps/frontend/src/features/profile/repositories/components/sharing-field.tsx`).
 - A secret (`packages/db/src/schema/secret/secret.ts`) belongs to one user; its values are encrypted under a key bound to the row's id and owner (`decryptValues(ciphertext, { secretId, userId })`), so any caller's request can decrypt it as long as it passes the row.
 - The `request` executor (`packages/api/src/v1/secret/request/execute.ts`) loads the caller's secrets by `userId`, and the planner (`plan.ts`) and placeholder parser (`placeholders.ts`) key everything by the secret's name; the mask label is `<name>.<field>`. `secret_usage.userId` is already the caller, `secretIds` the rows used.
-- The user chose to address shared secrets with the organization's slug in front (`{{equipo-docs/komodo.key}}`); own secrets keep their bare name.
+- The user chose to address shared secrets with the organization's slug in front (`{{equipo-docs/vortex.key}}`); own secrets keep their bare name.
 
 ## Goals / Non-Goals
 
@@ -44,11 +44,11 @@ returning one row per (secret, organization) with the secret row, the organizati
 
 ### 3. Address = `<slug>/<name>` for shared, `<name>` for own
 
-The executor builds the caller's usable secrets as `{ address, row }`: their own rows with `address = row.name`, then one entry per row of `sharedSecretsOf` with `address = "<slug>/<name>"`. The planner and the masker key by `address` instead of `row.name` (the `Secret` type it takes becomes `UsableSecret = { address: string; secret: Secret }`); refusal texts, mask labels (`[secret:equipo-docs/komodo.key]`) and `secretNames` in the log use the address. Decryption uses the row (`secretId`, `userId` of the owner), unchanged.
+The executor builds the caller's usable secrets as `{ address, row }`: their own rows with `address = row.name`, then one entry per row of `sharedSecretsOf` with `address = "<slug>/<name>"`. The planner and the masker key by `address` instead of `row.name` (the `Secret` type it takes becomes `UsableSecret = { address: string; secret: Secret }`); refusal texts, mask labels (`[secret:equipo-docs/vortex.key]`) and `secretNames` in the log use the address. Decryption uses the row (`secretId`, `userId` of the owner), unchanged.
 
-The parser's `NAME` in `REF` becomes `(?:[a-z0-9-]+/)?[a-z0-9][a-z0-9-]*`, so a ref's `secret` is the whole address; `/` can't appear in a slug or a name, so the split is unambiguous. `LEADING_NAME` accepts an optional `<slug>/`, and `isSecretName` is fed the caller's addresses plus each `<slug>/` prefix, so `{{equipo-docs/komodo}}` is reported as malformed instead of passed through.
+The parser's `NAME` in `REF` becomes `(?:[a-z0-9-]+/)?[a-z0-9][a-z0-9-]*`, so a ref's `secret` is the whole address; `/` can't appear in a slug or a name, so the split is unambiguous. `LEADING_NAME` accepts an optional `<slug>/`, and `isSecretName` is fed the caller's addresses plus each `<slug>/` prefix, so `{{equipo-docs/vortex}}` is reported as malformed instead of passed through.
 
-Unknown address: `You have no secret named "x"` becomes, for a prefixed address, `No secret "komodo" is shared with you through "casa". Call secrets to list them.`; an unreadable shared secret says only its owner can save its values again.
+Unknown address: `You have no secret named "x"` becomes, for a prefixed address, `No secret "vortex" is shared with you through "acme". Call secrets to list them.`; an unreadable shared secret says only its owner can save its values again.
 
 *Alternative:* a separate lookup map for shared secrets. Rejected: the planner's rules are per secret whatever its origin; one map keyed by address keeps them in one path.
 

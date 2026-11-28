@@ -137,7 +137,7 @@ describe("accepted MDX", () => {
     )
     expect(found.problems).toEqual([])
     expect(htmlOf(found.tree)).toBe(
-      '<p>Antes</p>\n<div class="doc-entities"><table><thead><tr><th>id</th><th>ip</th></tr></thead><tbody><tr><td><a href="/casa/catalog/maquinas/nas">nas</a></td><td>192.168.1.30</td></tr></tbody></table></div>\n<p>Después</p>'
+      '<p>Antes</p>\n<div class="doc-entities"><table><thead><tr><th>id</th><th>ip</th></tr></thead><tbody><tr><td><a href="/acme/catalog/maquinas/nas">nas</a></td><td>192.168.1.30</td></tr></tbody></table></div>\n<p>Después</p>'
     )
   })
 
@@ -151,16 +151,16 @@ describe("accepted MDX", () => {
         "  ficha: { type: page, optional: true }",
       ].join("\n"),
       "catalog/maquinas/nas.yaml": "ip: 192.168.1.30\nficha: red/nas\n",
-      "docs/red/nas.mdx": page("El NAS de casa"),
+      "docs/red/nas.mdx": page("El NAS de Acme"),
       "docs/notas.mdx": page(
         "Notas",
         '<Entities type="maquinas" columns="id,ficha" />'
       ),
     })
     const html = htmlOf(pageAt(site, "notas").tree)
-    expect(html).toContain('<td><a href="/casa/red/nas">nas</a></td>')
+    expect(html).toContain('<td><a href="/acme/red/nas">nas</a></td>')
     expect(html).toContain(
-      '<td><a href="/casa/red/nas">El NAS de casa</a></td>'
+      '<td><a href="/acme/red/nas">El NAS de Acme</a></td>'
     )
   })
 
@@ -267,13 +267,13 @@ describe("links and images", () => {
     ),
     "docs/red/img/zonas.svg": "<svg/>",
     "docs/red/named.conf": "zone",
-    "docs/index.mdx": page("Casa"),
+    "docs/index.mdx": page("Acme"),
   }
 
   test("links to other pages point at their reader routes, keeping the anchor", async () => {
     const html = htmlOf(pageAt(await siteOf(files), "red").tree)
     expect(html).toBe(
-      '<p><a href="/casa/red/dns#zonas">DNS</a> y <a href="/casa">inicio</a></p>'
+      '<p><a href="/acme/red/dns#zonas">DNS</a> y <a href="/acme">inicio</a></p>'
     )
   })
 
@@ -281,7 +281,7 @@ describe("links and images", () => {
     const dns = pageAt(await siteOf(files), "red/dns")
     const html = htmlOf(dns.tree)
     expect(html).toContain(
-      '<img src="/files/casa/red/img/zonas.svg" alt="esquema">'
+      '<img src="/files/acme/red/img/zonas.svg" alt="esquema">'
     )
     expect(html).toContain('<span class="doc-broken-link">viejo</span>')
     expect(html).toContain('class="doc-broken-image">falta</span>')
@@ -320,14 +320,14 @@ describe("links and images", () => {
     test("an entity with a page links to it", async () => {
       const found = await notasWith("[NAS](catalog:maquinas/nas)")
       expect(found.problems).toEqual([])
-      expect(htmlOf(found.tree)).toBe('<p><a href="/casa/red/dns">NAS</a></p>')
+      expect(htmlOf(found.tree)).toBe('<p><a href="/acme/red/dns">NAS</a></p>')
     })
 
     test("an entity without a page links to its catalog page, without a problem", async () => {
       const found = await notasWith("[pve-01](catalog:maquinas/pve-01)")
       expect(found.problems).toEqual([])
       expect(htmlOf(found.tree)).toBe(
-        '<p><a href="/casa/catalog/maquinas/pve-01">pve-01</a></p>'
+        '<p><a href="/acme/catalog/maquinas/pve-01">pve-01</a></p>'
       )
     })
 
@@ -335,7 +335,7 @@ describe("links and images", () => {
       const found = await notasWith("[Máquinas](catalog:maquinas)")
       expect(found.problems).toEqual([])
       expect(htmlOf(found.tree)).toBe(
-        '<p><a href="/casa/catalog/maquinas">Máquinas</a></p>'
+        '<p><a href="/acme/catalog/maquinas">Máquinas</a></p>'
       )
     })
 

@@ -23,22 +23,22 @@ export function entry(
   return { path, href: `/${slug}/${path}`, title, description, icon: null }
 }
 
-export const casa: DocsRepository = {
-  slug: "casa",
-  name: "Casa",
-  title: "Homelab",
-  description: "Lo que corre en casa",
+export const acme: DocsRepository = {
+  slug: "acme",
+  name: "Acme",
+  title: "Knowhow",
+  description: "Lo que corre en Acme",
   available: true,
   sharedBy: null,
-  home: { ...entry("casa", "", "Inicio", "Portada"), href: "/casa" },
+  home: { ...entry("acme", "", "Inicio", "Portada"), href: "/acme" },
   nodes: [
     {
       kind: "section",
-      ...entry("casa", "red", "Red"),
+      ...entry("acme", "red", "Red"),
       children: [
         {
           kind: "page",
-          ...entry("casa", "red/dns", "DNS", "Resolución de nombres"),
+          ...entry("acme", "red/dns", "DNS", "Resolución de nombres"),
         },
       ],
     },
@@ -57,9 +57,9 @@ export const nuevo: DocsRepository = {
 }
 
 export const dns: Page = {
-  repository: { slug: "casa", name: "Casa" },
+  repository: { slug: "acme", name: "Acme" },
   path: "red/dns",
-  href: "/casa/red/dns",
+  href: "/acme/red/dns",
   source: "file",
   header: {
     title: "DNS",
@@ -81,7 +81,7 @@ export const dns: Page = {
           {
             type: "element",
             tagName: "a",
-            properties: { href: "/casa/red/vpn" },
+            properties: { href: "/acme/red/vpn" },
             children: [{ type: "text", value: "la VPN" }],
           },
         ],
@@ -89,7 +89,7 @@ export const dns: Page = {
     ],
   },
   headings: [],
-  breadcrumbs: [{ path: "red", href: "/casa/red", title: "Red" }],
+  breadcrumbs: [{ path: "red", href: "/acme/red", title: "Red" }],
   previous: null,
   next: null,
   children: [],
@@ -154,7 +154,7 @@ export const sections: Page = {
 export const nas: Page = {
   ...dns,
   path: "catalog/servidor/nas",
-  href: "/casa/catalog/servidor/nas",
+  href: "/acme/catalog/servidor/nas",
   source: "generated",
   header: { ...dns.header, title: "NAS", description: "Servidor" },
   tree: {
@@ -174,7 +174,7 @@ export const nas: Page = {
               {
                 type: "element",
                 tagName: "a",
-                properties: { href: "/casa/copias" },
+                properties: { href: "/acme/copias" },
                 children: [{ type: "text", value: "Copias" }],
               },
             ],
@@ -184,17 +184,17 @@ export const nas: Page = {
     ],
   },
   breadcrumbs: [
-    { path: "catalog", href: "/casa/catalog", title: "Catálogo" },
+    { path: "catalog", href: "/acme/catalog", title: "Catálogo" },
     {
       path: "catalog/servidor",
-      href: "/casa/catalog/servidor",
+      href: "/acme/catalog/servidor",
       title: "Servidores",
     },
   ],
 }
 
-/** The pages the fake reader has in `casa`, by path. */
-export const casaPages = new Map<string, Page>([
+/** The pages the fake reader has in `acme`, by path. */
+export const acmePages = new Map<string, Page>([
   ["red/dns", dns],
   ["catalog/servidor", { ...dns, path: "catalog/servidor" }],
   ["catalog/servidor/nas", nas],
@@ -211,9 +211,9 @@ export type Calls = { page: unknown[]; search: unknown[] }
 
 /** A `v1.docs` client answering from fixtures, recording what it was asked. */
 export function fakeDocs({
-  repositories = [casa, nuevo],
+  repositories = [acme, nuevo],
   search = noResults,
-  pages = casaPages,
+  pages = acmePages,
   skillList = [],
 }: {
   repositories?: DocsRepository[]
@@ -241,7 +241,7 @@ export function fakeDocs({
     page: async (input) => {
       calls.page.push(input)
       const page = pages.get(input.path ?? "")
-      if (input.repository === "casa" && page !== undefined) return page
+      if (input.repository === "acme" && page !== undefined) return page
       throw new ORPCError("NOT_FOUND")
     },
     search: async (input) => {
@@ -280,12 +280,12 @@ export const colofonDiagrams: DocsSkill = {
   digest: "sha256:2",
 }
 
-export const casaDeploy: DocsSkill = {
-  name: "casa-deploy",
-  repository: { slug: "casa", name: "Casa" },
+export const acmeDeploy: DocsSkill = {
+  name: "acme-deploy",
+  repository: { slug: "acme", name: "Acme" },
   description: "Cómo se despliega.",
   type: "skill-md",
-  path: "/.well-known/agent-skills/casa-deploy/SKILL.md",
+  path: "/.well-known/agent-skills/acme-deploy/SKILL.md",
   archivePath: null,
   files: [],
   digest: "sha256:1",

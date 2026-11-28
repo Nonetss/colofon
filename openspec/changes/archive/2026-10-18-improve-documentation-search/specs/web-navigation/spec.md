@@ -11,8 +11,8 @@ The navbar search SHALL remember, in the browser's `localStorage` and scoped to 
 
 #### Scenario: Recent pages are suggested first
 
-- **WHEN** the user has opened `/casa/red/dns` and then `/casa/red/vlan`, navigates to `/colofon/frontend` and opens the search dialog without typing
-- **THEN** a "Recientes" group SHALL list "Casa › Red › VLAN" and then "Casa › Red › DNS"
+- **WHEN** the user has opened `/acme/red/dns` and then `/acme/red/vlan`, navigates to `/colofon/frontend` and opens the search dialog without typing
+- **THEN** a "Recientes" group SHALL list "Acme › Red › VLAN" and then "Acme › Red › DNS"
 
 #### Scenario: Current page is not suggested as recent
 

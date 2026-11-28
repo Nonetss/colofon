@@ -49,7 +49,7 @@ describe("fieldDefinition", () => {
 
   test("an empty label is refused with its path", () => {
     const result = meta.siteConfig.safeParse({
-      name: "Homelab",
+      name: "Knowhow",
       contract: "2",
       header: { files: { type: "text", label: "" } },
     })
@@ -145,7 +145,7 @@ describe("typeDefinition", () => {
 describe("siteConfig", () => {
   test("accepts a site with extra header fields", () => {
     const result = meta.siteConfig.safeParse({
-      name: "Homelab",
+      name: "Knowhow",
       contract: "2",
       header: { pendientes: { type: "list", of: { type: "text" } } },
     })
@@ -154,7 +154,7 @@ describe("siteConfig", () => {
 
   test("the platform version is a quoted known major", () => {
     const result = meta.siteConfig.safeParse({
-      name: "Homelab",
+      name: "Knowhow",
       contract: 2,
     })
     expect(messages(result)).toEqual([
@@ -164,7 +164,7 @@ describe("siteConfig", () => {
 
   test("the common page header fields cannot be redeclared", () => {
     const result = meta.siteConfig.safeParse({
-      name: "Homelab",
+      name: "Knowhow",
       contract: "2",
       header: { title: { type: "text" } },
     })

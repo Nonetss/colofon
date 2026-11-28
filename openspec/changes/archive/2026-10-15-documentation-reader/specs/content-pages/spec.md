@@ -77,8 +77,8 @@ A relative link to another page (`.mdx`, with or without an anchor) SHALL be rew
 
 #### Scenario: Link to another page
 
-- **WHEN** `docs/red/index.mdx` of repository `casa` links `[DNS](dns.mdx#zonas)`
-- **THEN** the link SHALL point to `/casa/red/dns#zonas`
+- **WHEN** `docs/red/index.mdx` of repository `acme` links `[DNS](dns.mdx#zonas)`
+- **THEN** the link SHALL point to `/acme/red/dns#zonas`
 
 #### Scenario: Broken link
 
@@ -87,8 +87,8 @@ A relative link to another page (`.mdx`, with or without an anchor) SHALL be rew
 
 #### Scenario: Image in the repository
 
-- **WHEN** `docs/red/dns.mdx` of repository `casa` shows `![esquema](img/zonas.svg)` and the file exists
-- **THEN** the image SHALL load from the file URL of `casa` for `red/img/zonas.svg`
+- **WHEN** `docs/red/dns.mdx` of repository `acme` shows `![esquema](img/zonas.svg)` and the file exists
+- **THEN** the image SHALL load from the file URL of `acme` for `red/img/zonas.svg`
 
 ### Requirement: Navigation tree
 

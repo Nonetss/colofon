@@ -81,7 +81,7 @@ describe("pageMarkdown", () => {
             el("tbody", {}, [
               el("tr", {}, [
                 el("td", {}, [
-                  el("a", { href: "/casa/network/dns" }, [text("AdGuard")]),
+                  el("a", { href: "/acme/network/dns" }, [text("AdGuard")]),
                 ]),
               ]),
             ]),
@@ -90,7 +90,7 @@ describe("pageMarkdown", () => {
       ),
     })
     expect(markdown).toBe(
-      "# T\n\nnetwork\n\n| name                         |\n| ---------------------------- |\n| [AdGuard](/casa/network/dns) |\n"
+      "# T\n\nnetwork\n\n| name                         |\n| ---------------------------- |\n| [AdGuard](/acme/network/dns) |\n"
     )
   })
 
@@ -124,17 +124,17 @@ describe("pageMarkdown", () => {
 
   test("a diagram becomes its caption as a paragraph, then its lists", () => {
     const markdown = pageMarkdown({
-      title: "Komodo",
+      title: "Vortex",
       description: "",
       tree: root(
-        el("figure", { className: ["doc-diagram"], dataDiagram: "komodo" }, [
+        el("figure", { className: ["doc-diagram"], dataDiagram: "vortex" }, [
           el("figcaption", {}, [
             el("strong", {}, [text("Cómo despliega")]),
-            text(". Komodo manda a Periphery"),
+            text(". Vortex manda a Periphery"),
           ]),
           el("ul", { className: ["doc-diagram-connections"] }, [
             el("li", {}, [
-              el("a", { href: "/casa/komodo" }, [text("Komodo")]),
+              el("a", { href: "/acme/vortex" }, [text("Vortex")]),
               text(" → Periphery: deploy"),
             ]),
           ]),
@@ -142,33 +142,33 @@ describe("pageMarkdown", () => {
       ),
     })
     expect(markdown).toBe(
-      "# Komodo\n\n**Cómo despliega**. Komodo manda a Periphery\n\n- [Komodo](/casa/komodo) → Periphery: deploy\n"
+      "# Vortex\n\n**Cómo despliega**. Vortex manda a Periphery\n\n- [Vortex](/acme/vortex) → Periphery: deploy\n"
     )
   })
 
   test("a drawn diagram leaves its drawing out and keeps its hidden text version", () => {
     const markdown = pageMarkdown({
-      title: "Komodo",
+      title: "Vortex",
       description: "",
       tree: root(
-        el("figure", { className: ["doc-diagram"], dataDiagram: "komodo" }, [
+        el("figure", { className: ["doc-diagram"], dataDiagram: "vortex" }, [
           el("figcaption", {}, [el("strong", {}, [text("Cómo despliega")])]),
           el("div", { className: ["doc-diagram-canvas"] }, [
             el("svg", { className: ["doc-diagram-svg"] }, [
               el("title", {}, [text("Cómo despliega")]),
-              el("text", {}, [text("Komodo")]),
+              el("text", {}, [text("Vortex")]),
             ]),
           ]),
           el("div", { className: ["doc-diagram-text"] }, [
             el("ul", { className: ["doc-diagram-connections"] }, [
-              el("li", {}, [text("Komodo → Periphery: deploy")]),
+              el("li", {}, [text("Vortex → Periphery: deploy")]),
             ]),
           ]),
         ])
       ),
     })
     expect(markdown).toBe(
-      "# Komodo\n\n**Cómo despliega**\n\n- Komodo → Periphery: deploy\n"
+      "# Vortex\n\n**Cómo despliega**\n\n- Vortex → Periphery: deploy\n"
     )
   })
 })

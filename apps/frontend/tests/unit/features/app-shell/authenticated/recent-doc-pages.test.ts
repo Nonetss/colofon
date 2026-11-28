@@ -15,13 +15,13 @@ const entry = (href: string, title: string) => ({
 
 const repositories: DocsNav["repositories"] = [
   {
-    slug: "casa",
-    name: "Casa",
-    title: "Casa",
+    slug: "acme",
+    name: "Acme",
+    title: "Acme",
     description: null,
     available: true,
     sharedBy: null,
-    home: entry("/casa", "Inicio"),
+    home: entry("/acme", "Inicio"),
     nodes: [
       {
         kind: "group",
@@ -31,10 +31,10 @@ const repositories: DocsNav["repositories"] = [
         children: [
           {
             kind: "section",
-            ...entry("/casa/red", "Red"),
+            ...entry("/acme/red", "Red"),
             children: [
-              { kind: "page", ...entry("/casa/red/dns", "DNS") },
-              { kind: "page", ...entry("/casa/red/vlan", "VLAN") },
+              { kind: "page", ...entry("/acme/red/dns", "DNS") },
+              { kind: "page", ...entry("/acme/red/vlan", "VLAN") },
             ],
           },
         ],
@@ -45,20 +45,20 @@ const repositories: DocsNav["repositories"] = [
 
 describe("recordableDocPath", () => {
   test("pages, homes and catalog type pages are recorded as routes", () => {
-    expect(recordableDocPath("/casa")).toBe("/casa")
-    expect(recordableDocPath("/casa/red/dns")).toBe("/casa/red/dns")
-    expect(recordableDocPath("/casa/catalog/maquinas")).toBe(
-      "/casa/catalog/maquinas"
+    expect(recordableDocPath("/acme")).toBe("/acme")
+    expect(recordableDocPath("/acme/red/dns")).toBe("/acme/red/dns")
+    expect(recordableDocPath("/acme/catalog/maquinas")).toBe(
+      "/acme/catalog/maquinas"
     )
-    expect(recordableDocPath("/casa/red/dns/")).toBe("/casa/red/dns")
-    expect(recordableDocPath("/casa/configuraci%C3%B3n")).toBe(
-      "/casa/configuración"
+    expect(recordableDocPath("/acme/red/dns/")).toBe("/acme/red/dns")
+    expect(recordableDocPath("/acme/configuraci%C3%B3n")).toBe(
+      "/acme/configuración"
     )
   })
 
   test("entity pages and application screens are not", () => {
     for (const path of [
-      "/casa/catalog/maquinas/nas",
+      "/acme/catalog/maquinas/nas",
       "/",
       "/me",
       "/me/api-keys",
@@ -73,32 +73,32 @@ describe("resolveRecentDocPages", () => {
   test("resolves pages with their repository and sections, in order", () => {
     expect(
       resolveRecentDocPages(
-        ["/casa/red/vlan", "/casa/red/dns", "/casa"],
+        ["/acme/red/vlan", "/acme/red/dns", "/acme"],
         repositories,
         "/colofon/frontend"
       )
     ).toEqual([
       {
-        href: "/casa/red/vlan",
+        href: "/acme/red/vlan",
         label: "VLAN",
-        trail: ["Casa", "Infraestructura", "Red"],
+        trail: ["Acme", "Infraestructura", "Red"],
       },
       {
-        href: "/casa/red/dns",
+        href: "/acme/red/dns",
         label: "DNS",
-        trail: ["Casa", "Infraestructura", "Red"],
+        trail: ["Acme", "Infraestructura", "Red"],
       },
-      { href: "/casa", label: "Inicio", trail: ["Casa"] },
+      { href: "/acme", label: "Inicio", trail: ["Acme"] },
     ])
   })
 
   test("drops the current page, removed pages and unlisted repositories", () => {
     expect(
       resolveRecentDocPages(
-        ["/casa/red/dns", "/casa/red/vpn", "/trabajo/correo", "/casa/red"],
+        ["/acme/red/dns", "/acme/red/vpn", "/trabajo/correo", "/acme/red"],
         repositories,
-        "/casa/red/dns#zonas"
+        "/acme/red/dns#zonas"
       ).map((page) => page.href)
-    ).toEqual(["/casa/red"])
+    ).toEqual(["/acme/red"])
   })
 })

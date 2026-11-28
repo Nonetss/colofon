@@ -8,18 +8,18 @@ import {
 import type { SiteNavSearchItem } from "@/lib/site-nav"
 
 const entity: DocsSearchEntity = {
-  repository: { slug: "casa", name: "Casa" },
+  repository: { slug: "acme", name: "Acme" },
   type: { id: "maquinas", plural: "Máquinas" },
   id: "nas",
   label: "NAS",
-  href: "/casa/catalog/maquinas/nas",
+  href: "/acme/catalog/maquinas/nas",
   exact: false,
 }
 
 describe("searchItemKeywords", () => {
   test("joins the label, description, section, trail and keywords", () => {
     const item: SiteNavSearchItem = {
-      href: "/casa/red/dns",
+      href: "/acme/red/dns",
       label: "DNS",
       description: "Nombres",
       icon: () => null,
@@ -40,7 +40,7 @@ describe("searchItemKeywords", () => {
 describe("entityDescription", () => {
   test("shows the type, and the repository when several are searched", () => {
     expect(entityDescription(entity, false)).toBe("Máquinas")
-    expect(entityDescription(entity, true)).toBe("Máquinas · Casa")
+    expect(entityDescription(entity, true)).toBe("Máquinas · Acme")
   })
 })
 
@@ -50,7 +50,7 @@ describe("entityKeywords", () => {
       "NAS",
       "nas",
       "Máquinas",
-      "Casa",
+      "Acme",
       "192",
       "168",
     ])

@@ -8,10 +8,10 @@ import {
 } from "#v1/secret/request/placeholders"
 
 const isSecretName = (name: string) =>
-  ["komodo", "npm", "equipo-docs"].includes(name)
+  ["vortex", "npm", "equipo-docs"].includes(name)
 const values: Record<string, string> = {
-  "komodo.key": "k3y-value",
-  "equipo-docs/komodo.key": "shared-k3y",
+  "vortex.key": "k3y-value",
+  "equipo-docs/vortex.key": "shared-k3y",
   "equipo-docs/npm.username": "bob",
   "equipo-docs/npm.password": "s3cret",
   "npm.username": "alice",
@@ -31,15 +31,15 @@ function render(text: string): string {
 
 describe("parseTemplate", () => {
   test("a shared secret's ref carries its organization prefix", () => {
-    expect(render("Bearer {{equipo-docs/komodo.key}}")).toBe(
+    expect(render("Bearer {{equipo-docs/vortex.key}}")).toBe(
       "Bearer shared-k3y"
     )
     const [placeholder] = placeholdersOf(
-      parseTemplate("{{equipo-docs/komodo.key}}", "header", isSecretName)
+      parseTemplate("{{equipo-docs/vortex.key}}", "header", isSecretName)
     )
     expect(placeholder?.expression).toEqual({
       kind: "ref",
-      ref: { secret: "equipo-docs/komodo", field: "key" },
+      ref: { secret: "equipo-docs/vortex", field: "key" },
     })
   })
 
@@ -49,20 +49,20 @@ describe("parseTemplate", () => {
         "Basic {{basic(equipo-docs/npm.username, equipo-docs/npm.password)}}"
       )
     ).toBe(`Basic ${Buffer.from("bob:s3cret").toString("base64")}`)
-    expect(render("{{base64(equipo-docs/komodo.key)}}")).toBe(
+    expect(render("{{base64(equipo-docs/vortex.key)}}")).toBe(
       Buffer.from("shared-k3y").toString("base64")
     )
   })
 
   test("a prefixed placeholder without a field is malformed, not literal", () => {
     expect(() =>
-      parseTemplate("{{equipo-docs/komodo}}", "header", isSecretName)
+      parseTemplate("{{equipo-docs/vortex}}", "header", isSecretName)
     ).toThrow(PlaceholderError)
   })
 
   test("substitutes a ref, with or without spaces in the braces", () => {
-    expect(render("Bearer {{komodo.key}}")).toBe("Bearer k3y-value")
-    expect(render("{{ komodo.key }}")).toBe("k3y-value")
+    expect(render("Bearer {{vortex.key}}")).toBe("Bearer k3y-value")
+    expect(render("{{ vortex.key }}")).toBe("k3y-value")
   })
 
   test("basic is the Base64 of user:password", () => {
@@ -80,7 +80,7 @@ describe("parseTemplate", () => {
 
   test("records each placeholder with its location", () => {
     const template = parseTemplate(
-      "/stacks/{{komodo.key}}?x={{npm.username}}",
+      "/stacks/{{vortex.key}}?x={{npm.username}}",
       "url",
       isSecretName
     )
@@ -91,7 +91,7 @@ describe("parseTemplate", () => {
         placeholder.location,
       ])
     ).toEqual([
-      ["{{komodo.key}}", "url"],
+      ["{{vortex.key}}", "url"],
       ["{{npm.username}}", "url"],
     ])
   })
@@ -111,12 +111,12 @@ describe("parseTemplate", () => {
   })
 
   test.each([
-    ["{{komodo}}", "names a secret"],
-    ["{{ komodo.Key }}", "names a secret with a bad field"],
+    ["{{vortex}}", "names a secret"],
+    ["{{ vortex.Key }}", "names a secret with a bad field"],
     ["{{basic(npm.username)}}", "basic with one field"],
     ["{{base64(npm.username, npm.password)}}", "base64 with two fields"],
-    ["{{urlencode komodo.key}}", "a function without parentheses"],
-    ["Bearer {{komodo.key", "an unclosed placeholder"],
+    ["{{urlencode vortex.key}}", "a function without parentheses"],
+    ["Bearer {{vortex.key", "an unclosed placeholder"],
   ])("rejects %p (%s)", (text) => {
     expect(() => parseTemplate(text, "header", isSecretName)).toThrow(
       PlaceholderError
@@ -124,8 +124,8 @@ describe("parseTemplate", () => {
   })
 
   test("the error quotes the placeholder", () => {
-    expect(() => parseTemplate("{{komodo}}", "header", isSecretName)).toThrow(
-      "{{komodo}}"
+    expect(() => parseTemplate("{{vortex}}", "header", isSecretName)).toThrow(
+      "{{vortex}}"
     )
   })
 })

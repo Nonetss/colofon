@@ -209,18 +209,18 @@ describe("withSkillName", () => {
   test("replaces only the front matter's name, keeping every other byte", () => {
     const text =
       "---\nname: deploy\ndescription: Úsala.\nmetadata:\n  name: x\n---\n\nname: deploy en el cuerpo\n"
-    expect(withSkillName(text, "casa-deploy")).toBe(
-      "---\nname: casa-deploy\ndescription: Úsala.\nmetadata:\n  name: x\n---\n\nname: deploy en el cuerpo\n"
+    expect(withSkillName(text, "acme-deploy")).toBe(
+      "---\nname: acme-deploy\ndescription: Úsala.\nmetadata:\n  name: x\n---\n\nname: deploy en el cuerpo\n"
     )
   })
 
   test("a quoted name is replaced too", () => {
-    expect(withSkillName('---\nname: "deploy"\n---\n', "casa-deploy")).toBe(
-      "---\nname: casa-deploy\n---\n"
+    expect(withSkillName('---\nname: "deploy"\n---\n', "acme-deploy")).toBe(
+      "---\nname: acme-deploy\n---\n"
     )
   })
 
   test("a text without front matter is left as it is", () => {
-    expect(withSkillName("# Deploy\n", "casa-deploy")).toBe("# Deploy\n")
+    expect(withSkillName("# Deploy\n", "acme-deploy")).toBe("# Deploy\n")
   })
 })

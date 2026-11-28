@@ -9,14 +9,14 @@ import {
   type UsableSecret,
 } from "#v1/secret/request/plan"
 
-const komodo = secretRow({
-  name: "komodo",
+const vortex = secretRow({
+  name: "vortex",
   fieldNames: ["key", "secret"],
-  origins: ["https://komodo.casa.lan"],
+  origins: ["https://vortex.acme.lan"],
 })
-const pangolin = secretRow({
+const skylight = secretRow({
   id: "00000000-0000-4000-8000-000000000002",
-  name: "pangolin",
+  name: "skylight",
   fieldNames: ["token"],
   origins: ["http://10.0.0.5:3003"],
 })
@@ -28,19 +28,19 @@ const wildcard = secretRow({
 })
 
 // Shared by `ana` with `equipo-docs`: same name as the caller's own.
-const sharedKomodo = secretRow({
+const sharedVortex = secretRow({
   id: "00000000-0000-4000-8000-000000000004",
   userId: "ana",
-  name: "komodo",
+  name: "vortex",
   fieldNames: ["key", "secret"],
-  origins: ["https://komodo.equipo.lan"],
+  origins: ["https://vortex.equipo.lan"],
 })
 
 const VALUES: Record<string, SecretValues> = {
-  komodo: { key: "komodo-key-value", secret: "komodo-secret-value" },
-  pangolin: { token: "pangolin-token" },
+  vortex: { key: "vortex-key-value", secret: "vortex-secret-value" },
+  skylight: { token: "skylight-token" },
   cloud: { token: "cloud-token" },
-  "equipo-docs/komodo": { key: "ana-key-value", secret: "ana-secret-value" },
+  "equipo-docs/vortex": { key: "ana-key-value", secret: "ana-secret-value" },
 }
 
 function own(row: SecretRow): UsableSecret {
@@ -56,10 +56,10 @@ function valuesOf(usable: UsableSecret): SecretValues | null {
 }
 
 const SECRETS = [
-  own(komodo),
-  own(pangolin),
+  own(vortex),
+  own(skylight),
   own(wildcard),
-  shared("equipo-docs", sharedKomodo),
+  shared("equipo-docs", sharedVortex),
 ]
 
 function plan(
@@ -85,9 +85,9 @@ function rendered(result: PlanResult) {
   return result.plan.render(values)
 }
 
-const komodoHeaders = {
-  "X-Api-Key": "{{komodo.key}}",
-  "X-Api-Secret": "{{komodo.secret}}",
+const vortexHeaders = {
+  "X-Api-Key": "{{vortex.key}}",
+  "X-Api-Secret": "{{vortex.secret}}",
 }
 
 describe("planRequest", () => {
@@ -95,14 +95,14 @@ describe("planRequest", () => {
     const { request } = rendered(
       plan({
         method: "GET",
-        url: "https://komodo.casa.lan/read/stacks",
-        headers: komodoHeaders,
+        url: "https://vortex.acme.lan/read/stacks",
+        headers: vortexHeaders,
       })
     )
 
-    expect(request.url).toBe("https://komodo.casa.lan/read/stacks")
-    expect(request.headers.get("x-api-key")).toBe("komodo-key-value")
-    expect(request.headers.get("x-api-secret")).toBe("komodo-secret-value")
+    expect(request.url).toBe("https://vortex.acme.lan/read/stacks")
+    expect(request.headers.get("x-api-key")).toBe("vortex-key-value")
+    expect(request.headers.get("x-api-secret")).toBe("vortex-secret-value")
     expect(request.body).toBeUndefined()
   })
 
@@ -110,11 +110,11 @@ describe("planRequest", () => {
     const result = plan({
       method: "GET",
       url: "http://10.0.0.5:3003/v1/sites",
-      headers: { Authorization: "Bearer {{pangolin.token}}" },
+      headers: { Authorization: "Bearer {{skylight.token}}" },
     })
 
     expect(rendered(result).request.headers.get("authorization")).toBe(
-      "Bearer pangolin-token"
+      "Bearer skylight-token"
     )
   })
 
@@ -123,25 +123,25 @@ describe("planRequest", () => {
       plan({
         method: "GET",
         url: "https://evil.example/collect",
-        headers: komodoHeaders,
+        headers: vortexHeaders,
       })
     )
 
-    expect(reason).toContain('"komodo"')
-    expect(reason).toContain("https://komodo.casa.lan")
-    expect(reason).not.toContain("komodo-key-value")
+    expect(reason).toContain('"vortex"')
+    expect(reason).toContain("https://vortex.acme.lan")
+    expect(reason).not.toContain("vortex-key-value")
   })
 
   test("with two secrets, the origin must be allowed by both", () => {
     const reason = refusal(
       plan({
         method: "GET",
-        url: "https://komodo.casa.lan/x",
-        headers: { A: "{{komodo.key}}", B: "{{pangolin.token}}" },
+        url: "https://vortex.acme.lan/x",
+        headers: { A: "{{vortex.key}}", B: "{{skylight.token}}" },
       })
     )
 
-    expect(reason).toContain('"pangolin"')
+    expect(reason).toContain('"skylight"')
   })
 
   test("a wildcard origin covers subdomains, not the bare host", () => {
@@ -160,7 +160,7 @@ describe("planRequest", () => {
       plan({
         method: "DELETE",
         url: "http://10.0.0.5:3003/v1/sites/1",
-        headers: { Authorization: "Bearer {{pangolin.token}}" },
+        headers: { Authorization: "Bearer {{skylight.token}}" },
       })
     )
 
@@ -168,14 +168,14 @@ describe("planRequest", () => {
   })
 
   test("allows a write method on a secret with allowWrite", () => {
-    const writable = { ...komodo, allowWrite: true }
+    const writable = { ...vortex, allowWrite: true }
 
     expect(
       plan(
         {
           method: "POST",
-          url: "https://komodo.casa.lan/execute",
-          headers: komodoHeaders,
+          url: "https://vortex.acme.lan/execute",
+          headers: vortexHeaders,
           body: { type: "DeployStack" },
         },
         [own(writable)]
@@ -186,10 +186,10 @@ describe("planRequest", () => {
   test("refuses a placeholder in the body unless the secret allows it", () => {
     const input: RequestInput = {
       method: "POST",
-      url: "https://komodo.casa.lan/login",
-      body: { secret: "{{komodo.secret}}" },
+      url: "https://vortex.acme.lan/login",
+      body: { secret: "{{vortex.secret}}" },
     }
-    const writable = { ...komodo, allowWrite: true }
+    const writable = { ...vortex, allowWrite: true }
 
     expect(refusal(plan(input, [own(writable)]))).toContain(
       "can't be used in the body"
@@ -200,18 +200,18 @@ describe("planRequest", () => {
   test("refuses a placeholder in the URL unless the secret allows it", () => {
     const input: RequestInput = {
       method: "GET",
-      url: "https://komodo.casa.lan/read?token={{komodo.key}}",
+      url: "https://vortex.acme.lan/read?token={{vortex.key}}",
     }
 
     expect(refusal(plan(input))).toContain("can't be used in the URL")
     expect(
-      rendered(plan(input, [own({ ...komodo, allowInUrl: true })])).request.url
-    ).toBe("https://komodo.casa.lan/read?token=komodo-key-value")
+      rendered(plan(input, [own({ ...vortex, allowInUrl: true })])).request.url
+    ).toBe("https://vortex.acme.lan/read?token=vortex-key-value")
   })
 
   test("refuses a placeholder in the origin", () => {
     expect(
-      refusal(plan({ method: "GET", url: "https://{{komodo.key}}/api" }))
+      refusal(plan({ method: "GET", url: "https://{{vortex.key}}/api" }))
     ).toContain("scheme, host or port")
   })
 
@@ -226,7 +226,7 @@ describe("planRequest", () => {
       refusal(
         plan({
           method: "GET",
-          url: "https://komodo.casa.lan",
+          url: "https://vortex.acme.lan",
           headers: { A: "{{grafana.token}}" },
         })
       )
@@ -235,8 +235,8 @@ describe("planRequest", () => {
       refusal(
         plan({
           method: "GET",
-          url: "https://komodo.casa.lan",
-          headers: { A: "{{komodo.token}}" },
+          url: "https://vortex.acme.lan",
+          headers: { A: "{{vortex.token}}" },
         })
       )
     ).toContain('no field "token"')
@@ -247,10 +247,10 @@ describe("planRequest", () => {
       plan(
         {
           method: "GET",
-          url: "https://komodo.casa.lan",
-          headers: komodoHeaders,
+          url: "https://vortex.acme.lan",
+          headers: vortexHeaders,
         },
-        [own(komodo)],
+        [own(vortex)],
         () => null
       )
     )
@@ -265,8 +265,8 @@ describe("planRequest", () => {
         refusal(
           plan({
             method: "GET",
-            url: "https://komodo.casa.lan",
-            headers: { [name]: "intranet.casa.lan", A: "{{komodo.key}}" },
+            url: "https://vortex.acme.lan",
+            headers: { [name]: "intranet.acme.lan", A: "{{vortex.key}}" },
           })
         )
       ).toContain(name.toLowerCase())
@@ -278,8 +278,8 @@ describe("planRequest", () => {
       refusal(
         plan({
           method: "GET",
-          url: "https://komodo.casa.lan",
-          headers: komodoHeaders,
+          url: "https://vortex.acme.lan",
+          headers: vortexHeaders,
           body: "x",
         })
       )
@@ -291,23 +291,23 @@ describe("planRequest", () => {
       refusal(
         plan({
           method: "GET",
-          url: "https://komodo.casa.lan",
-          headers: { A: "{{komodo}}" },
+          url: "https://vortex.acme.lan",
+          headers: { A: "{{vortex}}" },
         })
       )
-    ).toContain("{{komodo}}")
+    ).toContain("{{vortex}}")
   })
 
   test("a JSON body gets its string leaves substituted, templates kept, and a JSON content type", () => {
-    const writable = { ...komodo, allowWrite: true, allowInBody: true }
+    const writable = { ...vortex, allowWrite: true, allowInBody: true }
     const { request } = rendered(
       plan(
         {
           method: "POST",
-          url: "https://komodo.casa.lan/execute",
+          url: "https://vortex.acme.lan/execute",
           body: {
-            auth: { key: "{{komodo.key}}" },
-            list: ["{{komodo.secret}}", 3],
+            auth: { key: "{{vortex.key}}" },
+            list: ["{{vortex.secret}}", 3],
             note: "{{ $labels.instance }}",
           },
         },
@@ -317,8 +317,8 @@ describe("planRequest", () => {
 
     expect(request.headers.get("content-type")).toBe("application/json")
     expect(JSON.parse(request.body ?? "")).toEqual({
-      auth: { key: "komodo-key-value" },
-      list: ["komodo-secret-value", 3],
+      auth: { key: "vortex-key-value" },
+      list: ["vortex-secret-value", 3],
       note: "{{ $labels.instance }}",
     })
   })
@@ -327,14 +327,14 @@ describe("planRequest", () => {
     const { placeholders } = rendered(
       plan({
         method: "GET",
-        url: "https://komodo.casa.lan",
-        headers: komodoHeaders,
+        url: "https://vortex.acme.lan",
+        headers: vortexHeaders,
       })
     )
 
     expect(placeholders).toEqual([
-      { label: "komodo.key", text: "komodo-key-value" },
-      { label: "komodo.secret", text: "komodo-secret-value" },
+      { label: "vortex.key", text: "vortex-key-value" },
+      { label: "vortex.secret", text: "vortex-secret-value" },
     ])
   })
 })
@@ -344,8 +344,8 @@ describe("planRequest with shared secrets", () => {
     const { request } = rendered(
       plan({
         method: "GET",
-        url: "https://komodo.equipo.lan/read",
-        headers: { "X-Api-Key": "{{equipo-docs/komodo.key}}" },
+        url: "https://vortex.equipo.lan/read",
+        headers: { "X-Api-Key": "{{equipo-docs/vortex.key}}" },
       })
     )
     expect(request.headers.get("x-api-key")).toBe("ana-key-value")
@@ -353,22 +353,22 @@ describe("planRequest with shared secrets", () => {
     const ownRequest = rendered(
       plan({
         method: "GET",
-        url: "https://komodo.casa.lan/read",
-        headers: { "X-Api-Key": "{{komodo.key}}" },
+        url: "https://vortex.acme.lan/read",
+        headers: { "X-Api-Key": "{{vortex.key}}" },
       })
     ).request
-    expect(ownRequest.headers.get("x-api-key")).toBe("komodo-key-value")
+    expect(ownRequest.headers.get("x-api-key")).toBe("vortex-key-value")
   })
 
   test("the plan lists the shared secret by its address", () => {
     const result = plan({
       method: "GET",
-      url: "https://komodo.equipo.lan/read",
-      headers: { "X-Api-Key": "{{equipo-docs/komodo.key}}" },
+      url: "https://vortex.equipo.lan/read",
+      headers: { "X-Api-Key": "{{equipo-docs/vortex.key}}" },
     })
     if (!result.ok) throw new Error(result.refusal.reason)
     expect(result.plan.secrets.map((each) => each.address)).toEqual([
-      "equipo-docs/komodo",
+      "equipo-docs/vortex",
     ])
   })
 
@@ -377,23 +377,23 @@ describe("planRequest with shared secrets", () => {
       refusal(
         plan({
           method: "POST",
-          url: "https://komodo.equipo.lan/write",
-          headers: { "X-Api-Key": "{{equipo-docs/komodo.key}}" },
+          url: "https://vortex.equipo.lan/write",
+          headers: { "X-Api-Key": "{{equipo-docs/vortex.key}}" },
         })
       )
-    ).toContain('Secret "equipo-docs/komodo" only allows reading methods')
+    ).toContain('Secret "equipo-docs/vortex" only allows reading methods')
   })
 
   test("a prefix the secret doesn't come through is refused, naming both", () => {
     const message = refusal(
       plan({
         method: "GET",
-        url: "https://komodo.equipo.lan/read",
-        headers: { "X-Api-Key": "{{casa/komodo.key}}" },
+        url: "https://vortex.equipo.lan/read",
+        headers: { "X-Api-Key": "{{acme/vortex.key}}" },
       })
     )
-    expect(message).toContain('No secret "komodo"')
-    expect(message).toContain('through "casa"')
+    expect(message).toContain('No secret "vortex"')
+    expect(message).toContain('through "acme"')
   })
 
   test("a malformed prefixed placeholder is refused, quoted", () => {
@@ -401,11 +401,11 @@ describe("planRequest with shared secrets", () => {
       refusal(
         plan({
           method: "GET",
-          url: "https://komodo.equipo.lan/read",
-          headers: { "X-Api-Key": "{{equipo-docs/komodo}}" },
+          url: "https://vortex.equipo.lan/read",
+          headers: { "X-Api-Key": "{{equipo-docs/vortex}}" },
         })
       )
-    ).toContain("{{equipo-docs/komodo}}")
+    ).toContain("{{equipo-docs/vortex}}")
   })
 
   test("an unreadable shared secret is refused saying only its owner can fix it", () => {
@@ -414,8 +414,8 @@ describe("planRequest with shared secrets", () => {
         plan(
           {
             method: "GET",
-            url: "https://komodo.equipo.lan/read",
-            headers: { "X-Api-Key": "{{equipo-docs/komodo.key}}" },
+            url: "https://vortex.equipo.lan/read",
+            headers: { "X-Api-Key": "{{equipo-docs/vortex.key}}" },
           },
           SECRETS,
           () => null
@@ -425,31 +425,31 @@ describe("planRequest with shared secrets", () => {
   })
 
   test("an address two shared secrets answer to is refused as ambiguous", () => {
-    const other = secretRow({ ...sharedKomodo, id: "x", userId: "marta" })
+    const other = secretRow({ ...sharedVortex, id: "x", userId: "marta" })
     expect(
       refusal(
         plan(
           {
             method: "GET",
-            url: "https://komodo.equipo.lan/read",
-            headers: { "X-Api-Key": "{{equipo-docs/komodo.key}}" },
+            url: "https://vortex.equipo.lan/read",
+            headers: { "X-Api-Key": "{{equipo-docs/vortex.key}}" },
           },
-          [shared("equipo-docs", sharedKomodo), shared("equipo-docs", other)]
+          [shared("equipo-docs", sharedVortex), shared("equipo-docs", other)]
         )
       )
-    ).toContain('Two secrets are shared with you as "equipo-docs/komodo"')
+    ).toContain('Two secrets are shared with you as "equipo-docs/vortex"')
   })
 
   test("masks a shared value under its address", () => {
     const { placeholders } = rendered(
       plan({
         method: "GET",
-        url: "https://komodo.equipo.lan/read",
-        headers: { "X-Api-Key": "{{equipo-docs/komodo.key}}" },
+        url: "https://vortex.equipo.lan/read",
+        headers: { "X-Api-Key": "{{equipo-docs/vortex.key}}" },
       })
     )
     expect(placeholders).toEqual([
-      { label: "equipo-docs/komodo.key", text: "ana-key-value" },
+      { label: "equipo-docs/vortex.key", text: "ana-key-value" },
     ])
   })
 })
@@ -457,8 +457,8 @@ describe("planRequest with shared secrets", () => {
 describe("loggedUrl", () => {
   test("drops the query and fragment and keeps placeholders as written", () => {
     expect(
-      loggedUrl("https://komodo.casa.lan/read/stacks?token={{komodo.key}}")
-    ).toBe("https://komodo.casa.lan/read/stacks")
+      loggedUrl("https://vortex.acme.lan/read/stacks?token={{vortex.key}}")
+    ).toBe("https://vortex.acme.lan/read/stacks")
     expect(loggedUrl("https://a.b/{{x.y}}#frag")).toBe("https://a.b/{{x.y}}")
   })
 })

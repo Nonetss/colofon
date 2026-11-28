@@ -5,7 +5,7 @@ const name = z
   .min(1)
   .max(64)
   .describe(
-    "Published name of the skill, as `list` returns it (`colofon`, `casa-deploy`)"
+    "Published name of the skill, as `list` returns it (`colofon`, `acme-deploy`)"
   )
 
 export const skillsInput = {

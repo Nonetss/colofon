@@ -51,8 +51,8 @@ An attribute other than `type`, `columns` and `group`, an attribute value in bra
 
 #### Scenario: Entity linked to its page
 
-- **WHEN** the service `komodo` has `page: containers/komodo` in repository `casa`, and the service `adguard` has no `page`
-- **THEN** "Komodo" SHALL link to `/casa/containers/komodo` and "AdGuard" SHALL link to `/casa/catalogo/services/adguard`
+- **WHEN** the service `vortex` has `page: containers/vortex` in repository `acme`, and the service `adguard` has no `page`
+- **THEN** "Vortex" SHALL link to `/acme/containers/vortex` and "AdGuard" SHALL link to `/acme/catalogo/services/adguard`
 
 #### Scenario: Unknown column
 

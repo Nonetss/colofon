@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import { htmlOf, page, pageAt, siteOf } from "#tests/fixtures/site"
 
-// A catalog shaped like the example homelab: a VM hosted on a machine, a
+// A catalog shaped like the example site: a VM hosted on a machine, a
 // stack on the VM, and pages that cite them in their header or with links.
 const FILES: Record<string, string> = {
   "doc.config.yaml": [
-    "name: Casa",
+    "name: Acme",
     'contract: "2"',
     "header:",
     "  machines:",
@@ -30,7 +30,7 @@ const FILES: Record<string, string> = {
   "catalog/machines/pve-01.yaml":
     "name: PVE-01\nip: 192.168.1.10\npage: red/dns\n",
   "catalog/machines/docker-01.yaml":
-    "ip: 192.168.1.20\nhost: pve-01\nsource: komodo\nupdated: 2026-10-01\n",
+    "ip: 192.168.1.20\nhost: pve-01\nsource: vortex\nupdated: 2026-10-01\n",
   "catalog/machines/broken.yaml": "name: Broken\n",
   "catalog/stacks/_type.yaml": [
     "name: Stack",
@@ -57,10 +57,10 @@ describe("generated catalog pages", () => {
     expect(catalog.header.title).toBe("Catálogo")
     const html = htmlOf(catalog.tree)
     expect(html).toContain(
-      '<tr><td><a href="/casa/catalog/machines">Machines</a></td><td>Servers and VMs</td><td>2</td><td>1</td></tr>'
+      '<tr><td><a href="/acme/catalog/machines">Machines</a></td><td>Servers and VMs</td><td>2</td><td>1</td></tr>'
     )
     expect(html).toContain(
-      '<tr><td><a href="/casa/catalog/stacks">Stacks</a></td><td></td><td>1</td><td>0</td></tr>'
+      '<tr><td><a href="/acme/catalog/stacks">Stacks</a></td><td></td><td>1</td><td>0</td></tr>'
     )
   })
 
@@ -75,9 +75,9 @@ describe("generated catalog pages", () => {
     const html = htmlOf(machines.tree)
     expect(html).toContain("<th>name</th><th>Dirección IP</th>")
     expect(html).toContain(
-      '<td><a href="/casa/catalog/machines/docker-01">docker-01</a></td>'
+      '<td><a href="/acme/catalog/machines/docker-01">docker-01</a></td>'
     )
-    expect(html).toContain('<td><a href="/casa/red/dns">PVE-01</a></td>')
+    expect(html).toContain('<td><a href="/acme/red/dns">PVE-01</a></td>')
     expect(machines.problems.map((problem) => problem.file)).toEqual([
       "catalog/machines/broken.yaml",
     ])
@@ -126,7 +126,7 @@ describe("generated catalog pages", () => {
     ])
     const html = htmlOf(docker.tree)
     expect(html).toContain(
-      '<tr><td>host</td><td><a href="/casa/red/dns">PVE-01</a></td></tr>'
+      '<tr><td>host</td><td><a href="/acme/red/dns">PVE-01</a></td></tr>'
     )
     expect(html).toContain(
       "<tr><td>Dirección IP</td><td>192.168.1.20</td></tr>"
@@ -134,14 +134,14 @@ describe("generated catalog pages", () => {
     expect(html).not.toContain("<td>source</td>")
     expect(html).not.toContain("<td>updated</td>")
     expect(html).toContain(
-      '</table><p class="doc-entity-source">Fuente: komodo</p>'
+      '</table><p class="doc-entity-source">Fuente: vortex</p>'
     )
     expect(html).toContain(
-      '<h2 id="páginas-que-la-citan">Páginas que la citan</h2><ul><li><a href="/casa/copias">Copias</a></li><li><a href="/casa/red/dns">DNS</a></li></ul>'
+      '<h2 id="páginas-que-la-citan">Páginas que la citan</h2><ul><li><a href="/acme/copias">Copias</a></li><li><a href="/acme/red/dns">DNS</a></li></ul>'
     )
     expect(html).toContain('<h3 id="stacks">Stacks</h3>')
     expect(html).toContain(
-      '<a href="/casa/catalog/stacks/docker-01-adguard">docker-01-adguard</a>'
+      '<a href="/acme/catalog/stacks/docker-01-adguard">docker-01-adguard</a>'
     )
     expect(docker.headings.map((heading) => heading.text)).toEqual([
       "Páginas que la citan",
@@ -153,11 +153,11 @@ describe("generated catalog pages", () => {
   test("an entity with a page links to it, and empty sections are left out", async () => {
     const site = await siteOf(FILES)
     const html = htmlOf(pageAt(site, "catalog/machines/pve-01").tree)
-    expect(html).toContain('<p>Página: <a href="/casa/red/dns">DNS</a></p>')
+    expect(html).toContain('<p>Página: <a href="/acme/red/dns">DNS</a></p>')
     expect(html).not.toContain("Páginas que la citan")
     expect(html).toContain('<h3 id="machines">Machines</h3>')
     expect(html).toContain(
-      '<a href="/casa/catalog/machines/docker-01">docker-01</a>'
+      '<a href="/acme/catalog/machines/docker-01">docker-01</a>'
     )
   })
 

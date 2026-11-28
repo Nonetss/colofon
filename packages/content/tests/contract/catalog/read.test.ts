@@ -35,7 +35,7 @@ describe("readCatalog", () => {
     expect([...maquinas.entities.keys()]).toEqual(["nas", "pve-01"])
     expect(maquinas.entities.get("nas")?.values).toEqual({
       ip: "192.168.1.30",
-      ubicacion: "casa",
+      ubicacion: "acme",
     })
     expect(maquinas.problems).toEqual([])
   })
@@ -52,7 +52,7 @@ describe("readCatalog", () => {
         "  ubicacion: { type: ref, to: ubicaciones }",
       ].join("\n"),
       "catalog/maquinas/pve-01.yaml":
-        "name: PVE-01\nip: 192.168.1.10\nubicacion: casa\n",
+        "name: PVE-01\nip: 192.168.1.10\nubicacion: acme\n",
     })
     const entities = typeOf(catalog, "maquinas").entities
     expect(entities.get("pve-01")?.label).toBe("PVE-01")
@@ -61,15 +61,15 @@ describe("readCatalog", () => {
 
   test("without title_field the label is the id", async () => {
     const catalog = await catalogOf({})
-    expect(typeOf(catalog, "ubicaciones").entities.get("casa")?.label).toBe(
-      "casa"
+    expect(typeOf(catalog, "ubicaciones").entities.get("acme")?.label).toBe(
+      "acme"
     )
   })
 
   test("the page is the value of the first ficha field", async () => {
     const catalog = await catalogOf({
       "catalog/maquinas/nas.yaml":
-        "ip: 192.168.1.30\nubicacion: casa\nficha: red/dns\n",
+        "ip: 192.168.1.30\nubicacion: acme\nficha: red/dns\n",
     })
     const entities = typeOf(catalog, "maquinas").entities
     expect(entities.get("nas")?.page).toBe("red/dns")
@@ -78,7 +78,7 @@ describe("readCatalog", () => {
 
   test("an invalid file is left out and kept as a problem of its type", async () => {
     const catalog = await catalogOf({
-      "catalog/maquinas/nas.yaml": "ubicacion: casa\n",
+      "catalog/maquinas/nas.yaml": "ubicacion: acme\n",
     })
     const maquinas = typeOf(catalog, "maquinas")
     expect([...maquinas.entities.keys()]).toEqual(["pve-01"])

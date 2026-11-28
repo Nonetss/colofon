@@ -12,7 +12,7 @@ The system SHALL offer `v1.secret.list`, `v1.secret.create`, `v1.secret.update`,
 
 #### Scenario: Replace one value
 
-- **WHEN** the user updates `komodo` listing `key` with a new value and `secret` without one
+- **WHEN** the user updates `vortex` listing `key` with a new value and `secret` without one
 - **THEN** `key` SHALL hold the new value and `secret` SHALL keep its old one
 
 #### Scenario: Remove a field
@@ -37,8 +37,8 @@ The system SHALL offer `v1.secret.list`, `v1.secret.create`, `v1.secret.update`,
 
 #### Scenario: Listing shared secrets
 
-- **WHEN** `ana`'s `komodo` is shared with `equipo-docs` and its member `luis` calls `v1.secret.list`
-- **THEN** `komodo` SHALL be among his shared secrets with the organization `equipo-docs`, the owner `ana` and the prefix `equipo-docs/`, and not among his own
+- **WHEN** `ana`'s `vortex` is shared with `equipo-docs` and its member `luis` calls `v1.secret.list`
+- **THEN** `vortex` SHALL be among his shared secrets with the organization `equipo-docs`, the owner `ana` and the prefix `equipo-docs/`, and not among his own
 
 ### Requirement: Usage log
 
@@ -48,17 +48,17 @@ Every MCP `request` that passes its checks and is sent SHALL be recorded with th
 
 #### Scenario: A recorded call
 
-- **WHEN** an agent calls `request` with `GET https://komodo.casa.lan/read/stacks?token={{komodo.key}}` and `komodo` allows the URL
-- **THEN** the log SHALL hold the secret `komodo`, `GET`, `https://komodo.casa.lan/read/stacks`, the status and the duration, and SHALL NOT hold the query string
+- **WHEN** an agent calls `request` with `GET https://vortex.acme.lan/read/stacks?token={{vortex.key}}` and `vortex` allows the URL
+- **THEN** the log SHALL hold the secret `vortex`, `GET`, `https://vortex.acme.lan/read/stacks`, the status and the duration, and SHALL NOT hold the query string
 
 #### Scenario: The owner sees a member's call
 
-- **WHEN** `luis`'s agent sends a request with `{{equipo-docs/komodo.key}}` and `ana`, the owner of `komodo`, reads its usage
-- **THEN** she SHALL see that call, made by `luis`, with the name `equipo-docs/komodo`
+- **WHEN** `luis`'s agent sends a request with `{{equipo-docs/vortex.key}}` and `ana`, the owner of `vortex`, reads its usage
+- **THEN** she SHALL see that call, made by `luis`, with the name `equipo-docs/vortex`
 
 #### Scenario: A member doesn't see other members' calls
 
-- **WHEN** `luis` and `marta`, both members of `equipo-docs`, use `komodo`, and `luis` reads his usage
+- **WHEN** `luis` and `marta`, both members of `equipo-docs`, use `vortex`, and `luis` reads his usage
 - **THEN** he SHALL see his own calls and not `marta`'s
 
 #### Scenario: Old entries purged
@@ -79,7 +79,7 @@ Below, it SHALL list the secrets shared with the user, read-only (`secret-sharin
 
 #### Scenario: Editing without retyping
 
-- **WHEN** the user opens the editor of `komodo`, changes only its description and saves
+- **WHEN** the user opens the editor of `vortex`, changes only its description and saves
 - **THEN** both field values SHALL be unchanged
 
 #### Scenario: Value never shown

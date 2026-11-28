@@ -12,7 +12,7 @@ export const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /** The schema of an id: what other parts of the diagram name it by. */
 export const idSchema = z.string().regex(ID_PATTERN, {
-  error: "Un id va en minúsculas, sin acentos y con guiones (red-de-casa)",
+  error: "Un id va en minúsculas, sin acentos y con guiones (red-de-acme)",
 })
 
 /** Kinds of box, from most to least important, as the legend lists them. */

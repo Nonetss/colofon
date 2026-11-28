@@ -6,9 +6,9 @@ const origin = "https://docs.example.org"
 describe("withOrigin", () => {
   test("links and images to reader routes become full addresses", () => {
     expect(
-      withOrigin("[VPN](/casa/red/vpn) y ![Mapa](/rpc/x.png)", origin)
+      withOrigin("[VPN](/acme/red/vpn) y ![Mapa](/rpc/x.png)", origin)
     ).toBe(
-      "[VPN](https://docs.example.org/casa/red/vpn) y ![Mapa](https://docs.example.org/rpc/x.png)"
+      "[VPN](https://docs.example.org/acme/red/vpn) y ![Mapa](https://docs.example.org/rpc/x.png)"
     )
   })
 

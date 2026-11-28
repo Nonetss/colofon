@@ -41,7 +41,7 @@ Every tool except `request`, `sync` and `add_repository` SHALL be declared read-
 
 #### Scenario: Unknown page
 
-- **WHEN** the agent calls `read` with the route `/casa/no-existe`
+- **WHEN** the agent calls `read` with the route `/acme/no-existe`
 - **THEN** the result SHALL be marked as an error, with a text saying that page does not exist
 
 #### Scenario: Missing argument
@@ -75,7 +75,7 @@ The `sync` tool SHALL be served to every user. It SHALL take a repository's slug
 
 #### Scenario: Git failure
 
-- **WHEN** the remote of `casa` lacks its ref and an agent calls `sync` with `repository: "casa"`
+- **WHEN** the remote of `acme` lacks its ref and an agent calls `sync` with `repository: "acme"`
 - **THEN** the result SHALL be marked as an error with git's message, and no credential SHALL appear in it
 
 ## ADDED Requirements
@@ -132,7 +132,7 @@ A tool error result, storing nothing, SHALL also be returned when:
 
 #### Scenario: Slug taken
 
-- **WHEN** the agent calls `add_repository` with the slug `casa` of a platform repository
+- **WHEN** the agent calls `add_repository` with the slug `acme` of a platform repository
 - **THEN** the result SHALL be marked as an error saying the slug is in use, and nothing SHALL be stored
 
 #### Scenario: Remote not allowed

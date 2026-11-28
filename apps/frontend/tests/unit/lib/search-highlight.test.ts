@@ -49,26 +49,26 @@ describe("highlightRanges", () => {
 
 describe("search highlight handoff", () => {
   test("the opened page takes its terms once", () => {
-    rememberSearchHighlight("/casa/red/dns#resolución-inversa", ["inversa"])
+    rememberSearchHighlight("/acme/red/dns#resolución-inversa", ["inversa"])
     expect(
-      takeSearchHighlight("/casa/red/dns#resoluci%C3%B3n-inversa")
+      takeSearchHighlight("/acme/red/dns#resoluci%C3%B3n-inversa")
     ).toEqual(["inversa"])
-    expect(takeSearchHighlight("/casa/red/dns#resolución-inversa")).toEqual([])
+    expect(takeSearchHighlight("/acme/red/dns#resolución-inversa")).toEqual([])
   })
 
   test("another page gets nothing, and the stored terms are dropped", () => {
-    rememberSearchHighlight("/casa/red/dns", ["dns"])
-    expect(takeSearchHighlight("/casa/red/vlan")).toEqual([])
-    expect(takeSearchHighlight("/casa/red/dns")).toEqual([])
+    rememberSearchHighlight("/acme/red/dns", ["dns"])
+    expect(takeSearchHighlight("/acme/red/vlan")).toEqual([])
+    expect(takeSearchHighlight("/acme/red/dns")).toEqual([])
   })
 
   test("malformed storage gives nothing", () => {
     sessionStorage.setItem("search-highlight", "{not json")
-    expect(takeSearchHighlight("/casa")).toEqual([])
+    expect(takeSearchHighlight("/acme")).toEqual([])
     sessionStorage.setItem(
       "search-highlight",
-      JSON.stringify({ href: "/casa" })
+      JSON.stringify({ href: "/acme" })
     )
-    expect(takeSearchHighlight("/casa")).toEqual([])
+    expect(takeSearchHighlight("/acme")).toEqual([])
   })
 })

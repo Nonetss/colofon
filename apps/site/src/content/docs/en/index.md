@@ -4,7 +4,7 @@ description: What colofon is, the ideas behind it and where to find each part of
 order: 1
 ---
 
-Colofon is a platform to document systems (work infrastructure, a homelab or anything else) that serves people and AI agents alike. The documentation lives in git repositories of its own, as MDX pages, a YAML catalog and JSON diagrams. The platform syncs them, renders them as a site with a sidebar per repository, and serves the same content to agents as Markdown, `llms.txt` and an MCP server.
+Colofon is a platform to document systems (work infrastructure, a personal project or anything else) that serves people and AI agents alike. The documentation lives in git repositories of its own, as MDX pages, a YAML catalog and JSON diagrams. The platform syncs them, renders them as a site with a sidebar per repository, and serves the same content to agents as Markdown, `llms.txt` and an MCP server.
 
 It ships as three Docker images (gateway, frontend and backend) plus PostgreSQL.
 

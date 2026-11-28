@@ -15,17 +15,17 @@ import {
 
 const origin = "https://docs.example.org"
 
-const casa: ContentRepositoryOutput = {
+const acme: ContentRepositoryOutput = {
   id: "00000000-0000-4000-8000-000000000001",
-  slug: "casa",
-  name: "Casa",
-  url: "https://***@github.com/nonete/casa.git",
+  slug: "acme",
+  name: "Acme",
+  url: "https://***@github.com/nonete/acme.git",
   credentialId: null,
   hosted: false,
   pushUrl: null,
   ref: "main",
   path: "",
-  catalogUrl: "https://docs.example.org/api/v1/content/casa/catalog.json",
+  catalogUrl: "https://docs.example.org/api/v1/content/acme/catalog.json",
   lastSyncedAt: "2026-10-16T10:00:00.000Z",
   lastCommit: "4f1c2a9",
   lastSyncError: null,
@@ -117,22 +117,22 @@ function text(result: CallToolResult): string {
 
 describe("syncTool", () => {
   test("syncs the repository by slug and says what was checked out", async () => {
-    const { content, calls } = client(() => casa)
+    const { content, calls } = client(() => acme)
 
     const result = await syncTool({
       content,
       origin,
-      input: { repository: "casa" },
+      input: { repository: "acme" },
     })
 
-    expect(calls).toEqual([{ slug: "casa" }])
+    expect(calls).toEqual([{ slug: "acme" }])
     expect(result.isError).toBeUndefined()
     expect(text(result)).toBe(
       [
-        "Synced Casa (casa) at main.",
+        "Synced Acme (acme) at main.",
         "- Commit: 4f1c2a9",
         "- Synced at: 2026-10-16T10:00:00.000Z",
-        "- Read it at https://docs.example.org/casa",
+        "- Read it at https://docs.example.org/acme",
       ].join("\n")
     )
   })
@@ -164,12 +164,12 @@ describe("syncTool", () => {
     const result = await syncTool({
       content,
       origin,
-      input: { repository: "casa" },
+      input: { repository: "acme" },
     })
 
     expect(result.isError).toBe(true)
     expect(text(result)).toBe(
-      `Syncing "casa" failed: fatal: couldn't find remote ref main`
+      `Syncing "acme" failed: fatal: couldn't find remote ref main`
     )
   })
 
@@ -179,7 +179,7 @@ describe("syncTool", () => {
     })
 
     await expect(
-      syncTool({ content, origin, input: { repository: "casa" } })
+      syncTool({ content, origin, input: { repository: "acme" } })
     ).rejects.toThrow()
   })
 })
@@ -453,11 +453,11 @@ describe("addRepositoryTool", () => {
       content,
       credentials,
       origin,
-      input: { ...publicInput, slug: "casa" },
+      input: { ...publicInput, slug: "acme" },
     })
 
     expect(result.isError).toBe(true)
-    expect(text(result)).toBe('The slug "casa" is in use. Choose another.')
+    expect(text(result)).toBe('The slug "acme" is in use. Choose another.')
   })
 
   test("a validation failure lists the procedure's messages with their fields", async () => {

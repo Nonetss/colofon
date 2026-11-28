@@ -8,8 +8,8 @@
 /** The site under the contract 1 names. */
 export const V1_SITE: Record<string, string> = {
   "doc.config.yaml": [
-    "nombre: Homelab",
-    "descripcion: La red de casa",
+    "nombre: Knowhow",
+    "descripcion: La red de Acme",
     'plataforma: "1"',
     "cabecera:",
     "  maquinas:",
@@ -33,7 +33,7 @@ export const V1_SITE: Record<string, string> = {
     "campos:",
     "  lugar: { tipo: texto }",
   ].join("\n"),
-  "catalog/ubicaciones/casa.yaml": "lugar: Casa\n",
+  "catalog/ubicaciones/acme.yaml": "lugar: Acme\n",
   "catalog/maquinas/_type.yaml": [
     "nombre: Máquina",
     "plural: Máquinas",
@@ -65,7 +65,7 @@ export const V1_SITE: Record<string, string> = {
     "virtual: false",
     "alta: 2024-03-01",
     "uso: copias",
-    "ubicacion: casa",
+    "ubicacion: acme",
     "puertos: [22, 445]",
     "disco: { tamano: 8 }",
     "ficha: red/dns",
@@ -73,7 +73,7 @@ export const V1_SITE: Record<string, string> = {
     "actualizado: 2026-10-15",
   ].join("\n"),
   "catalog/maquinas/pve-01.yaml":
-    "hostname: pve-01\nip: 192.168.1.10\nubicacion: casa\n",
+    "hostname: pve-01\nip: 192.168.1.10\nubicacion: acme\n",
   "docs/index.mdx": "---\ntitulo: Inicio\ndescripcion: Portada\n---\n",
   "docs/red/index.mdx":
     "---\ntitulo: Red\ndescripcion: La red\nicono: router\norden: 1\n---\n",
@@ -94,8 +94,8 @@ export const V1_SITE: Record<string, string> = {
 /** The same site under the contract 2 names. */
 export const V2_TWIN: Record<string, string> = {
   "doc.config.yaml": [
-    "name: Homelab",
-    "description: La red de casa",
+    "name: Knowhow",
+    "description: La red de Acme",
     'contract: "2"',
     "header:",
     "  maquinas:",
@@ -119,7 +119,7 @@ export const V2_TWIN: Record<string, string> = {
     "fields:",
     "  lugar: { type: text }",
   ].join("\n"),
-  "catalog/ubicaciones/casa.yaml": "lugar: Casa\n",
+  "catalog/ubicaciones/acme.yaml": "lugar: Acme\n",
   "catalog/maquinas/_type.yaml": [
     "name: Máquina",
     "plural: Máquinas",
@@ -151,7 +151,7 @@ export const V2_TWIN: Record<string, string> = {
     "virtual: false",
     "alta: 2024-03-01",
     "uso: copias",
-    "ubicacion: casa",
+    "ubicacion: acme",
     "puertos: [22, 445]",
     "disco: { tamano: 8 }",
     "ficha: red/dns",
@@ -159,7 +159,7 @@ export const V2_TWIN: Record<string, string> = {
     "updated: 2026-10-15",
   ].join("\n"),
   "catalog/maquinas/pve-01.yaml":
-    "hostname: pve-01\nip: 192.168.1.10\nubicacion: casa\n",
+    "hostname: pve-01\nip: 192.168.1.10\nubicacion: acme\n",
   "docs/index.mdx": "---\ntitle: Inicio\ndescription: Portada\n---\n",
   "docs/red/index.mdx":
     "---\ntitle: Red\ndescription: La red\nicon: router\norder: 1\n---\n",

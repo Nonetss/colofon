@@ -139,7 +139,7 @@ describe("content.entitySchema", () => {
     expect(schema).toMatchObject({
       title: "Máquina",
       properties: {
-        ubicacion: { enum: ["casa"] },
+        ubicacion: { enum: ["acme"] },
         ficha: { enum: ["red/dns"] },
       },
     })
@@ -154,16 +154,16 @@ describe("content.entitySchema", () => {
   })
 
   test("repositories stay apart: a type of one is NOT_FOUND in another", async () => {
-    const homelab = storedRepository({ id: "repo-2", slug: "homelab" })
-    const { handler } = await setup([repository, homelab], {
+    const knowhow = storedRepository({ id: "repo-2", slug: "knowhow" })
+    const { handler } = await setup([repository, knowhow], {
       ...inClone(repository.id, CONTENT_SITE),
-      ...inClone(homelab.id, {
-        "doc.config.yaml": 'name: Homelab\ncontract: "2"\n',
+      ...inClone(knowhow.id, {
+        "doc.config.yaml": 'name: Knowhow\ncontract: "2"\n',
       }),
     })
     await expectErrorCode(
       handler.entitySchema({
-        input: { repository: "homelab", type: "maquinas" },
+        input: { repository: "knowhow", type: "maquinas" },
       }),
       "NOT_FOUND"
     )

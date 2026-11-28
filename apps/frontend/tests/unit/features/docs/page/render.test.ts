@@ -111,12 +111,12 @@ describe("renderBlocks", () => {
       root(
         el("p", {}, [
           el("a", { href: "https://example.com" }, []),
-          el("a", { href: "/casa/red" }, []),
+          el("a", { href: "/acme/red" }, []),
         ])
       )
     )
     expect(html).toBe(
-      '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer"></a><a href="/casa/red"></a></p>'
+      '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer"></a><a href="/acme/red"></a></p>'
     )
   })
 

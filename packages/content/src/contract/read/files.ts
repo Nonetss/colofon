@@ -72,7 +72,7 @@ export function docPagePaths(files: readonly string[]): string[] {
   return paths.sort()
 }
 
-/** Every folder of docs/ that holds a page, at any depth (`containers/komodo`). */
+/** Every folder of docs/ that holds a page, at any depth (`containers/vortex`). */
 export function docFolderPaths(files: readonly string[]): string[] {
   const folders = new Set<string>()
   for (const file of files) {

@@ -22,18 +22,18 @@ With a credential, the guide SHALL be followed by one level 2 section per availa
 
 #### Scenario: Two repositories
 
-- **WHEN** the repositories `casa` (title "Casa") and `trabajo` (title "Trabajo") both have content and a signed-in user requests `/llms.txt`
-- **THEN** the index SHALL hold the guide, then a `## Casa` section followed by a `## Trabajo` section, each listing its own pages
+- **WHEN** the repositories `acme` (title "Acme") and `trabajo` (title "Trabajo") both have content and a signed-in user requests `/llms.txt`
+- **THEN** the index SHALL hold the guide, then a `## Acme` section followed by a `## Trabajo` section, each listing its own pages
 
 #### Scenario: Nested page
 
-- **WHEN** the repository `casa` has the section "Red" holding the page "DNS" described as "Resolución de nombres" and the public origin is `https://docs.example.org`
-- **THEN** its section SHALL hold the line `- [Red / DNS](https://docs.example.org/casa/red/dns/llm.txt): Resolución de nombres`
+- **WHEN** the repository `acme` has the section "Red" holding the page "DNS" described as "Resolución de nombres" and the public origin is `https://docs.example.org`
+- **THEN** its section SHALL hold the line `- [Red / DNS](https://docs.example.org/acme/red/dns/llm.txt): Resolución de nombres`
 
 #### Scenario: Page inside a group
 
-- **WHEN** the `menu.yaml` of `casa` lists the folder `red` in the group "Infraestructura", and `red` holds the page "DNS"
-- **THEN** its section SHALL hold the line `- [Infraestructura / Red / DNS](https://docs.example.org/casa/red/dns/llm.txt): Resolución de nombres`
+- **WHEN** the `menu.yaml` of `acme` lists the folder `red` in the group "Infraestructura", and `red` holds the page "DNS"
+- **THEN** its section SHALL hold the line `- [Infraestructura / Red / DNS](https://docs.example.org/acme/red/dns/llm.txt): Resolución de nombres`
 
 #### Scenario: Repository not synced yet
 
@@ -47,8 +47,8 @@ With a credential, the guide SHALL be followed by one level 2 section per availa
 
 #### Scenario: Repository skills
 
-- **WHEN** a signed-in user requests `/llms.txt` and `casa` serves the skill `casa-deploy`
-- **THEN** the `## Casa` section SHALL end with `### Skills` and a link to `https://docs.example.org/.well-known/agent-skills/casa-deploy/SKILL.md` with its description
+- **WHEN** a signed-in user requests `/llms.txt` and `acme` serves the skill `acme-deploy`
+- **THEN** the `## Acme` section SHALL end with `### Skills` and a link to `https://docs.example.org/.well-known/agent-skills/acme-deploy/SKILL.md` with its description
 
 #### Scenario: Setup procedure
 

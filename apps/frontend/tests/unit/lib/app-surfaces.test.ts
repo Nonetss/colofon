@@ -73,6 +73,6 @@ describe("isSurfacePathActive", () => {
 
   test("the root only matches itself", () => {
     expect(isSurfacePathActive("/", "/")).toBe(true)
-    expect(isSurfacePathActive("/", "/casa")).toBe(false)
+    expect(isSurfacePathActive("/", "/acme")).toBe(false)
   })
 })

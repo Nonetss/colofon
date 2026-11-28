@@ -2,7 +2,7 @@
 
 - [x] 1.1 `packages/auth/src/index.ts`: `apiKey({ enableSessionForAPIKeys: true, rateLimit: { enabled: false } })`; verify with `bun run check-types` and that `packages/api/tests/v1/api-key/handler.test.ts` still passes
 - [x] 1.2 `apps/frontend/src/lib/server-link.ts`: `forwardedHeaders` also copies `x-api-key`; update `apps/frontend/tests/unit/lib/server-link.test.ts` to assert the key is forwarded with the cookie, alone without a cookie, and that other headers are still dropped
-- [x] 1.3 Add `isMarkdownTextPath(path)` in `apps/frontend/src/lib/` with tests in `apps/frontend/tests/unit/lib/` (`/llms.txt`, `/casa/llms.txt`, `/casa/llm.txt`, `/casa/red/dns/llm.txt` are text paths; `/casa/red/dns`, `/llms.txt/x`, `/casa/llm.txtx` are not)
+- [x] 1.3 Add `isMarkdownTextPath(path)` in `apps/frontend/src/lib/` with tests in `apps/frontend/tests/unit/lib/` (`/llms.txt`, `/acme/llms.txt`, `/acme/llm.txt`, `/acme/red/dns/llm.txt` are text paths; `/acme/red/dns`, `/llms.txt/x`, `/acme/llm.txtx` are not)
 - [x] 1.4 `apps/frontend/src/middleware.ts`: a 401/403 from session resolution (a refused `x-api-key`) counts as no session instead of a 503; without a session, a text path answers 401 `text/plain; charset=utf-8` with the Spanish message (still appending refreshed cookies) instead of redirecting; verify by reading the branch against the spec scenario "No credential"
 
 ## 2. Shared Markdown pieces

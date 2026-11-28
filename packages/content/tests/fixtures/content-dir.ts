@@ -21,7 +21,7 @@ export async function createContentDir(
 /** A small valid site: two types, one pointing at the other, and two pages. */
 export const VALID_SITE: Record<string, string> = {
   "doc.config.yaml": [
-    "name: Homelab",
+    "name: Knowhow",
     'contract: "2"',
     "header:",
     "  maquinas:",
@@ -34,7 +34,7 @@ export const VALID_SITE: Record<string, string> = {
     "fields:",
     "  name: { type: text }",
   ].join("\n"),
-  "catalog/ubicaciones/casa.yaml": "name: Casa\n",
+  "catalog/ubicaciones/acme.yaml": "name: Acme\n",
   "catalog/maquinas/_type.yaml": [
     "name: Máquina",
     "plural: Máquinas",
@@ -43,8 +43,8 @@ export const VALID_SITE: Record<string, string> = {
     "  ubicacion: { type: ref, to: ubicaciones }",
     "  ficha: { type: page, optional: true }",
   ].join("\n"),
-  "catalog/maquinas/pve-01.yaml": "ip: 192.168.1.10\nubicacion: casa\n",
-  "catalog/maquinas/nas.yaml": "ip: 192.168.1.30\nubicacion: casa\n",
+  "catalog/maquinas/pve-01.yaml": "ip: 192.168.1.10\nubicacion: acme\n",
+  "catalog/maquinas/nas.yaml": "ip: 192.168.1.30\nubicacion: acme\n",
   "docs/index.mdx": "---\ntitle: Inicio\n---\n",
   "docs/red/index.mdx": "---\ntitle: Red\n---\n",
   "docs/red/dns.mdx": "---\ntitle: DNS\n---\n",

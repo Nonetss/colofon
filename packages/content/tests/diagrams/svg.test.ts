@@ -23,7 +23,7 @@ function diagramOf(spec: Record<string, unknown>): Diagram {
 }
 
 function figureOf(spec: Record<string, unknown>): Element {
-  return diagramFigure(diagramOf(spec), (pagePath) => `/casa/${pagePath}`)
+  return diagramFigure(diagramOf(spec), (pagePath) => `/acme/${pagePath}`)
 }
 
 function drawing(spec: Record<string, unknown>): string {
@@ -106,13 +106,13 @@ describe("the drawing", () => {
       ...SIZE,
       colorEdges: true,
       zones: [
-        { id: "casa", x: 0, y: 20, w: 140, h: 120, label: "CASA", hue: "teal" },
+        { id: "acme", x: 0, y: 20, w: 140, h: 120, label: "ACME", hue: "teal" },
       ],
-      nodes: [box("a", 10, { zone: "casa" }), box("b", 200)],
+      nodes: [box("a", 10, { zone: "acme" }), box("b", 200)],
       edges: [A_TO_B],
     })
     expect(html).toContain(
-      '<g class="doc-diagram-box doc-diagram-hued doc-diagram-hue-teal" data-node="a" data-zone="casa">'
+      '<g class="doc-diagram-box doc-diagram-hued doc-diagram-hue-teal" data-node="a" data-zone="acme">'
     )
     expect(html).toContain(
       '<path class="doc-diagram-edge doc-diagram-hued doc-diagram-hue-teal" data-edge="0"'
@@ -121,7 +121,7 @@ describe("the drawing", () => {
       '<path class="doc-diagram-head doc-diagram-hued doc-diagram-hue-teal" data-edge="0"'
     )
     expect(html).toContain(
-      '<rect class="doc-diagram-zone doc-diagram-hued doc-diagram-hue-teal" data-zone="casa"'
+      '<rect class="doc-diagram-zone doc-diagram-hued doc-diagram-hue-teal" data-zone="acme"'
     )
   })
 
@@ -318,10 +318,10 @@ describe("the sanitizer and a diagram's SVG", () => {
     const figure = figureOf({
       ...SIZE,
       zones: [
-        { id: "casa", x: 0, y: 20, w: 140, h: 120, label: "CASA", hue: "teal" },
+        { id: "acme", x: 0, y: 20, w: 140, h: 120, label: "ACME", hue: "teal" },
       ],
       nodes: [
-        box("a", 10, { zone: "casa", info: "Origen", tag: "1", page: "red" }),
+        box("a", 10, { zone: "acme", info: "Origen", tag: "1", page: "red" }),
         box("b", 200, { needs: ["a"], trace: true, shape: "cylinder" }),
         {
           id: "t",
@@ -342,7 +342,7 @@ describe("the sanitizer and a diagram's SVG", () => {
         },
         {
           from: "b",
-          toZone: "casa",
+          toZone: "acme",
           points: [
             [260, 112],
             [260, 130],
@@ -366,7 +366,7 @@ describe("the sanitizer and a diagram's SVG", () => {
       "data-to-zone",
       "data-label",
       "data-info",
-      'href="/casa/red"',
+      'href="/acme/red"',
     ])
       expect(html).toContain(kept)
   })
@@ -452,7 +452,7 @@ describe("the sanitizer and a diagram's SVG", () => {
       ],
       text: [],
     }
-    const figure = diagramFigure(diagram, (pagePath) => `/casa/${pagePath}`)
+    const figure = diagramFigure(diagram, (pagePath) => `/acme/${pagePath}`)
     const html = toHtml(figure)
     expect(toHtml(sanitize(figure, SANITIZE_SCHEMA))).toBe(html)
     expect(html).toContain(
@@ -463,7 +463,7 @@ describe("the sanitizer and a diagram's SVG", () => {
     expect(html).toContain(
       '<g class="doc-diagram-legend-entry" data-series="Altas">'
     )
-    expect(html).toContain('<a class="doc-diagram-link" href="/casa/red">')
+    expect(html).toContain('<a class="doc-diagram-link" href="/acme/red">')
   })
 
   test("a fill opacity that is not a number between 0 and 1 is stripped", () => {

@@ -27,28 +27,28 @@ function entry(slug: string, path: string, title: string, description = "") {
   }
 }
 
-const casa: DocsRepository = {
-  slug: "casa",
-  name: "Casa",
-  title: "Homelab",
-  description: "Lo que corre en casa",
+const acme: DocsRepository = {
+  slug: "acme",
+  name: "Acme",
+  title: "Knowhow",
+  description: "Lo que corre en Acme",
   available: true,
   sharedBy: null,
-  home: { ...entry("casa", "", "Inicio", "Portada"), href: "/casa" },
+  home: { ...entry("acme", "", "Inicio", "Portada"), href: "/acme" },
   nodes: [
     {
       kind: "section",
-      ...entry("casa", "red", "Red"),
+      ...entry("acme", "red", "Red"),
       children: [
         {
           kind: "page",
-          ...entry("casa", "red/dns", "DNS", "Resolución de nombres"),
+          ...entry("acme", "red/dns", "DNS", "Resolución de nombres"),
         },
         {
           kind: "section",
-          ...entry("casa", "red/vpn", "VPN"),
+          ...entry("acme", "red/vpn", "VPN"),
           children: [
-            { kind: "page", ...entry("casa", "red/vpn/wg", "WireGuard") },
+            { kind: "page", ...entry("acme", "red/vpn/wg", "WireGuard") },
           ],
         },
       ],
@@ -85,19 +85,19 @@ function sections(text: string): string[] {
 describe("flattenPages", () => {
   test("lists the home and every page depth first with the sections above it", () => {
     expect(
-      flattenPages([casa], false).map((page) => [page.href, page.trail])
+      flattenPages([acme], false).map((page) => [page.href, page.trail])
     ).toEqual([
-      ["/casa", []],
-      ["/casa/red", []],
-      ["/casa/red/dns", ["Red"]],
-      ["/casa/red/vpn", ["Red"]],
-      ["/casa/red/vpn/wg", ["Red", "VPN"]],
+      ["/acme", []],
+      ["/acme/red", []],
+      ["/acme/red/dns", ["Red"]],
+      ["/acme/red/vpn", ["Red"]],
+      ["/acme/red/vpn/wg", ["Red", "VPN"]],
     ])
   })
 
   test("with the repository, every trail starts with its name", () => {
-    const [, red] = flattenPages([casa], true)
-    expect(red?.trail).toEqual(["Casa"])
+    const [, red] = flattenPages([acme], true)
+    expect(red?.trail).toEqual(["Acme"])
   })
 
   test("a repository without content lists nothing", () => {
@@ -106,25 +106,25 @@ describe("flattenPages", () => {
 
   test("a menu group starts the trails of its pages and is not listed", () => {
     const grouped: DocsRepository = {
-      ...casa,
+      ...acme,
       nodes: [
         {
           kind: "group",
           title: "Infraestructura",
           description: "",
           icon: null,
-          children: casa.nodes,
+          children: acme.nodes,
         },
       ],
     }
     expect(
       flattenPages([grouped], false).map((page) => [page.href, page.trail])
     ).toEqual([
-      ["/casa", []],
-      ["/casa/red", ["Infraestructura"]],
-      ["/casa/red/dns", ["Infraestructura", "Red"]],
-      ["/casa/red/vpn", ["Infraestructura", "Red"]],
-      ["/casa/red/vpn/wg", ["Infraestructura", "Red", "VPN"]],
+      ["/acme", []],
+      ["/acme/red", ["Infraestructura"]],
+      ["/acme/red/dns", ["Infraestructura", "Red"]],
+      ["/acme/red/vpn", ["Infraestructura", "Red"]],
+      ["/acme/red/vpn/wg", ["Infraestructura", "Red", "VPN"]],
     ])
   })
 })
@@ -151,12 +151,12 @@ const colofonDocs: DocsSkill = {
   digest: "sha256:2",
 }
 
-const casaDeploy: DocsSkill = {
-  name: "casa-deploy",
-  repository: { slug: "casa", name: "Casa" },
+const acmeDeploy: DocsSkill = {
+  name: "acme-deploy",
+  repository: { slug: "acme", name: "Acme" },
   description: "Cómo se despliega.",
   type: "skill-md",
-  path: "/.well-known/agent-skills/casa-deploy/SKILL.md",
+  path: "/.well-known/agent-skills/acme-deploy/SKILL.md",
   archivePath: null,
   files: [],
   digest: "sha256:1",
@@ -180,7 +180,7 @@ function afterGuide(text: string): string[] {
 }
 
 describe("agentGuide", () => {
-  const guide = agentGuide([colofon, colofonDocs, casaDeploy], origin).join(
+  const guide = agentGuide([colofon, colofonDocs, acmeDeploy], origin).join(
     "\n"
   )
 
@@ -249,7 +249,7 @@ describe("agentGuide", () => {
     expect(guide).toContain(
       "- [colofon-docs](https://docs.example.org/.well-known/agent-skills/colofon-docs.tar.gz): Cómo escribir páginas."
     )
-    expect(guide).not.toContain("casa-deploy")
+    expect(guide).not.toContain("acme-deploy")
   })
 })
 
@@ -274,23 +274,23 @@ describe("llmsIndex", () => {
   })
 
   test("has one section per repository with content, in the given order", () => {
-    const text = llmsIndex([casa, nuevo, trabajo], [], origin)
+    const text = llmsIndex([acme, nuevo, trabajo], [], origin)
     expect(sections(afterGuide(text).join("\n"))).toEqual([
-      "## Casa",
+      "## Acme",
       "## Trabajo",
     ])
   })
 
   test("lists the home first, then sections and pages depth first", () => {
-    const lines = afterGuide(llmsIndex([casa], [], origin)).filter((line) =>
+    const lines = afterGuide(llmsIndex([acme], [], origin)).filter((line) =>
       line.startsWith("- ")
     )
     expect(lines).toEqual([
-      "- [Inicio](https://docs.example.org/casa/llm.txt): Portada",
-      "- [Red](https://docs.example.org/casa/red/llm.txt)",
-      "- [Red / DNS](https://docs.example.org/casa/red/dns/llm.txt): Resolución de nombres",
-      "- [Red / VPN](https://docs.example.org/casa/red/vpn/llm.txt)",
-      "- [Red / VPN / WireGuard](https://docs.example.org/casa/red/vpn/wg/llm.txt)",
+      "- [Inicio](https://docs.example.org/acme/llm.txt): Portada",
+      "- [Red](https://docs.example.org/acme/red/llm.txt)",
+      "- [Red / DNS](https://docs.example.org/acme/red/dns/llm.txt): Resolución de nombres",
+      "- [Red / VPN](https://docs.example.org/acme/red/vpn/llm.txt)",
+      "- [Red / VPN / WireGuard](https://docs.example.org/acme/red/vpn/wg/llm.txt)",
     ])
   })
 
@@ -301,9 +301,9 @@ describe("llmsIndex", () => {
   })
 
   test("a repository's skills close its section; one without has none", () => {
-    const text = llmsIndex([casa, trabajo], [colofon, casaDeploy], origin)
+    const text = llmsIndex([acme, trabajo], [colofon, acmeDeploy], origin)
     expect(text).toContain(
-      "- [Red / VPN / WireGuard](https://docs.example.org/casa/red/vpn/wg/llm.txt)\n\n### Skills\n\n- [casa-deploy](https://docs.example.org/.well-known/agent-skills/casa-deploy/SKILL.md): Cómo se despliega.\n\n## Trabajo"
+      "- [Red / VPN / WireGuard](https://docs.example.org/acme/red/vpn/wg/llm.txt)\n\n### Skills\n\n- [acme-deploy](https://docs.example.org/.well-known/agent-skills/acme-deploy/SKILL.md): Cómo se despliega.\n\n## Trabajo"
     )
     expect(text.split("### Skills")).toHaveLength(2)
   })
@@ -311,11 +311,11 @@ describe("llmsIndex", () => {
 
 describe("repositoryLlmsIndex", () => {
   test("is headed by the repository with its description as the summary", () => {
-    const text = repositoryLlmsIndex(casa, [], origin)
-    expect(text.startsWith("# Casa\n\n> Lo que corre en casa\n\n")).toBe(true)
+    const text = repositoryLlmsIndex(acme, [], origin)
+    expect(text.startsWith("# Acme\n\n> Lo que corre en Acme\n\n")).toBe(true)
     expect(sections(text)).toEqual([])
     expect(text).toContain(
-      "- [Red / DNS](https://docs.example.org/casa/red/dns/llm.txt)"
+      "- [Red / DNS](https://docs.example.org/acme/red/dns/llm.txt)"
     )
   })
 
@@ -326,20 +326,20 @@ describe("repositoryLlmsIndex", () => {
 
   test("labels a page with its menu group, which gets no line of its own", () => {
     const grouped: DocsRepository = {
-      ...casa,
+      ...acme,
       nodes: [
         {
           kind: "group",
           title: "Infraestructura",
           description: "",
           icon: null,
-          children: casa.nodes,
+          children: acme.nodes,
         },
       ],
     }
     const index = repositoryLlmsIndex(grouped, [], origin)
     expect(index).toContain(
-      "- [Infraestructura / Red / DNS](https://docs.example.org/casa/red/dns/llm.txt): Resolución de nombres"
+      "- [Infraestructura / Red / DNS](https://docs.example.org/acme/red/dns/llm.txt): Resolución de nombres"
     )
     expect(index).not.toContain("[Infraestructura](")
   })
@@ -347,9 +347,9 @@ describe("repositoryLlmsIndex", () => {
 
 describe("repositoryLlmsIndex with skills", () => {
   test("lists the repository's skills and points at /llms.txt for the rest", () => {
-    const text = repositoryLlmsIndex(casa, [colofon, casaDeploy], origin)
+    const text = repositoryLlmsIndex(acme, [colofon, acmeDeploy], origin)
     expect(text).toContain("https://docs.example.org/llms.txt")
-    expect(text).toContain("### Skills\n\n- [casa-deploy]")
+    expect(text).toContain("### Skills\n\n- [acme-deploy]")
     expect(text).not.toContain("[colofon]")
   })
 })

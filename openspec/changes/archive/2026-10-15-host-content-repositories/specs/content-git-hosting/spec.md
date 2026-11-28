@@ -20,7 +20,7 @@ The backend SHALL serve git's smart HTTP protocol for each hosted content reposi
 
 #### Scenario: External repository
 
-- **WHEN** a client requests `/git/homelab.git/info/refs?service=git-upload-pack` and `homelab` is a stored repository with an external URL
+- **WHEN** a client requests `/git/knowhow.git/info/refs?service=git-upload-pack` and `knowhow` is a stored repository with an external URL
 - **THEN** the backend SHALL answer `404`
 
 #### Scenario: Unknown repository

@@ -12,18 +12,18 @@ import {
 } from "@/features/secrets/manage/model/secret-form"
 import type { SecretListItem } from "@/features/secrets/manage/model/types"
 
-const komodo: SecretListItem = {
+const vortex: SecretListItem = {
   id: "00000000-0000-4000-8000-000000000001",
-  name: "komodo",
-  description: "Komodo de casa",
+  name: "vortex",
+  description: "Vortex de Acme",
   fields: ["key", "secret"],
-  origins: ["https://komodo.casa.lan", "http://10.0.0.5:9120"],
+  origins: ["https://vortex.acme.lan", "http://10.0.0.5:9120"],
   allowWrite: true,
   allowInUrl: false,
   allowInBody: false,
   unreadable: false,
   organizations: [
-    { id: "org-casa", name: "Casa", slug: "casa" },
+    { id: "org-acme", name: "Acme", slug: "acme" },
     { id: "org-equipo", name: "Equipo docs", slug: "equipo-docs" },
   ],
   lastUsedAt: null,
@@ -43,7 +43,7 @@ function filled(overrides: Partial<SecretFormValues> = {}): SecretFormValues {
 
 describe("secretFormFrom", () => {
   test("lists the stored fields with empty values and one origin per line", () => {
-    const form = secretFormFrom(komodo)
+    const form = secretFormFrom(vortex)
 
     expect(
       form.fields.map(({ name, value, stored }) => ({ name, value, stored }))
@@ -51,15 +51,15 @@ describe("secretFormFrom", () => {
       { name: "key", value: "", stored: true },
       { name: "secret", value: "", stored: true },
     ])
-    expect(form.origins).toBe("https://komodo.casa.lan\nhttp://10.0.0.5:9120")
-    expect(form.description).toBe("Komodo de casa")
+    expect(form.origins).toBe("https://vortex.acme.lan\nhttp://10.0.0.5:9120")
+    expect(form.description).toBe("Vortex de Acme")
   })
 })
 
 describe("sharing", () => {
   test("an existing secret's form starts with its organizations", () => {
-    expect(secretFormFrom(komodo).organizationIds).toEqual([
-      "org-casa",
+    expect(secretFormFrom(vortex).organizationIds).toEqual([
+      "org-acme",
       "org-equipo",
     ])
   })
@@ -70,8 +70,8 @@ describe("sharing", () => {
   })
 
   test("the organizations never go in the create or update request", () => {
-    const form = { ...secretFormFrom(komodo), organizationIds: ["org-x"] }
-    expect(Object.keys(updateInputOf(komodo.id, form))).not.toContain(
+    const form = { ...secretFormFrom(vortex), organizationIds: ["org-x"] }
+    expect(Object.keys(updateInputOf(vortex.id, form))).not.toContain(
       "organizationIds"
     )
     expect(Object.keys(createInputOf(filled()))).not.toContain(
@@ -82,13 +82,13 @@ describe("sharing", () => {
 
 describe("updateInputOf", () => {
   test("editing only the description keeps every stored value", () => {
-    const form = { ...secretFormFrom(komodo), description: "Otra" }
+    const form = { ...secretFormFrom(vortex), description: "Otra" }
 
-    expect(updateInputOf(komodo.id, form)).toEqual({
-      id: komodo.id,
-      name: "komodo",
+    expect(updateInputOf(vortex.id, form)).toEqual({
+      id: vortex.id,
+      name: "vortex",
       description: "Otra",
-      origins: ["https://komodo.casa.lan", "http://10.0.0.5:9120"],
+      origins: ["https://vortex.acme.lan", "http://10.0.0.5:9120"],
       allowWrite: true,
       allowInUrl: false,
       allowInBody: false,
@@ -97,22 +97,22 @@ describe("updateInputOf", () => {
   })
 
   test("sends a typed value and drops a removed field", () => {
-    const [key] = secretFormFrom(komodo).fields
+    const [key] = secretFormFrom(vortex).fields
     if (key === undefined) throw new Error("no field")
     const form = {
-      ...secretFormFrom(komodo),
+      ...secretFormFrom(vortex),
       fields: [{ ...key, value: "new-key" }],
     }
 
-    expect(updateInputOf(komodo.id, form).fields).toEqual([
+    expect(updateInputOf(vortex.id, form).fields).toEqual([
       { name: "key", value: "new-key" },
     ])
   })
 
   test("an empty description is sent as null", () => {
-    const form = { ...secretFormFrom(komodo), description: "  " }
+    const form = { ...secretFormFrom(vortex), description: "  " }
 
-    expect(updateInputOf(komodo.id, form).description).toBeNull()
+    expect(updateInputOf(vortex.id, form).description).toBeNull()
   })
 })
 
@@ -121,14 +121,14 @@ describe("createInputOf", () => {
     const input = createInputOf(
       filled({
         name: " npm ",
-        origins: " https://registry.npmjs.org \n\n https://npm.casa.lan ",
+        origins: " https://registry.npmjs.org \n\n https://npm.acme.lan ",
       })
     )
 
     expect(input).toEqual({
       name: "npm",
       description: null,
-      origins: ["https://registry.npmjs.org", "https://npm.casa.lan"],
+      origins: ["https://registry.npmjs.org", "https://npm.acme.lan"],
       allowWrite: false,
       allowInUrl: false,
       allowInBody: false,
@@ -178,7 +178,7 @@ describe("secretFormProblems", () => {
   })
 
   test("a stored field may stay empty, unless the secret is unreadable", () => {
-    const form = secretFormFrom(komodo)
+    const form = secretFormFrom(vortex)
 
     expect(secretFormProblems(form, false)).toEqual({})
     expect(secretFormProblems(form, true).fields).toContain("key")
