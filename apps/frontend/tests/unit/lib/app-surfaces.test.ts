@@ -28,6 +28,7 @@ describe("surface registry", () => {
       "/me/api-keys",
       "/me/secrets",
       "/me/ssh",
+      "/me/apis",
       "/me/mcp",
       "/me/repositories",
       "/me/organizations",

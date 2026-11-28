@@ -18,6 +18,7 @@ export type SurfaceId =
   | "profile-api-keys"
   | "profile-secrets"
   | "profile-ssh"
+  | "profile-apis"
   | "profile-mcp-servers"
   | "profile-repositories"
   | "profile-organizations"
@@ -219,6 +220,14 @@ const appSurfaceDefinitions: Partial<Record<SurfaceId, SurfaceDefinition>> = {
         description:
           "Da de alta los servidores en los que tu IA ejecuta comandos por SSH, sus credenciales y los grupos con los que los compartes, sin que vea contraseñas ni claves.",
         icon: iconRef("entities", "sshServer"),
+      },
+      "profile-apis": {
+        path: "/me/apis",
+        title: "Mi perfil · APIs",
+        label: "APIs",
+        description:
+          "Da de alta las APIs HTTP que tu IA llama desde su documento OpenAPI, con la credencial que necesitan y sin que la vea.",
+        icon: iconRef("entities", "openApi"),
       },
       "profile-mcp-servers": {
         path: "/me/mcp",

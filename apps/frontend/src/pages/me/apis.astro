@@ -1,0 +1,9 @@
+---
+import { ProfileApisPage } from "@/features/profile/apis"
+import WithSidebar from "@/layouts/WithSidebar.astro"
+import { appSurfaces } from "@/lib/app-surfaces"
+---
+
+<WithSidebar title={appSurfaces["profile-apis"].title} section="profile">
+  <ProfileApisPage client:only="react" />
+</WithSidebar>

@@ -1,0 +1,176 @@
+import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
+import { DataTableView } from "@/components/shared/data-display/data-table-view"
+import { RowActions } from "@/components/shared/data-display/row-action-items"
+import { StateCard } from "@/components/shared/feedback/state-card"
+import type { OpenApiItem, SharedOpenApiItem } from "@/features/openapi/manage"
+import {
+  API_ACTIONS_COLUMN,
+  API_NAME_COLUMN,
+  type ApiRowContext,
+  apiActions,
+  apiColumnLayout,
+  apiColumns,
+  apiSortValues,
+  type SharedApiRowContext,
+  sharedApiActions,
+  sharedApiColumnLayout,
+  sharedApiColumns,
+  sharedApiSortValues,
+} from "@/features/profile/apis/definitions/apis-columns.definition"
+import { TableSection } from "@/features/profile/shared"
+import { useLocalDataTable } from "@/hooks/use-data-table"
+import { formatRelativeDay } from "@/lib/format"
+import { getIcon } from "@/lib/icon-registry"
+
+const ApiIcon = getIcon("entities", "openApi")
+const OrganizationIcon = getIcon("entities", "organization")
+
+/** What an API row shows under its name: a failed refresh, or what it is for. */
+function secondaryOf(api: OpenApiItem): string | null {
+  if (api.fetchError !== null && api.fetchErrorAt !== null) {
+    return `Última actualización fallida (${formatRelativeDay(api.fetchErrorAt)}): ${api.fetchError}`
+  }
+  return api.description
+}
+
+function OwnApis({
+  apis,
+  context,
+}: {
+  apis: OpenApiItem[]
+  context: ApiRowContext
+}) {
+  const { table, preferences } = useLocalDataTable({
+    tableId: "profile-apis",
+    rows: apis,
+    columns: apiColumns,
+    layout: apiColumnLayout,
+    getRowId: (api) => api.id,
+    sortValues: apiSortValues,
+  })
+  return (
+    <DataTableView
+      table={table}
+      label="Tus APIs"
+      idPrefix="profile-apis"
+      onResetColumns={preferences.reset}
+      scrollClassName="max-h-[70dvh]"
+      rowState={(api) => ({ muted: api.status !== "usable" })}
+      renderControl={(api, columnId) => {
+        if (columnId === API_NAME_COLUMN) {
+          return (
+            <DataTableIdentityCell
+              leading={
+                <ApiIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+              }
+              primary={<span className="font-mono">{api.name}</span>}
+              secondary={secondaryOf(api)}
+              onOpen={() => context.onEdit(api)}
+              label={`Editar ${api.name}`}
+            />
+          )
+        }
+        if (columnId !== API_ACTIONS_COLUMN) return null
+        return (
+          <RowActions
+            actions={apiActions}
+            item={api}
+            context={context}
+            accessibleLabel={api.name}
+          />
+        )
+      }}
+    />
+  )
+}
+
+function SharedApis({
+  apis,
+  context,
+}: {
+  apis: SharedOpenApiItem[]
+  context: SharedApiRowContext
+}) {
+  const { table, preferences } = useLocalDataTable({
+    tableId: "profile-shared-apis",
+    rows: apis,
+    columns: sharedApiColumns,
+    layout: sharedApiColumnLayout,
+    getRowId: (api) => api.address,
+    sortValues: sharedApiSortValues,
+  })
+  return (
+    <DataTableView
+      table={table}
+      label="APIs compartidas contigo"
+      idPrefix="profile-shared-apis"
+      onResetColumns={preferences.reset}
+      scrollClassName="max-h-[70dvh]"
+      renderControl={(api, columnId) => {
+        if (columnId === API_NAME_COLUMN) {
+          return (
+            <DataTableIdentityCell
+              leading={
+                <OrganizationIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+              }
+              primary={<span className="font-mono">{api.address}</span>}
+              secondary={api.description}
+              onOpen={() => context.onOperations(api)}
+              label={`Ver las operaciones de ${api.address}`}
+            />
+          )
+        }
+        if (columnId !== API_ACTIONS_COLUMN) return null
+        return (
+          <RowActions
+            actions={sharedApiActions}
+            item={api}
+            context={context}
+            accessibleLabel={api.address}
+          />
+        )
+      }}
+    />
+  )
+}
+
+/** The user's APIs and, read-only, those shared with them. */
+export function ApiTables({
+  apis,
+  shared,
+  context,
+  sharedContext,
+}: {
+  apis: OpenApiItem[]
+  shared: SharedOpenApiItem[]
+  context: ApiRowContext
+  sharedContext: SharedApiRowContext
+}) {
+  return (
+    <div className="flex flex-col gap-8">
+      {apis.length === 0 && (
+        <StateCard
+          icon={<ApiIcon className="size-6" />}
+          title="Aún no tienes APIs"
+          description="Da de alta una con la dirección de su documento OpenAPI y, si la necesita, su API key."
+        />
+      )}
+      {apis.length > 0 && <OwnApis apis={apis} context={context} />}
+      {shared.length > 0 && (
+        <TableSection
+          title="Compartidas contigo"
+          count={shared.length}
+          description="APIs que te comparten tus organizaciones. Tu IA las llama por su dirección completa con su credencial, sin verla; solo su propietario las edita."
+        >
+          <SharedApis apis={shared} context={sharedContext} />
+        </TableSection>
+      )}
+    </div>
+  )
+}
