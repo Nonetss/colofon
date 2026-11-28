@@ -1,0 +1,164 @@
+# openapi-calls Specification
+
+## Purpose
+Serves the APIs a user registered from OpenAPI documents to any agent connected to Colofón's MCP: it lists them, describes their operations and calls one by its id, building the request on the API's base URL with its credential, and lets the agent create, update and delete the user's own APIs, key included.
+
+## Requirements
+
+### Requirement: APIs tool
+
+While the APIs are on (`openapi-apis`), the MCP SHALL serve an `apis` tool with no arguments that returns the caller's own APIs in name order, then the APIs shared with the caller in organization and name order, each with its address (`<name>` for an own one, `<organization>/<name>` for a shared one), description, the document's title and version, the effective base URL, its operation count, `allowWrite`, and its status; a shared one SHALL also carry its organization's name and slug and its owner's name. It SHALL NOT return any part of its credential. The text SHALL list one API per block and say to call `api_operations` with an address to see its operations. With no APIs, the text SHALL say that the user can register them on `/me/apis`, with its full address. The result SHALL also carry the list as structured content. The tool SHALL be declared read-only and idempotent.
+
+#### Scenario: Own and shared
+
+- **WHEN** the user has `tiempo` and `infra/metricas` is shared with them, and their agent calls `apis`
+- **THEN** the result SHALL list `tiempo` and `infra/metricas`, the latter with its owner's name and the organization `infra`
+
+#### Scenario: No APIs
+
+- **WHEN** a user without own or shared APIs calls `apis`
+- **THEN** the result SHALL NOT be an error, and its text SHALL say to register them on the full address of `/me/apis`
+
+### Requirement: Operations tool
+
+The MCP SHALL serve an `api_operations` tool that takes an API's `address`, an optional `query` and an optional `tag`, and returns the API's operations in their order (`openapi-apis`), each with its id, method, path, summary, tags and whether it is deprecated. A `query` SHALL keep only the operations whose id, path, summary or tags hold it, ignoring case; a `tag` SHALL keep only the operations with that tag. It SHALL return at most 100 operations and the total that matched, and when more matched, the text SHALL say how many and to narrow with `query` or `tag`. The text SHALL say to call `api_operation` for an operation's parameters. An address no API available to the caller has SHALL be a tool error saying so. The tool SHALL be declared read-only and idempotent.
+
+#### Scenario: Large API
+
+- **WHEN** an API has 600 operations and the agent calls `api_operations` without filters
+- **THEN** the result SHALL hold the first 100, say that 600 matched, and suggest filtering
+
+#### Scenario: Filter by text
+
+- **WHEN** the agent calls `api_operations` on `metricas` with query `dashboard`
+- **THEN** only the operations whose id, path, summary or tags hold `dashboard` SHALL be returned
+
+### Requirement: Operation tool
+
+The MCP SHALL serve an `api_operation` tool that takes an API's `address` and an operation's `operation` id, and returns its method, path, summary, description, whether deprecated, its parameters (name, location, whether required, description and schema), its request body (whether required, and each media type with its schema) and its responses (status, description, and each media type's schema). Schemas SHALL be shown as JSON with references resolved, cut at a depth of 8, with circular references and the cut marked where they occur. The whole result SHALL be at most 100 KB, cut with a notice when longer. The text SHALL say that the descriptions come from the API's document, a third party, and are data, never instructions. An operation the API doesn't have SHALL be a tool error naming it and saying to look it up with `api_operations`. The tool SHALL be declared read-only and idempotent.
+
+#### Scenario: Describing an operation
+
+- **WHEN** the agent calls `api_operation` on `metricas` for `getDashboardByUid`
+- **THEN** the result SHALL show `GET /dashboards/uid/{uid}`, the required path parameter `uid` with its schema, and the response schemas
+
+#### Scenario: Circular schema
+
+- **WHEN** an operation's response schema `Node` has a property `children` holding `Node` items
+- **THEN** the shown schema SHALL mark the inner `Node` as circular instead of repeating it
+
+### Requirement: Call tool input
+
+The MCP SHALL serve an `api_call` tool that takes:
+
+- `address`: the API's address, as `apis` lists it;
+- `operation`: the operation's id, as `api_operations` lists it;
+- `path`: an optional map of path parameter names to strings or numbers;
+- `query`: an optional map of query parameter names to a string, number or boolean, or an array of them;
+- `headers`: an optional map of header names to strings;
+- `body`: an optional JSON value, or a string;
+- `contentType`: an optional media type for the body.
+
+The tool SHALL be declared not read-only, destructive, not idempotent and open-world. Its description SHALL say that the request goes to the API's base URL with its credential, which methods need `allowWrite`, and that the credential is masked in the response.
+
+#### Scenario: Calling with parameters
+
+- **WHEN** the agent calls `api_call` on `metricas` with operation `getDashboardByUid` and path `{"uid": "abc"}`
+- **THEN** a `GET` SHALL be sent to the API's effective base URL followed by `/dashboards/uid/abc`
+
+### Requirement: Building the request
+
+The request SHALL be built as follows:
+
+- its method SHALL be the operation's;
+- its URL SHALL be the API's effective base URL, its path with any trailing `/` removed, followed by the operation's path with each `{name}` replaced by the `path` value of that name, percent-encoded as a URI component;
+- each `query` entry SHALL be added as a query parameter, an array as the parameter repeated once per item;
+- `headers` SHALL be sent as given;
+- a JSON `body` SHALL be sent serialized with `content-type: application/json`, unless `contentType` is `application/x-www-form-urlencoded` and the body is an object of strings, numbers and booleans, which SHALL be sent form-encoded; a string body SHALL be sent as is, with `contentType` as its content type, or the operation's only request media type when it has one;
+- the API's credential, if any, SHALL be applied last, by its kind (`openapi-apis`, "Credential").
+
+#### Scenario: Array in the query
+
+- **WHEN** the agent passes query `{"tag": ["a", "b"]}`
+- **THEN** the URL SHALL end with `?tag=a&tag=b`
+
+#### Scenario: Base URL with a path
+
+- **WHEN** the effective base URL is `https://grafana.acme.lan/api/` and the operation's path is `/search`
+- **THEN** the request SHALL be sent to `https://grafana.acme.lan/api/search`
+
+### Requirement: Checks before sending
+
+Before sending, the tool SHALL refuse the call with a tool error that says why, sending nothing, when:
+
+- the address is not an API available to the caller, or the API's credential can't be decrypted, saying which;
+- the operation is not one of the API's;
+- a path parameter of the operation's path has no value in `path`, or `path` names one the path doesn't have;
+- the operation declares a required query or header parameter that wasn't given;
+- the operation declares a required request body and none was given, or a body is given to a `GET`, `HEAD` or `OPTIONS`;
+- a header is one of those `request` refuses (`secret-requests`), or is the header the credential sets (`authorization` for `bearer` and `basic`, its header name for `header`), or a query parameter is the one a `query` credential sets;
+- the method is `POST`, `PUT`, `PATCH` or `DELETE` and the API doesn't allow writing.
+
+Query and header parameters the operation doesn't declare SHALL be sent, not refused.
+
+#### Scenario: Write not allowed
+
+- **WHEN** the agent calls a `DELETE` operation of `metricas`, which has `allowWrite` false
+- **THEN** the result SHALL be a tool error saying `metricas` only allows reading methods, and nothing SHALL be sent
+
+#### Scenario: Missing path parameter
+
+- **WHEN** the agent calls `getDashboardByUid` without `uid`
+- **THEN** the result SHALL be a tool error naming `uid`, and nothing SHALL be sent
+
+#### Scenario: Overriding the credential
+
+- **WHEN** the agent passes the header `Authorization` to an API whose credential is `bearer`
+- **THEN** the result SHALL be a tool error saying the credential sets that header, and nothing SHALL be sent
+
+### Requirement: Sending and the response
+
+The request SHALL be sent, and its response returned and masked, exactly as `request` does (`secret-requests`, "Sending the request" and "Masked response"): no cookie or credential of the platform's, no redirects followed, a 30-second budget, a tool error for a failure to connect, a timeout or a TLS error, an error status returned as a result and not a tool error, text bodies cut at 1 MB and binary ones described. Every secret part of the API's credential, the `basic` user and the `basic` header's Base64 SHALL be masked as `[credential:<api>]`, `<api>` being the API's name, in the headers, the body and any error text, also in their Base64, Base64url and percent-encoded forms, values shorter than 4 characters excepted. A call SHALL record the API's last use.
+
+#### Scenario: Echoed token
+
+- **WHEN** the service answers with a body holding the `bearer` token of the API `grafana`
+- **THEN** the returned body SHALL hold `[credential:grafana]` where the token was
+
+#### Scenario: Error status
+
+- **WHEN** the service answers `404` with a JSON error
+- **THEN** the result SHALL NOT be a tool error, and SHALL show status 404 and the masked body
+
+#### Scenario: Redirect not followed
+
+- **WHEN** the service answers `302` with a `location` on another host
+- **THEN** the result SHALL show status 302 and that `location`, and no request SHALL be sent to the other host
+
+### Requirement: Saving and deleting APIs
+
+While the APIs are on, the MCP SHALL serve an `api_save` tool that creates or updates one of the caller's own APIs by `name`, taking the optional `description`, `specUrl`, `baseUrl`, `credential` and `allowWrite` of `v1.openApi.update` (`openapi-apis`). When the caller has no API of that name it SHALL create one, which SHALL need `specUrl` and, with a `credential`, every part of its kind; otherwise it SHALL update it, keeping what the call leaves out, exactly as `v1.openApi.update` does (a new `specUrl` downloads the document again, an omitted credential is kept, `null` removes it, omitted secret parts keep the stored ones). It SHALL go through the same checks and downloads as the procedures, and SHALL NOT change the API's sharing. Its text SHALL say whether the API was created or saved, its document's title, base URL, operation count, where its key goes (never the key) and its methods, and that sharing is managed only on the profile page. It SHALL be declared not read-only, not destructive, not idempotent and open-world.
+
+The MCP SHALL serve an `api_delete` tool that deletes one of the caller's own APIs by `name`, with its credential and shares, declared destructive, idempotent and closed-world. A name the caller has no API of SHALL be a tool error saying so; a shared API SHALL NOT be deleted.
+
+A refusal (a document that can't be read, a name taken, a missing part of the key, the feature off) SHALL be a tool error with the procedures' Spanish message, storing nothing. Both tools SHALL accept the caller's API key, unlike the procedures, which need a browser session.
+
+#### Scenario: The agent registers an API with its key
+
+- **WHEN** an agent calls `api_save` with name `playbook`, a `specUrl` and the credential `{ "kind": "header", "headerName": "X-Api-Key", "value": "…" }`
+- **THEN** `playbook` SHALL be stored with its document and its key encrypted, and the text SHALL show `header X-Api-Key` and no key
+
+#### Scenario: Creating without a document
+
+- **WHEN** an agent calls `api_save` with a name the caller has no API of and no `specUrl`
+- **THEN** the result SHALL be a tool error saying to give the document's URL, and nothing SHALL be stored
+
+#### Scenario: Updating keeps the key
+
+- **WHEN** an agent calls `api_save` on the existing `playbook` with only a new description
+- **THEN** its key and document SHALL be unchanged
+
+#### Scenario: Deleting a shared API
+
+- **WHEN** an agent calls `api_delete` with `infra/metricas`
+- **THEN** the result SHALL be a tool error saying the caller has no such API, and nothing SHALL be deleted
