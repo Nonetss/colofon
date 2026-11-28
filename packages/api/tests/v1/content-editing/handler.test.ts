@@ -19,12 +19,19 @@ import {
 import { contentRepositoryRow, stepArgs } from "@nonete/db/testing"
 import { call } from "@orpc/server"
 import { CONTENT_SITE, git } from "#tests/fixtures/content"
-import { anonymousContext, userContext } from "#tests/fixtures/context"
+import {
+  adminContext,
+  anonymousContext,
+  userContext,
+} from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
 import type { StoredRepository } from "#v1/content/reader"
-import { createContentEditingHandler } from "#v1/content-editing/handler"
+import {
+  createContentEditingHandler,
+  pushFailureMessage,
+} from "#v1/content-editing/handler"
 import { contentEditingInput } from "#v1/content-editing/input"
 import { contentEditingRouter } from "#v1/content-editing/router"
 
@@ -569,6 +576,63 @@ describe("committing", () => {
       "BAD_GATEWAY"
     )
     expect(sync).not.toHaveBeenCalled()
+  })
+
+  test("a rejected push without a saved login asks for one", async () => {
+    const bare = await repository(CONTENT_SITE, { ownerId: null })
+    await git(bare.bare, ["config", "receive.hideRefs", "refs/heads/main"])
+    // An external platform repository with no credential, here on disk.
+    found({ ...bare.row, url: `file://${bare.bare}` })
+
+    const refused = handler.commitChanges({
+      context: adminContext(),
+      input: {
+        slug: "apuntes",
+        base: await bare.head(),
+        message: "docs: vpn",
+        changes: [NEW_PAGE],
+      },
+    })
+
+    await expect(refused).rejects.toThrow(
+      "El repositorio no tiene ninguna credencial de git"
+    )
+    await expect(refused).rejects.toThrow("git push failed")
+  })
+
+  test.each<[string, Partial<Repository["row"]>, string]>([
+    [
+      "a saved credential",
+      { credentialId: "00000000-0000-4000-8000-0000000000c1" },
+      "comprueba que el token tenga permiso de escritura",
+    ],
+    [
+      "a login in its URL",
+      { url: "https://ana:token@git.example/ana/apuntes.git" },
+      "comprueba que el token tenga permiso de escritura",
+    ],
+    [
+      "no login at all",
+      { url: "https://git.example/ana/apuntes.git" },
+      "El repositorio no tiene ninguna credencial de git",
+    ],
+  ])("a push failure with %s says what to check", (_what, row, expected) => {
+    const message = pushFailureMessage(
+      contentRepositoryRow(row),
+      "git push failed: x"
+    )
+
+    expect(message).toContain(expected)
+    expect(message).toEndWith("git push failed: x")
+  })
+
+  test("a hosted repository has no login to check", () => {
+    const message = pushFailureMessage(
+      contentRepositoryRow({ slug: "apuntes", url: "/git/apuntes.git" }),
+      "git push failed: x"
+    )
+
+    expect(message).toBe("No se pudo subir el commit: git push failed: x")
   })
 
   test.each<[string, () => Promise<SyncResult>]>([

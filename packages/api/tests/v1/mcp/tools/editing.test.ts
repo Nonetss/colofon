@@ -212,3 +212,32 @@ describe("commit_files", () => {
     }
   )
 })
+
+describe("a refused read", () => {
+  test.each([
+    ["BAD_REQUEST", "Check the paths with list_files."],
+    ["CONFLICT", "Tell the user."],
+    ["BAD_GATEWAY", "Tell the user."],
+  ])("of %s says nothing about committing", async (code, next) => {
+    const refuse = async () => {
+      throw new ORPCError(code, { message: "La razón" })
+    }
+    const editing = editingClient({
+      listSourceFiles: refuse,
+      readSourceFiles: refuse,
+    })
+
+    const results = [
+      await listFilesTool({ editing, input: { repository: "apuntes" } }),
+      await readFilesTool({
+        editing,
+        input: { repository: "apuntes", paths: ["menu.yaml"] },
+      }),
+    ]
+
+    for (const result of results) {
+      expect(result.isError).toBe(true)
+      expect(texts(result)).toEqual([`La razón. ${next}`])
+    }
+  })
+})

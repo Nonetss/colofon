@@ -79,7 +79,7 @@ The backend SHALL list the content files of a repository's content folder on its
 
 ### Requirement: Committing changes
 
-The backend SHALL apply a list of 1 to 50 changes to a repository's content folder as one commit on its branch and push it with the repository's own git login. A change SHALL write a file's whole text, replace one exact text that occurs once in it, or delete a file. Writes SHALL be limited to content files other than `AGENTS.md` and `CLAUDE.md`, of at most 512 KiB of text each, and never through a symbolic link. The call SHALL carry the head commit the files were read at (none for a branch without commits). The push SHALL never be forced. All changes SHALL be applied or none: a refused path, a text to replace that is missing or repeated, a missing file to delete, or a call that changes nothing SHALL answer `BAD_REQUEST`; a branch that moved since `base` SHALL answer `CONFLICT` saying to read again; a push the remote rejects SHALL answer `BAD_GATEWAY` with git's message without credentials, saying the saved token may lack write access. A user who is neither the owner nor, for a platform repository, an admin SHALL only commit to a content folder that already holds `doc.config.yaml`. The git remote of a user's external repository SHALL pass the same checks as for a sync.
+The backend SHALL apply a list of 1 to 50 changes to a repository's content folder as one commit on its branch and push it with the repository's own git login. A change SHALL write a file's whole text, replace one exact text that occurs once in it, or delete a file. Writes SHALL be limited to content files other than `AGENTS.md` and `CLAUDE.md`, of at most 512 KiB of text each, and never through a symbolic link. The call SHALL carry the head commit the files were read at (none for a branch without commits). The push SHALL never be forced. All changes SHALL be applied or none: a refused path, a text to replace that is missing or repeated, a missing file to delete, or a call that changes nothing SHALL answer `BAD_REQUEST`; a branch that moved since `base` SHALL answer `CONFLICT` saying to read again; a push the remote rejects SHALL answer `BAD_GATEWAY` with git's message without credentials, saying the saved token may lack write access, or, for an external repository without a login, that it has none and being public only lets it be read. A user who is neither the owner nor, for a platform repository, an admin SHALL only commit to a content folder that already holds `doc.config.yaml`. The git remote of a user's external repository SHALL pass the same checks as for a sync.
 
 #### Scenario: Editing a page
 
@@ -110,6 +110,11 @@ The backend SHALL apply a list of 1 to 50 changes to a repository's content fold
 
 - **WHEN** the repository's token has read access only
 - **THEN** the backend SHALL answer `BAD_GATEWAY`, and no token SHALL appear in the message
+
+#### Scenario: Public repository without a credential
+
+- **WHEN** `apuntes` is a public external repository with no credential and the agent commits to it
+- **THEN** the backend SHALL answer `BAD_GATEWAY` saying it needs a credential with write access
 
 ### Requirement: Validation before publishing
 

@@ -40,8 +40,11 @@ export const commitFilesInput = z.object({
   changes: commitFields.changes,
 })
 
-/** What the agent can do about each refusal, after the procedure's reason. */
-const NEXT_STEPS: Record<string, string> = {
+/**
+ * What the agent can do about each refused commit, after the procedure's
+ * reason.
+ */
+const COMMIT_NEXT_STEPS: Record<string, string> = {
   NOT_FOUND:
     "Call repositories to list the valid slugs and list_files for the paths.",
   FORBIDDEN:
@@ -53,10 +56,21 @@ const NEXT_STEPS: Record<string, string> = {
   PRECONDITION_FAILED: "Tell the user.",
 }
 
+/** The same for a refused read, which was never going to commit. */
+const READ_NEXT_STEPS: Record<string, string> = {
+  ...COMMIT_NEXT_STEPS,
+  CONFLICT: "Tell the user.",
+  BAD_REQUEST: "Check the paths with list_files.",
+  BAD_GATEWAY: "Tell the user.",
+}
+
 /** The tool error for a refused call, rethrowing anything unexpected. */
-function refusal(error: unknown): CallToolResult {
+function refusal(
+  error: unknown,
+  nextSteps: Record<string, string>
+): CallToolResult {
   if (!(error instanceof ORPCError)) throw error
-  const next = NEXT_STEPS[error.code]
+  const next = nextSteps[error.code]
   if (next === undefined) throw error
   return errorResult(`${error.message}. ${next}`)
 }
@@ -87,7 +101,7 @@ export async function listFilesTool({
     if (listing.truncated) lines.push("", "More files were left out.")
     return textResult(lines.join("\n"))
   } catch (error) {
-    return refusal(error)
+    return refusal(error, READ_NEXT_STEPS)
   }
 }
 
@@ -128,7 +142,7 @@ export async function readFilesTool({
     }
     return { content: [header, ...read.files.map(fileBlock)] }
   } catch (error) {
-    return refusal(error)
+    return refusal(error, READ_NEXT_STEPS)
   }
 }
 
@@ -172,6 +186,6 @@ export async function commitFilesTool({
     }
     return textResult(lines.join("\n"))
   } catch (error) {
-    return refusal(error)
+    return refusal(error, COMMIT_NEXT_STEPS)
   }
 }

@@ -8,6 +8,7 @@ import {
   contentFileAccess,
   openWorkspace,
   type PushResult,
+  publicUrl,
   type RemoteCheck,
   type Workspace,
 } from "@nonete/content"
@@ -141,13 +142,32 @@ function assertCommitted(
   throw errors.BAD_REQUEST({ message: COMMIT_MESSAGES[result.reason] })
 }
 
-function assertPushed(result: PushResult) {
+/**
+ * What a rejected push of `repository` tells the caller to check: its token's
+ * permission, or that it has no login at all. A hosted one needs none.
+ */
+export function pushFailureMessage(
+  repository: Pick<ContentRepository, "slug" | "url" | "credentialId">,
+  error: string
+): string {
+  if (isHosted(repository)) return `No se pudo subir el commit: ${error}`
+  // `publicUrl` only rewrites a URL that carries a login.
+  const hasLogin =
+    repository.credentialId !== null ||
+    publicUrl(repository.url) !== repository.url
+  if (hasLogin) {
+    return `No se pudo subir el commit (comprueba que el token tenga permiso de escritura): ${error}`
+  }
+  return `El repositorio no tiene ninguna credencial de git: guarda una con permiso de escritura y asígnasela. Que sea público solo permite leerlo. ${error}`
+}
+
+function assertPushed(result: PushResult, repository: ContentRepository) {
   if (result.ok) return
   if (result.reason === "moved") {
     throw errors.CONFLICT({ message: MOVED_MESSAGE })
   }
   throw errors.BAD_GATEWAY({
-    message: `No se pudo subir el commit (comprueba que el token tenga permiso de escritura): ${result.error}`,
+    message: pushFailureMessage(repository, result.error),
   })
 }
 
@@ -312,7 +332,7 @@ export function createContentEditingHandler(options: ContentEditingOptions) {
             email: user.email,
           })
           assertCommitted(committed)
-          assertPushed(await workspace.push())
+          assertPushed(await workspace.push(), row)
           return { commit: committed.commit, problems: change.introduced }
         })
         const apiKeyId = usesApiKey(context) ? context.session?.id : null
