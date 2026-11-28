@@ -1,0 +1,140 @@
+---
+title: Editar por el MCP
+description: Cómo un agente cambia la documentación de un repositorio y la publica sin clonarlo, quién puede hacerlo, qué ficheros alcanza, qué se valida antes del push y cómo se bloquea
+workspaces: [api, content, backend, frontend, db]
+env_vars: [cors-origin]
+order: 14
+updated: 2026-11-28
+---
+
+Con `list_files`, `read_files` y `commit_files`, un agente conectado al
+[MCP](mcp.mdx) cambia los ficheros de un repositorio de contenido y los publica:
+la plataforma valida el cambio, hace **un commit en la rama del repositorio**,
+lo sube con su credencial y sincroniza. No hace falta clonar nada.
+
+Las tres herramientas están siempre en el MCP, para todos los usuarios. Lo que
+cada uno puede editar lo deciden los permisos de abajo.
+
+## El recorrido de un cambio
+
+1. `list_files` con el slug del repositorio devuelve los ficheros de contenido,
+   la rama y su `head` (el commit actual).
+2. `read_files` devuelve el texto fuente de hasta 20 de ellos, tal como está en
+   la rama, y el mismo `head`. No sirve escribir a partir de `read`: eso es la
+   página ya convertida, no su MDX.
+3. `commit_files` con ese `head` como `base`, un mensaje y de 1 a 50 cambios:
+   `write` (el fichero entero), `replace` (un texto exacto que aparece una sola
+   vez) o `delete`.
+
+Los cambios entran **todos o ninguno**. Las herramientas piden al agente que
+haga commit solo cuando el usuario pide un cambio.
+
+## Quién puede editar
+
+Primero el repositorio no puede estar bloqueado (ver abajo). Después:
+
+| Repositorio | Quién lo edita |
+| --- | --- |
+| De la plataforma, externo o alojado | Los administradores |
+| De un usuario | Su dueño |
+| Compartido con una organización | Sus miembros, si el reparto es «Leer y editar» y el dueño sigue en la organización |
+
+Quien no puede leer un repositorio recibe `NOT_FOUND`; quien lo lee pero no
+puede editarlo, `FORBIDDEN` con el motivo. Leer el código fuente exige el mismo
+permiso que hacer commit. Cómo se reparte está en
+[Repositorios](repositorios.mdx#compartir-con-organizaciones).
+
+Un repositorio externo cuya URL apunta al `/git/` de la propia plataforma no se
+puede editar: ese endpoint admite cualquier push y se saltaría los permisos del
+repositorio alojado.
+
+## El bloqueo
+
+Cada repositorio tiene el interruptor «Permitir editar desde el MCP», encendido
+al crearlo, en el formulario de `/me/repositories` (el dueño) o de
+`/admin/content` (los administradores, para los de la plataforma). Apagado,
+**nadie** lo edita por el MCP, tampoco su dueño ni un administrador.
+
+- El bloqueo cubre también los demás repositorios del mismo dueño que apunten
+  al mismo remoto (mismo servidor, puerto y ruta, sin mirar mayúsculas,
+  credenciales, la barra final ni `.git`). El de un repositorio de la
+  plataforma cubre los de cualquiera con ese remoto. Añadirlo otra vez no lo
+  esquiva.
+- Solo se pone y se quita **desde el navegador**. Con una API key tampoco se
+  puede borrar un repositorio bloqueado ni cambiar su origen.
+- La tarjeta de un repositorio bloqueado dice que la edición está desactivada.
+
+<Callout type="warning" title="No limita git push">
+En un [repositorio alojado](servidor-git.mdx), cualquiera que llegue a la
+plataforma puede hacer `git push`. El bloqueo y «Solo leer» solo frenan las
+herramientas de edición.
+</Callout>
+
+## Qué ficheros alcanza
+
+Las rutas son relativas a la
+[carpeta del contenido](sincronizacion.mdx#la-carpeta-del-contenido), no a la
+raíz del repositorio git.
+
+| Fichero | Leer | Escribir |
+| --- | --- | --- |
+| `doc.config.yaml`, `menu.yaml`, `questions.md` | Sí | Sí |
+| Todo lo de `docs/`, `catalog/`, `diagrams/`, `styles/` y `skills/` | Sí | Sí |
+| `AGENTS.md` y `CLAUDE.md` | Sí | No |
+| Cualquier otro (código, CI, ficheros o carpetas que empiezan por punto) | No | No |
+
+Solo texto, de hasta 512 KiB por fichero. De un binario o de un fichero mayor
+se dice que lo es, sin su contenido. No se escribe a través de un enlace
+simbólico. El listado se corta a 2000 ficheros y lo avisa.
+
+## Antes de publicar
+
+- **Solo una rama.** Si el ref es un tag o un commit, la llamada responde
+  `CONFLICT`. En una rama sin commits no hay `head` y se hace el commit sin
+  `base`.
+- **La rama no puede haberse movido.** Si `base` ya no es su commit actual, no
+  se sube nada y hay que volver a leer. El push nunca se fuerza.
+- **Las declaraciones tienen que seguir siendo válidas.** Un cambio que deja
+  inválidos `doc.config.yaml`, `menu.yaml` o un `_type.yaml` (cuando antes eran
+  válidos, o la carpeta no tenía contenido) se rechaza con los problemas.
+- **Los demás problemas no lo paran.** Los que el cambio introduce en páginas,
+  entidades, diagramas, estilos o skills vuelven con el resultado, para
+  corregirlos en otro commit.
+- **Crear el sitio** en una carpeta sin `doc.config.yaml` solo puede hacerlo su
+  dueño (o un administrador, en uno de la plataforma).
+
+## El commit y la publicación
+
+El autor del commit es **el usuario que llama**, con su nombre y su correo de la
+plataforma, y el mensaje acaba en `Edited-by: <nombre> <<correo>>`; cualquier
+línea `Edited-by:` que venga en el mensaje se quita antes. El push usa la
+credencial del repositorio, así que necesita **permiso de escritura** (un
+alojado no pide ninguna).
+
+Después la plataforma sincroniza el repositorio y responde con el commit, así
+que al acabar la llamada el lector ya enseña el cambio. Si esa sincronización
+falla, el commit queda subido y la respuesta dice por qué; `sync` la repite.
+
+Cada cambio se hace en un checkout nuevo que se borra al acabar, aparte del clon
+que sirve el lector, con los hooks de git apagados. Los commits de un mismo
+repositorio van uno detrás de otro, y cada uno queda en el log con el
+repositorio, el commit, el usuario y la API key.
+
+El código está en `packages/api/src/v1/content-editing/` (los procedimientos
+`v1.contentEditing`, que admiten API keys), `packages/api/src/v1/content/editing.ts`
+(quién puede) y `packages/content/src/git/workspace.ts` (el checkout, el commit
+y el push).
+
+## Si algo falla
+
+| Síntoma | Causa | Qué hacer |
+| --- | --- | --- |
+| «La edición por MCP está desactivada para este repositorio» | Está bloqueado, él u otro con el mismo remoto | Su dueño o un administrador lo permite desde la web |
+| «Solo puedes leer este repositorio» | El reparto es «Solo leer» o no está compartido contigo para editar | Pídeselo a su dueño |
+| «Solo los administradores editan los repositorios de la plataforma» | No eres administrador | Haz el cambio en el repositorio git |
+| «La rama ha cambiado desde que se leyó» | Alguien subió un commit en medio | Vuelve a leer y repite el cambio sobre lo que hay |
+| «No se pudo subir el commit (comprueba que el token tenga permiso de escritura)» | La credencial solo lee | Guarda un token con escritura en `/me/repositories` |
+| «El repositorio no tiene ninguna credencial de git» | Es público y se añadió sin credencial; eso solo permite leerlo | Guarda una con escritura y asígnasela |
+| «El texto a sustituir aparece más de una vez» o no está | `replace` necesita un texto que salga exactamente una vez | Incluye más contexto, o escribe el fichero entero |
+| «Esa dirección no está permitida» | El remoto de un repositorio de usuario no cumple los [límites](repositorios.mdx#límites-de-los-repositorios-de-usuario) | Usa una URL `https` pública |
+| El commit se subió pero el lector no cambia | La sincronización posterior falló | Mira el error y llama a `sync` |

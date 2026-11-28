@@ -1,23 +1,27 @@
 ---
 title: Agentes de IA
-description: Por qué puertas leen la documentación las IA, cómo se autentican con una API key y qué sirven llm.txt y los índices llms.txt
+description: Por qué puertas usan la plataforma las IA, cómo se autentican con una API key, qué puede hacer quien la tiene y qué sirven llm.txt y los índices llms.txt
 workspaces: [frontend, api, auth]
 env_vars: [cors-origin]
 order: 10
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
-La plataforma da a los agentes varias puertas, y todas respetan lo que el
-usuario puede leer en el lector: nunca enseñan un repositorio o una página que
-ese usuario no vería.
+La plataforma da a los agentes varias puertas, y todas actúan como el usuario
+de la credencial: nunca enseñan un repositorio o una página que ese usuario no
+vería, ni usan algo que no sea suyo o no le hayan compartido.
 
 | Puerta | Para qué | Dónde | Página |
 | --- | --- | --- | --- |
 | Markdown por página | Leer una página sin HTML | `/<slug>/<ruta>/llm.txt` | Esta |
 | Índices | Encontrar las páginas y saber cómo conectarse | `/llms.txt` y `/<slug>/llms.txt` | Esta |
-| MCP | Buscar, leer, consultar el catálogo, gestionar sus repositorios y llamar a servicios | `/mcp` | [El MCP](mcp.mdx) |
+| MCP | Buscar, leer, consultar el catálogo y gestionar sus repositorios | `/mcp` | [El MCP](mcp.mdx) |
+| Edición | Cambiar la documentación y publicarla sin clonarla | Herramientas `list_files`, `read_files` y `commit_files` del MCP | [Editar por el MCP](edicion-mcp.mdx) |
 | Skills | Instalar en el agente cómo trabajar con el sitio y con cada proyecto | `/.well-known/agent-skills/` | [Skills](skills.mdx) |
-| Secretos | Llamar a la API de un servicio con las credenciales del usuario sin verlas | Herramientas `secrets` y `request` del MCP | [Secretos](secretos.mdx) |
+| Secretos | Llamar a un servicio con las credenciales del usuario sin verlas | Herramientas `secrets` y `request` del MCP | [Secretos](secretos.mdx) |
+| APIs | Llamar a las operaciones de una API descrita con OpenAPI, con su key puesta por la plataforma | Herramientas `apis` y `api_*` del MCP | [APIs](apis.mdx) |
+| SSH | Ejecutar comandos en los servidores del usuario sin ver sus credenciales | Herramientas `ssh` y `ssh_*` del MCP | [SSH](ssh.mdx) |
+| MCP alojados | Usar servidores MCP instalados en el sitio sin instalarlos | Herramientas `mcp_*` del MCP | [MCP alojados](mcp-alojados.mdx) |
 
 Para una persona, el camino corto es `/me/skills` o crear una API key en
 `/me/api-keys`: las dos pantallas dan el texto listo para pegarle a su IA.
@@ -26,10 +30,10 @@ Para una persona, el camino corto es `/me/skills` o crear una API key en
 
 Un agente se autentica con una **API key** en la cabecera `x-api-key`. Cada
 usuario crea las suyas en `/me/api-keys` (nombre y caducidad de 30, 90, 180 o
-365 días, o sin caducidad), y la key lee con los permisos de su dueño: sus
-repositorios privados incluidos, y solo los suyos. Al crearla, la pantalla la
-enseña **una sola vez** y, al lado, una pestaña por forma de conectar una IA,
-cada una con el texto para copiar:
+365 días, o sin caducidad), y la key actúa con los permisos de su dueño: lee sus
+repositorios y los que le compartan, y nunca los privados de otros. Al crearla,
+la pantalla la enseña **una sola vez** y, al lado, una pestaña por forma de
+conectar una IA, cada una con el texto para copiar:
 
 1. el texto de configuración, que instala todas las skills que ve el usuario
    (ver [Skills](skills.mdx));
@@ -52,6 +56,21 @@ conservan el límite del plugin de Better Auth (10 peticiones al día, y cada
 El MCP rechaza además con `403` una petición cuyo `Origin` no sea el origen
 público, para que una página de otro sitio no pueda usar la cookie de sesión.
 Las direcciones completas de todos los textos salen de `CORS_ORIGIN`.
+
+### Qué puede hacer quien tiene la key
+
+Una key no es de solo lectura. Con el MCP, y según lo configurado:
+
+| Puede | Solo desde la web |
+| --- | --- |
+| Hacer commits en los repositorios que su dueño puede editar | Bloquear la edición y cambiar con quién se comparte |
+| Añadir repositorios y sincronizarlos | Guardar credenciales git |
+| Enviar peticiones con los secretos | Crear, editar o compartir secretos |
+| Ejecutar cualquier comando en los servidores SSH, y gestionar servidores y grupos propios | Las credenciales SSH y lo que se comparte |
+| Llamar a las APIs, y darlas de alta, cambiarlas y borrarlas | Con quién se comparte una API |
+| Usar los MCP alojados; si es de un administrador, instalarlos | Compartirlos |
+
+Trátala como una contraseña, ponle caducidad y bórrala cuando no la uses.
 
 ## `llm.txt`
 
@@ -77,8 +96,9 @@ en español:
   índices de repositorio, el MCP y las skills de los proyectos necesitan una
   sesión o una API key en `x-api-key`;
 - dónde se crea la key (`/me/api-keys`, con su dirección completa);
-- cómo conectar el MCP, con un comando `claude mcp add` y los nombres de sus
-  herramientas;
+- cómo conectar el MCP, con un comando `claude mcp add`, los nombres de sus
+  herramientas (diciendo cuáles dependen de la configuración o del rol) y lo que
+  la key permite con ellas;
 - un **procedimiento de configuración** que el agente sigue solo: leer el
   índice de skills, instalarlas todas comprobando su `digest`, decir cuáles
   instaló y **preguntar** si se quiere también el MCP, sin conectarlo hasta

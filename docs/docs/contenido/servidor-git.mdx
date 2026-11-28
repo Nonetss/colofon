@@ -3,7 +3,7 @@ title: Servidor git
 description: Cómo aloja la plataforma sus propios repositorios de contenido, cómo se clonan y se hace push a ellos por HTTP sin credenciales y cómo se miran por dentro desde /admin/git
 workspaces: [content, api, backend, gateway, frontend]
 order: 3
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Con origen **Alojado en la plataforma**, la propia plataforma es el servidor
@@ -58,6 +58,11 @@ repositorios alojados, `--force` y borrar ramas incluidos, en todos los
 entornos, también en producción. No los uses donde eso sea un problema; para
 controlar quién escribe, usa un repositorio externo.
 </Callout>
+
+Un repositorio alojado también se puede [editar por el MCP](edicion-mcp.mdx), sin
+credencial. Ahí sí hay permisos y bloqueo, pero no limitan `git push`. Por eso
+un repositorio **externo** cuya URL apunta al `/git/` de la plataforma no se
+puede editar por el MCP.
 
 ## Dónde se guardan
 

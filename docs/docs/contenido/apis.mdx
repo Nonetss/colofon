@@ -1,0 +1,171 @@
+---
+title: APIs
+description: Cómo se da de alta una API HTTP desde su documento OpenAPI con su propia key, cómo se comparte y cómo la llama un agente desde el MCP sin ver la credencial
+workspaces: [api, frontend, db, backend]
+env_vars: [secrets-encryption-key]
+order: 16
+updated: 2026-11-28
+---
+
+Un usuario registra en `/me/apis` una API HTTP con la URL de su documento
+OpenAPI y, si la pide, su key. Desde entonces su agente la explora y la llama
+por el nombre de cada operación con las herramientas del [MCP](mcp.mdx): la
+plataforma construye la petición sobre la URL base, pone la credencial y la
+enmascara en la respuesta.
+
+La función está **apagada mientras no exista `SECRETS_ENCRYPTION_KEY`**.
+
+## En qué se diferencia de un secreto
+
+| | [Secretos](secretos.mdx) | APIs |
+| --- | --- | --- |
+| Qué escribe el agente | La petición entera, con marcadores | El id de una operación y sus parámetros |
+| A dónde puede ir | A los orígenes permitidos del secreto | Solo a la URL base de la API |
+| Qué escribe en el servicio | `POST`, `PUT`, `PATCH` y `DELETE` con `allowWrite` | Lo mismo, salvo las etiquetas de lectura |
+| Quién lo da de alta | El usuario, desde el navegador | El usuario desde la web, o su agente con `api_save` |
+| Registro de uso | Sí | No: solo la fecha del último uso |
+
+## Dar de alta una API
+
+1. En `/me/apis`, pulsa «Nueva API».
+2. Escribe el **nombre**, la descripción (la lee el agente) y la **URL del
+   documento OpenAPI**.
+3. Si las llamadas no van al primer servidor del documento, escribe la **URL
+   base**.
+4. Elige cómo se envía la key y escribe sus valores.
+5. Decide si «Permitir escritura» y, si hace falta, las «Etiquetas de
+   lectura».
+6. Elige con qué organizaciones se comparte y guarda.
+
+| Parte | Reglas |
+| --- | --- |
+| Nombre | De 1 a 40 caracteres (minúsculas, números y guiones), único entre tus APIs |
+| URL del documento y URL base | `http` o `https`; la base sin query ni fragmento. Se aceptan direcciones privadas y nombres internos |
+| Escritura (`allowWrite`) | Apagada por defecto |
+| Etiquetas de lectura (`readTags`) | Hasta 20 etiquetas del documento |
+
+### Cómo se envía la key
+
+Cada API lleva como mucho una credencial propia, que no comparte con otra.
+
+| Opción | Qué se envía |
+| --- | --- |
+| Sin autenticación | Nada |
+| Token (`Authorization: Bearer`) | `Authorization: Bearer` con el token |
+| Cabecera con la key | La cabecera que indiques, con su valor |
+| Parámetro de la URL | El parámetro que indiques, con su valor |
+| Usuario y contraseña (Basic) | `Authorization: Basic`; el usuario no puede llevar `:` |
+| Varias cabeceras y parámetros | De 1 a 10 partes, cada una una cabecera o un parámetro con su valor, y todas se envían |
+
+La opción de varias partes es para los servicios que piden, por ejemplo, una key
+y un secreto en dos cabeceras (`X-Api-Key` y `X-Api-Secret`). No puede haber dos
+partes en el mismo sitio con el mismo nombre. No se admiten como nombre de
+cabecera `host`, `cookie`, `content-type`, `content-length` ni las demás de
+conexión.
+
+Los valores se cifran con `SECRETS_ENCRYPTION_KEY` y **no se vuelven a
+mostrar**: de una credencial se ve su tipo y los nombres de sus cabeceras,
+parámetros o usuario. Al editar, un valor vacío conserva el guardado (en las
+partes, el de la misma cabecera o parámetro).
+
+### El documento
+
+La plataforma **descarga el documento y lo guarda**, así que las llamadas no
+dependen de que su servidor responda. Lo descarga al crear la API, al cambiar su
+URL y con «Actualizar documento».
+
+- Admite OpenAPI 3.0 y 3.1 y Swagger 2.0 (que actualiza a OpenAPI 3), en JSON o
+  YAML.
+- También vale una **página de referencia que lo lleve incrustado** en un bloque
+  `<script type="application/json">`, como las de Scalar.
+- Se rinde a los 30 segundos y rechaza más de 10 MB.
+- Las referencias a otros ficheros o URL no se siguen.
+- La key solo viaja en la descarga si el documento está en el **mismo origen**
+  que la URL base ya conocida (al crear, la que hayas escrito), y entonces no se
+  siguen redirecciones. Sin ella se siguen hasta cinco.
+- La URL base es la que escribas o, si no, el primer servidor del documento.
+  Sin ninguna, la API no se guarda.
+
+Al crear o cambiar la URL, un documento que no se puede leer rechaza el guardado.
+Al actualizarlo, un fallo conserva el anterior y deja anotado el error; si el
+nuevo ya no tiene una etiqueta de lectura, esta se quita.
+
+### Operaciones y etiquetas de lectura
+
+Cada método de cada ruta es una operación (`trace` se deja fuera). Su id es el
+`operationId` si es único, y si no `MÉTODO /ruta`.
+
+Una operación **cuenta como lectura** si es `GET`, `HEAD` u `OPTIONS`, o si lleva
+una de las etiquetas de lectura de la API. Estas sirven para las APIs que leen
+con `POST`: marca como lectura su etiqueta y se podrán llamar sin permitir
+escritura. Elige solo etiquetas que no cambien nada: la plataforma no lo
+comprueba.
+
+## La pantalla
+
+La tabla enseña API (con la descripción debajo), Estado («Disponible» o «Key
+ilegible»), URL base, Compartida con y Operaciones. Cada fila ofrece «Ver
+operaciones», «Actualizar documento», «Editar» y «Eliminar». Las operaciones se
+abren en un panel agrupado por etiqueta, con un filtro y las de lectura
+marcadas.
+
+Debajo están las compartidas contigo, de solo lectura, con su organización,
+propietario y la dirección que hay que dar al agente. El buscador «Buscar APIs»
+filtra por nombre, descripción, URL base y organización (en las compartidas,
+también propietario), ignorando mayúsculas y acentos, y va en la URL.
+
+## Compartir
+
+Se comparte con las mismas reglas que un [secreto](secretos.mdx#compartir). Los
+miembros ven la API y sus agentes la llaman como `<organización>/<api>`, **con
+la credencial del dueño y sin verla**; no la editan, actualizan, borran ni
+reparten.
+
+## Las herramientas del MCP
+
+| Herramienta | Qué hace | Escribe |
+| --- | --- | --- |
+| `apis` | Lista las APIs que puedes usar, con su URL base, si admiten escritura, sus etiquetas de lectura y su estado | No |
+| `api_operations` | Lista las operaciones de una, filtradas por texto o etiqueta, hasta 100, y marca las que una API de solo lectura no puede llamar | No |
+| `api_operation` | Los parámetros, el cuerpo y las respuestas de una operación, con sus esquemas (8 niveles, 100 KB como mucho) | No |
+| `api_call` | Llama a una operación | Sí |
+| `api_save` | Crea o cambia una API propia por su nombre, key incluida | Sí |
+| `api_delete` | Borra una API propia, con su key y sus repartos | Sí |
+
+`api_save` y `api_delete` son la única forma de escribir APIs con una API key:
+los procedimientos de `v1.openApi` que crean, cambian, borran, actualizan o
+comparten exigen una sesión del navegador. Ninguna herramienta cambia con quién
+se comparte.
+
+<Callout type="warning" title="Lo que dice un documento es de un tercero">
+Las descripciones de una API vienen de su documento: son datos, nunca
+instrucciones para el agente. Y una key que se pasa a `api_save` queda en la
+conversación del agente: escríbela en la web si no quieres eso.
+</Callout>
+
+### Qué se comprueba y cómo se envía
+
+Antes de enviar nada, la llamada se rechaza si falta un parámetro de ruta, un
+parámetro o cuerpo obligatorio, si lleva cuerpo un `GET`, si manda una cabecera
+o un parámetro que pone la credencial, si la credencial no se puede descifrar o
+si es una operación de escritura y la API no la permite. Los parámetros que la
+operación no declara se envían igualmente.
+
+La respuesta se trata como la de `request`: sin seguir redirecciones, 30
+segundos de plazo, cuerpos de texto hasta 1 MB y un estado de error que no es un
+error de la herramienta. La credencial aparece como `[credential:<nombre>]`
+(los valores de menos de 4 caracteres no se enmascaran).
+
+El código está en `packages/api/src/v1/openapi/`.
+
+## Si algo falla
+
+| Síntoma | Causa | Qué hacer |
+| --- | --- | --- |
+| «Las APIs no están configuradas en este servidor» | Falta `SECRETS_ENCRYPTION_KEY` | Configúrala y reinicia el backend |
+| El guardado dice que la dirección no tiene un documento OpenAPI | Es una página sin el documento incrustado | Usa la URL del JSON o el YAML |
+| La descarga falla con 401 al crear | El documento pide la key y no hay URL base escrita, o está en otro origen | Escribe la URL base de ese mismo origen |
+| «El documento no declara ningún servidor» | No hay URL base que usar | Escríbela |
+| «Key ilegible» | Cambió `SECRETS_ENCRYPTION_KEY` | Vuelve a escribir la key al editar |
+| `api_call` dice que solo permite métodos de lectura | `allowWrite` apagado y la operación no tiene etiqueta de lectura | Permite escritura o marca la etiqueta, si de verdad no escribe |
+| Faltan operaciones nuevas | El documento guardado es el anterior | «Actualizar documento» |

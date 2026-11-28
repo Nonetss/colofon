@@ -1,0 +1,159 @@
+---
+title: SSH
+description: Cómo da de alta un usuario sus credenciales, servidores y grupos SSH, cómo los comparte, cómo ejecuta comandos un agente desde el MCP sin ver contraseñas ni claves y qué queda registrado
+workspaces: [api, frontend, db, backend, cron]
+env_vars: [secrets-encryption-key]
+order: 15
+updated: 2026-11-28
+---
+
+Un usuario da de alta en `/me/ssh` sus servidores y las credenciales con las que
+se entra en ellos, y su agente ejecuta comandos con la herramienta `ssh` del
+[MCP](mcp.mdx). **La plataforma abre la conexión**: el agente escribe el nombre
+del servidor y el comando, y nunca ve una contraseña, una clave ni su frase de
+paso.
+
+Como los [secretos](secretos.mdx), la función está **apagada mientras no exista
+`SECRETS_ENCRYPTION_KEY`**: la página lo dice y el MCP no declara las
+herramientas de SSH.
+
+<Callout type="danger" title="Una API key ejecuta cualquier comando">
+No hay lista de comandos permitidos: quien tenga una API key del usuario puede
+ejecutar lo que quiera en sus servidores, con los permisos del usuario de la
+credencial. Usa cuentas del servidor con lo justo y da a las keys la caducidad
+más corta que te sirva.
+</Callout>
+
+## Las tres piezas
+
+| Pieza | Qué es | Se comparte |
+| --- | --- | --- |
+| **Credencial** | Un usuario más una contraseña o una clave privada (OpenSSH o PEM, con su frase de paso si está cifrada) | Sí: los miembros la eligen para sus propios servidores |
+| **Servidor** | Host, puerto (22 por defecto), la huella de su clave y la credencial con la que se entra | No por sí solo: solo dentro de un grupo |
+| **Grupo** | Un conjunto de servidores del propio dueño; un servidor puede estar en varios | Sí: los miembros ejecutan comandos en todos sus servidores |
+
+Los nombres son de 1 a 40 caracteres (minúsculas, números y guiones), únicos
+entre los del mismo usuario y tipo. La descripción, opcional, es lo que lee el
+agente para saber para qué es cada cosa. El host va sin esquema, usuario, puerto
+ni ruta, y se aceptan direcciones privadas y nombres internos: el backend
+necesita llegar a ellos por la red.
+
+Las contraseñas, claves y frases de paso se guardan cifradas (AES-256-GCM con
+`SECRETS_ENCRYPTION_KEY`) y **no se vuelven a mostrar**. Al editar, un campo
+secreto vacío conserva lo guardado; cambiar de tipo pide los del tipo nuevo.
+
+## Preparar un servidor
+
+1. En `/me/ssh`, pestaña «Credenciales», pulsa «Nueva credencial».
+2. En «Servidores», pulsa «Nuevo servidor», escribe host y puerto y pulsa
+   «Leer clave». Compara la huella con la que conoces, o pega la tuya.
+3. Elige la credencial (una tuya o una que te compartan) y guarda.
+4. Para compartirlo, crea en «Grupos» un grupo con ese servidor y elige las
+   organizaciones.
+
+Toda conexión comprueba la huella **antes de autenticarse**: si el servidor
+presenta otra clave, se corta sin enviar la credencial hasta que su dueño la
+revise. Cambiar el host o el puerto obliga a leerla otra vez.
+
+## La pantalla
+
+`/me/ssh` tiene tres pestañas, cada una con su tabla:
+
+| Pestaña | Columnas | Debajo, de otros |
+| --- | --- | --- |
+| Servidores | Servidor, Estado, Conexión, Credencial, Grupos, Compartido con, Último uso | Los que te llegan por un grupo, con su organización, propietario y la dirección para el agente |
+| Grupos | Grupo, Servidores, Compartido con | |
+| Credenciales | Credencial, Usuario, Tipo, La usan, Compartida con | Las compartidas contigo, de solo lectura |
+
+El buscador «Buscar en SSH» filtra las tres a la vez, ignorando mayúsculas y
+acentos; cada pestaña cuenta sus coincidencias y la búsqueda va en la URL. El
+«Compartido con» de un servidor son las organizaciones de sus grupos.
+
+Un servidor puede estar «Disponible», «Sin credencial» (se borró), con la
+«Credencial no disponible» (dejaron de compartírsela a su dueño) o la
+«Credencial ilegible» (cambió la clave de cifrado).
+
+## Compartir
+
+Las reglas de reparto son las de los secretos: se elige la lista entera entre
+las organizaciones a las que uno pertenece (ver
+[Secretos](secretos.mdx#compartir)), y dentro de una organización no puede haber
+dos credenciales compartidas, ni dos grupos, con el mismo nombre. Un reparto
+acaba al quitarlo, al salir el dueño de la organización, o al borrarse esta o lo
+compartido.
+
+| Se comparte | El miembro puede | No puede |
+| --- | --- | --- |
+| Una credencial | Elegirla para **sus** servidores | Verla, editarla, borrarla o repartirla |
+| Un grupo | Ejecutar comandos en sus servidores, también los que se añadan después, aunque la credencial no esté compartida con él | Ver la credencial, usarla en otro servidor o cambiar el grupo |
+
+Borrar una credencial que usa algún servidor propio da `CONFLICT`. Los
+servidores de otros que la usaban por un reparto se quedan sin credencial.
+
+## Las herramientas del MCP
+
+| Herramienta | Qué hace | Escribe |
+| --- | --- | --- |
+| `ssh_servers` | Lista los servidores que puedes usar, con host, puerto, huella, usuario y si están disponibles, y después tus grupos | No |
+| `ssh_credentials` | Lista las credenciales con las que puedes entrar, con usuario y tipo | No |
+| `ssh` | Ejecuta **un** comando en un servidor | Sí |
+| `ssh_save_server` | Crea o cambia un servidor propio por su nombre | Sí |
+| `ssh_delete_server` | Borra un servidor propio | Sí |
+| `ssh_save_group` | Crea o cambia un grupo propio; `servers` reemplaza la lista entera | Sí |
+| `ssh_delete_group` | Borra un grupo propio; sus servidores se conservan | Sí |
+
+Un servidor propio se nombra `<nombre>` y uno compartido
+`<organización>/<grupo>/<servidor>`; una credencial compartida,
+`<organización>/<nombre>`.
+
+El agente gestiona **tus servidores y grupos**, pero las credenciales y lo que
+compartes solo se tocan en la web. Los procedimientos de `v1.sshServer`,
+`v1.sshGroup` y `v1.sshCredential` que escriben exigen una sesión del navegador;
+con una API key solo se puede listar (y escribir servidores y grupos por estas
+herramientas).
+
+<Callout type="warning" title="Un servidor nuevo sin hostKey confía en lo que ve">
+`ssh_save_server` sin `hostKey` guarda la clave que presente el servidor al
+crearlo o al cambiar host o puerto. El resultado trae la huella: compruébala.
+</Callout>
+
+### Cómo se ejecuta un comando
+
+- Cada llamada es **una conexión nueva y sin terminal**: no se conservan el
+  directorio, las variables ni los trabajos en segundo plano, y los programas
+  interactivos no funcionan. La entrada se pasa con `stdin` (hasta 1 MiB).
+- El comando admite hasta 16384 caracteres. Se corta a los 60 segundos, o a los
+  `timeoutSeconds` pedidos (de 1 a 600), y devuelve lo que llevara.
+- Conectar tiene un plazo de 10 segundos.
+- Devuelve el código de salida (o la señal), `stdout`, `stderr` y la duración.
+  Cada salida se corta a 64 KiB. Un código distinto de cero no es un error de la
+  herramienta.
+- La contraseña, la frase de paso y las líneas de la clave que aparezcan en la
+  salida se sustituyen por `[secret]`. Los valores de menos de 4 caracteres no
+  se enmascaran.
+
+## El registro de uso
+
+Cada llamada a `ssh`, también las rechazadas, guarda el usuario, la API key, el
+servidor tal como se escribió, el comando (los primeros 1000 caracteres, con la
+credencial enmascarada), el resultado, la duración y la hora. **Nunca la entrada
+ni la salida.**
+
+El dueño de un servidor ve («Ver uso») las llamadas de cualquiera en él; un
+miembro, solo las suyas. Las entradas de más de 90 días las borra el mismo job
+diario que purga el uso de los secretos.
+
+El código está en `packages/api/src/v1/ssh-credential/`, `ssh-server/` y
+`ssh-group/`, y el cliente SSH en `packages/api/src/lib/ssh.ts`.
+
+## Si algo falla
+
+| Síntoma | Causa | Qué hacer |
+| --- | --- | --- |
+| «SSH no está configurado en este servidor» | Falta `SECRETS_ENCRYPTION_KEY` | Configúrala y reinicia el backend |
+| «La clave del servidor … no coincide con la guardada» | La máquina se reinstaló, o no es la que crees | Compruébalo y vuelve a leer la clave al editar el servidor |
+| «El servidor … ha rechazado el inicio de sesión» | Usuario, contraseña o clave incorrectos | Edita la credencial |
+| «No se ha podido conectar» | El backend no llega a ese host y puerto | Revisa la red, el host y el puerto |
+| Un servidor sale sin credencial o no disponible | Se borró o se dejó de compartir | Elige otra credencial |
+| `ssh` dice que no tienes ese servidor | El nombre no es el de `ssh_servers`, o salió del grupo | Vuelve a listar |
+| Un programa se queda esperando | No hay terminal | Usa opciones no interactivas o `stdin` |

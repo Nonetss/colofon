@@ -3,7 +3,7 @@ title: Sincronización
 description: Cuándo se descarga cada repositorio, qué hace el backend con el clon, cómo se queda con la última versión válida y dónde se ven los problemas del contenido
 workspaces: [content, api, backend, cron]
 order: 2
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 El backend guarda **un clon por repositorio** en `.content/<id>/` (en Docker,
@@ -22,6 +22,7 @@ cinco minutos.
 | Al pulsar **Sincronizar** en su tarjeta | Ese repositorio, para quien puede leerlo | Sí, y responde el commit o el error |
 | Con la herramienta `sync` del MCP | Cualquier usuario, para los repositorios que puede leer | Sí |
 | Con un push a un repositorio alojado | Ese repositorio, aunque el push sea a otra rama | No: el push responde antes |
+| Con un commit de `commit_files` ([Editar por el MCP](edicion-mcp.mdx)) | Ese repositorio | Sí; si falla, el commit queda subido y la respuesta lo dice |
 
 El job y el arranque sincronizan los repositorios **uno detrás de otro**, los
 de la plataforma y los de todos los usuarios. Si uno falla, los demás se

@@ -1,9 +1,9 @@
 ---
 title: Contenido
-description: Qué es un repositorio de contenido, qué hace la plataforma con él de la sincronización al lector y a los agentes, y en qué parte del código vive cada pieza
-workspaces: [content, api, backend, frontend]
+description: Qué es un repositorio de contenido, qué hace la plataforma con él, qué más pone al alcance de los agentes y en qué parte del código vive cada pieza
+workspaces: [content, api, backend, frontend, mcp-runner]
 commands: [icons-catalog]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 La documentación no vive en este repositorio: vive en **repositorios de
@@ -16,14 +16,20 @@ Cómo se **escribe** un repositorio de contenido (cabeceras, componentes,
 menú, catálogo, diagramas, estilos) lo explican las skills de escritura `colofon-*` que sirve la plataforma
 (`packages/api/skills/`). Esta sección cuenta lo que la plataforma **hace** con él. Las
 reglas exactas están en las specs `content-*`, `documentation-*`,
-`agent-skills`, `secret-*`, `git-credentials` y `user-content-repositories` de
-`openspec/specs/`, y en `packages/content`.
+`agent-skills`, `secret-*`, `ssh-*`, `openapi-*`, `hosted-mcp-servers`,
+`mcp-runner`, `git-credentials`, `repository-sharing` y
+`user-content-repositories` de `openspec/specs/`, y en `packages/content`.
+
+Además de servir documentación, la plataforma deja que un agente actúe sin ver
+credenciales: [secretos](secretos.mdx), [APIs](apis.mdx), [SSH](ssh.mdx) y
+[servidores MCP alojados](mcp-alojados.mdx).
 
 ## El recorrido de un repositorio
 
 1. **Se registra.** Un administrador lo añade para todos en `/admin/content`,
-   o un usuario lo añade para sí mismo en `/me/repositories`. Se guarda en la
-   base de datos con su slug, su URL, su ref y su carpeta del contenido.
+   o un usuario lo añade para sí mismo en `/me/repositories`, donde puede
+   compartirlo con sus organizaciones. Se guarda en la base de datos con su
+   slug, su URL, su ref y su carpeta del contenido.
 2. **Se sincroniza.** El backend lo clona en `.content/<id>/` y lo pone en el
    commit del ref: al arrancar, cada cinco minutos, al guardarlo, al pulsar
    **Sincronizar**, desde el MCP o con un push si lo aloja la propia
@@ -36,6 +42,9 @@ reglas exactas están en las specs `content-*`, `documentation-*`,
 4. **Se sirve.** Al lector (HTML generado en el servidor), a la búsqueda, a
    los agentes (`llm.txt`, `llms.txt`, el MCP y las skills) y al editor (los
    schemas de autocompletado).
+
+El camino también vale de vuelta: un agente puede
+[cambiar el contenido y publicarlo](edicion-mcp.mdx) por el MCP.
 
 Nada del repositorio se ejecuta en ningún paso: el MDX se lee como datos, los
 estilos se limpian y los diagramas los dibuja la plataforma.
@@ -72,7 +81,7 @@ Dos reglas que se notan a diario:
 
 Todo `icon` es un nombre de Lucide, el de la versión que dibuja el lector.
 La lista sale de `lucide-react` con `bun run icons:catalog`, que regenera
-`packages/content/src/contract/lucide-icons.generated.ts`.
+`packages/content/src/contract/schema/lucide-icons.generated.ts`.
 
 ## Dónde vive cada pieza
 
@@ -88,14 +97,18 @@ La lista sale de `lucide-react` con `bun run icons:catalog`, que regenera
 | API del lector | `packages/api/src/v1/docs/` | Navegación, páginas, imágenes, búsqueda y el Markdown de `llm.txt`. |
 | MCP | `packages/api/src/v1/mcp/` y `apps/backend/src/routers/mcp.ts` | El servidor MCP de `/mcp` y sus herramientas. |
 | Skills | `packages/api/src/v1/skills/` y `packages/api/skills/` | Las skills servidas y la skill `colofon`. |
-| Secretos y credenciales | `packages/api/src/v1/secret/` y `packages/api/src/v1/git-credential/` | Los secretos de `request` y las credenciales git guardadas. |
+| Secretos y credenciales git | `packages/api/src/v1/secret/` y `packages/api/src/v1/git-credential/` | Los secretos de `request`, su reparto y las credenciales git guardadas. |
+| SSH | `packages/api/src/v1/ssh-credential/`, `v1/ssh-server/`, `v1/ssh-group/` y `packages/api/src/lib/ssh.ts` | Las credenciales, los servidores, los grupos, la conexión y su registro de uso. |
+| APIs | `packages/api/src/v1/openapi/` | La descarga del documento, las operaciones, la credencial y las llamadas. |
+| MCP alojados | `apps/mcp-runner/` y `packages/api/src/v1/mcp-server/` | El servicio que corre los procesos, y la configuración, el reparto y las llamadas. |
+| Edición por MCP | `packages/api/src/v1/content-editing/`, `v1/content/editing.ts`, `packages/content/src/git/workspace.ts` y `pages/validate.ts` | Quién puede editar, el checkout temporal, la validación, el commit y el push. |
 | Servidor git | `apps/backend/src/routers/git.ts` | Monta `/git/*` fuera de oRPC. |
-| Lector y pantallas | `apps/frontend/src/features/docs/`, `features/admin/content`, `features/admin/git`, `features/admin/git-repository`, `features/content-repositories/` y `features/profile/` | El lector, las pantallas de administración y las del perfil. |
+| Lector y pantallas | `apps/frontend/src/features/docs/`, `features/admin/content-repositories`, `features/admin/git`, `features/admin/git-repository`, `features/content-repositories/`, `features/secrets/`, `features/ssh/`, `features/openapi/` y `features/profile/` | El lector, las pantallas de administración y las del perfil. |
 | Rutas para agentes | `apps/frontend/src/pages/llms.txt.ts`, `pages/[repo]/llms.txt.ts`, `pages/[repo]/[...path]/llm.txt.ts` y `pages/.well-known/agent-skills/` | Los índices, el Markdown de cada página y el descubrimiento de skills. |
 
 El gateway manda al backend `/rpc/*`, `/api/*`, `/git/*`, `/mcp`, `/scalar*` y
 `/openapi.json`; todo lo demás, `/.well-known/` y los `llm.txt` incluidos, lo
-sirve el frontend.
+sirve el frontend. El ejecutor de MCP no tiene ruta: solo lo llama el backend.
 
 ## Cuando algo falla
 
@@ -105,7 +118,7 @@ sirve el frontend.
 | Una página sale con un aviso en lugar del texto | Su cuerpo no se pudo leer (`import`, expresiones entre llaves, un componente que no existe) | Corrige la página; el resto del sitio sigue funcionando. Ver [Páginas](paginas.mdx) |
 | Una página aparece en el grupo «Otros» | `menu.yaml` no la muestra | Añádela a su grupo |
 | El repositorio sale como «Sin contenido todavía» | Aún no ha terminado su primera sincronización, falta `doc.config.yaml`, nunca tuvo declaraciones válidas o la carpeta del contenido no existe en el commit | Mira el error de su tarjeta y el log del backend |
-| El repositorio de otra persona no aparece | Los repositorios de usuario son privados | Es lo esperado: solo los lee su dueño |
+| El repositorio de otra persona no aparece | Los repositorios de usuario son privados | Es lo esperado, salvo que lo [comparta](repositorios.mdx#compartir-con-organizaciones) con una organización tuya |
 
 ## ¿Dónde encuentro…?
 
@@ -123,5 +136,9 @@ sirve el frontend.
 | Dar la documentación a una IA: `llm.txt`, `llms.txt` y API keys | [Agentes de IA](agentes.mdx) |
 | Conectar el MCP y saber qué hace cada herramienta | [El MCP](mcp.mdx) |
 | Saber qué skills se sirven y cómo las instala un agente | [Skills](skills.mdx) |
+| Que un agente cambie la documentación y la publique, o impedirlo | [Editar por el MCP](edicion-mcp.mdx) |
 | Que un agente llame a un servicio con mis credenciales sin verlas | [Secretos](secretos.mdx) |
+| Que un agente ejecute comandos en mis servidores | [SSH](ssh.mdx) |
+| Que un agente llame a una API desde su documento OpenAPI | [APIs](apis.mdx) |
+| Instalar servidores MCP en el sitio y compartirlos | [MCP alojados](mcp-alojados.mdx) |
 | Cómo se escribe un repositorio de contenido | Las skills de escritura `colofon-*` (`packages/api/skills/`) |

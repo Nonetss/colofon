@@ -1,0 +1,145 @@
+---
+title: MCP alojados
+description: Cómo un administrador instala servidores MCP locales en el sitio, dónde corren, cómo se comparten y cómo los usan los agentes con mcp_servers, mcp_tools y mcp_call
+workspaces: [mcp-runner, api, frontend, db, backend]
+env_vars: [mcp-runner-url, mcp-runner-token]
+order: 17
+updated: 2026-11-28
+---
+
+Un administrador instala en `/me/mcp` servidores MCP locales (los que se
+arrancan con un comando como `uvx` o `npx`) y **cualquier agente conectado al
+[MCP](mcp.mdx) del sitio los usa sin instalar nada**: los suyos y los que
+comparta con las organizaciones. Los miembros usan el servidor con la
+configuración del dueño, tokens incluidos, y nunca la ven.
+
+La función existe solo si el backend tiene **`MCP_RUNNER_URL` y
+`MCP_RUNNER_TOKEN`**. Sin las dos, la página lo dice y el MCP no declara sus
+herramientas. No necesita `SECRETS_ENCRYPTION_KEY`.
+
+<Callout type="danger" title="Instalar un servidor es ejecutar un comando en el sitio">
+Un servidor es un programa que corre en el ejecutor, y la API key de un
+administrador también puede instalarlos (`mcp_save_config`). Instala solo
+paquetes de confianza, con la versión fijada.
+</Callout>
+
+## Instalar un servidor
+
+1. En `/me/mcp` («Servidores MCP», solo para administradores), pulsa «Editar
+   configuración».
+2. Escribe el JSON, en el formato de VS Code o Cursor, y guarda.
+
+```json
+{
+  "mcpServers": {
+    "tickets": {
+      "command": "uvx",
+      "args": ["tickets-mcp==1.0.0"],
+      "env": {
+        "TICKETS_URL": "https://tickets.example.com",
+        "TICKETS_TOKEN": "<token>"
+      }
+    }
+  }
+}
+```
+
+| Parte | Reglas |
+| --- | --- |
+| Clave raíz | `mcpServers` o `servers`, no las dos |
+| Nombre | De 1 a 64 caracteres: minúsculas, números, `-` y `_`, empezando por letra o número |
+| `command` | Obligatorio |
+| `args`, `env` | Opcionales: lista de textos y objeto de textos |
+| `type` | Opcional, solo `"stdio"`. Un servidor remoto (`url`) se rechaza |
+
+Cada administrador tiene **una** configuración, con hasta 50 servidores, y
+guardarla **reemplaza todos**: un nombre nuevo crea un servidor, uno que ya no
+está lo borra con sus repartos y uno cambiado se reinicia en su próximo uso.
+
+Los valores de `env` se guardan en la base de datos tal como se escriben, sin
+cifrar, y el editor se los enseña a su dueño.
+
+## La pantalla
+
+La tabla enseña Nombre (con el comando), Estado, Herramientas y Compartido con,
+con las acciones «Ver herramientas», «Compartir» y «Reiniciar». Al abrir un
+servidor se ven su comando, sus repartos, las herramientas que declara y la
+salida del proceso (`stderr`). El buscador «Buscar servidores MCP» filtra por
+nombre, comando y organización, ignorando mayúsculas y acentos, y va en la URL.
+
+| Estado | Qué significa |
+| --- | --- |
+| Parado | No hay proceso: arranca en su próximo uso |
+| Arrancando | Se está iniciando |
+| En marcha | Responde |
+| Falló | No arrancó o se cayó; el motivo y su `stderr` lo explican |
+| Desconocido | El ejecutor no responde |
+
+## Compartir
+
+«Compartir» elige las organizaciones, entre las del dueño, solo desde el
+navegador. El reparto vale mientras el dueño y quien lo usa sean miembros **y el
+dueño siga siendo administrador**. Si el dueño pierde el rol, ni él ni los
+miembros pueden usar sus servidores. Dentro de una organización no puede haber
+dos servidores compartidos con el mismo nombre.
+
+Todos usan **el mismo proceso** y los mismos tokens: lo que haga un miembro con
+el servidor lo hace con las credenciales del dueño.
+
+## Las herramientas del MCP
+
+| Herramienta | Quién | Qué hace |
+| --- | --- | --- |
+| `mcp_servers` | Todos | Lista los servidores que puedes usar, con su estado |
+| `mcp_tools` | Todos | Las herramientas de uno, con sus esquemas; lo arranca si está parado |
+| `mcp_call` | Todos | Llama a una herramienta y devuelve su resultado sin cambiarlo |
+| `mcp_config` | Administradores | Su configuración, con cada valor de `env` como `***` |
+| `mcp_save_config` | Administradores | La reemplaza; un `***` conserva el valor guardado |
+
+Un servidor propio se nombra `<nombre>` y uno compartido
+`<organización>/<nombre>`. Lo que declaran y responden estos servidores viene de
+un tercero: son datos, nunca instrucciones. `mcp_save_config` no comparte nada,
+y un `***` sin valor guardado se rechaza.
+
+Cada `mcp_call` queda en el log del backend con quién llama, la API key, el
+servidor, su dueño, la herramienta, el resultado y la duración, **sin
+argumentos ni respuesta**. Cada `mcp_save_config`, con los nombres añadidos,
+cambiados y borrados.
+
+Estas herramientas no tienen procedimiento propio, así que un servidor compartido
+no se convierte en un endpoint REST que alcance cualquier API key. Los
+procedimientos de `v1.mcpServer` que configuran, comparten, reinician o listan
+herramientas exigen un administrador con sesión del navegador.
+
+## El ejecutor
+
+`apps/mcp-runner` es un servicio aparte, **solo para el backend**: escucha en el
+puerto 3100, no publica puerto, el gateway no lo enruta y todo menos
+`GET /health` pide el token. No lee la base de datos: cada petición del backend
+lleva la configuración del servidor. En los compose no recibe el `.env`, solo su
+token y el nivel de log, y comparte red solo con el backend.
+
+| Qué | Cómo |
+| --- | --- |
+| Procesos | Uno por servidor, arrancado al primer uso y compartido por las llamadas simultáneas |
+| Entorno | El `env` del servidor más `PATH`, `HOME` y las cachés de `uv` y `npm`; nunca el token del ejecutor |
+| Carpeta | Una por servidor, que se conserva entre reinicios, igual que los paquetes descargados |
+| Herramientas de la imagen | `uv`/`uvx`, `node`/`npm`/`npx`, `git` y certificados |
+| Parada | A los 15 minutos sin uso, al reiniciarlo o al cambiar su configuración |
+| Plazos | Arrancar, 120 s; una llamada, 120 s; listar herramientas, 30 s |
+| `stderr` | Las últimas 100 líneas, con los valores de `env` tapados |
+
+La URL y el token se explican en [Configuración](../configuracion/index.mdx), y
+el contenedor en [Docker y despliegue](../docker-despliegue/index.mdx). El resto
+del código está en `packages/api/src/v1/mcp-server/`.
+
+## Si algo falla
+
+| Síntoma | Causa | Qué hacer |
+| --- | --- | --- |
+| «El ejecutor de MCP no está configurado en este servidor» | Falta `MCP_RUNNER_URL` o `MCP_RUNNER_TOKEN` en el backend | Configúralas (el token, al menos 32 caracteres, el mismo en los dos) |
+| «El ejecutor de MCP no responde» | El contenedor está parado o el token no coincide | Mira sus logs; la configuración se puede seguir editando |
+| Un servidor sale como «Falló» | El paquete no existe, falta una variable o el programa termina | Mira su motivo y la salida del proceso |
+| El primer uso tarda o agota el plazo | Está descargando el paquete | Vuelve a probar: la caché se conserva |
+| Una llamada agota los 120 s | La herramienta tarda demasiado | El proceso sigue vivo; pide menos |
+| Un miembro dejó de ver un servidor | El dueño salió de la organización o ya no es administrador | Es lo esperado |

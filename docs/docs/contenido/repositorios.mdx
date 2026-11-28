@@ -1,10 +1,10 @@
 ---
 title: Repositorios
-description: Qué repositorios lee la plataforma, quién los gestiona y quién los ve, qué datos tiene cada uno, cómo se añade uno privado y qué límites tienen los de usuario
+description: Qué repositorios lee la plataforma, quién los gestiona, ve y edita, cómo se comparten, qué datos tiene cada uno, cómo se añade uno privado y qué límites tienen los de usuario
 workspaces: [content, api, frontend, db]
 env_vars: [trusted-git-hosts, secrets-encryption-key]
 order: 1
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Los repositorios de contenido se guardan en la base de datos, no en variables
@@ -14,11 +14,12 @@ de entorno. Sin ninguno, el backend arranca y todo lo demás funciona.
 | --- | --- | --- | --- |
 | De la plataforma | Los administradores | Cualquier usuario con sesión | `/admin/content` («Contenido») |
 | Alojado en la plataforma | Los administradores | Cualquier usuario con sesión | `/admin/content` y `/admin/git` («Git») |
-| De un usuario | Su dueño | **Solo su dueño**, ni siquiera los administradores | `/me/repositories` («Repositorios») |
+| De un usuario | Su dueño | Su dueño y las organizaciones con las que lo comparta; nadie más, ni los administradores | `/me/repositories` («Repositorios») |
 
-Un repositorio de usuario no aparece en el lector, la búsqueda, las skills,
-`llm.txt` ni el MCP de nadie más, y tampoco tiene catálogo de schemas para el
-editor. Para el resto de usuarios responde como si no existiera (`NOT_FOUND`).
+Un repositorio de usuario sin compartir no aparece en el lector, la búsqueda,
+las skills, `llm.txt` ni el MCP de nadie más, y ninguno de usuario tiene
+catálogo de schemas para el editor. Para quien no lo tiene a su alcance responde
+como si no existiera (`NOT_FOUND`).
 El job de cinco minutos sincroniza todos, sean de quien sean, y al borrar un
 usuario se borran sus repositorios y sus clones.
 
@@ -41,6 +42,10 @@ usuario se borran sus repositorios y sus clones.
 7. Guarda. La petición responde sin esperar al clon y la primera
    sincronización empieza en segundo plano; su resultado sale en la tarjeta.
 
+El formulario de `/me/repositories` pide además con qué organizaciones
+compartirlo (ver [abajo](#compartir-con-organizaciones)) y si se puede
+[editar desde el MCP](edicion-mcp.mdx).
+
 Desde un agente, la herramienta `add_repository` del MCP hace lo mismo para
 los repositorios del usuario (ver [El MCP](mcp.mdx)).
 
@@ -60,7 +65,13 @@ Cada tarjeta muestra el nombre, el slug, la URL sin credenciales (o que está
 alojado), el ref, la carpeta cuando no es la raíz y la última sincronización:
 la hora y el commit corto, o el error entero. En `/admin/content` muestra
 además la URL del catálogo de schemas para el editor, lista para copiar, y la
-URL git de los alojados.
+URL git de los alojados. En `/me/repositories` dice «Compartido con» (las
+organizaciones, marcando las de «solo lectura», o «Solo tú»). Una tarjeta con la
+edición apagada dice «Edición por MCP: Desactivada».
+
+El buscador «Buscar repositorios» de `/me/repositories` filtra los propios por
+nombre, slug, URL y organización, y los compartidos contigo por nombre, slug y
+organización, ignorando mayúsculas y acentos; la búsqueda va en la URL.
 
 ### Qué cambia al editar
 
@@ -72,10 +83,40 @@ URL git de los alojados.
 | URL vacía al editar | Se conserva la guardada, credenciales incluidas. |
 | Borrar | Se borra su clon y, si es alojado, su historial. Sus schemas responden `NOT_FOUND`. |
 
+## Compartir con organizaciones
+
+El dueño de un repositorio puede compartirlo con las organizaciones a las que
+pertenece (se crean en `/me/organizations`), y elige en cada una:
+
+| Permiso | Los miembros pueden |
+| --- | --- |
+| «Leer y editar» (el preseleccionado) | Leerlo y [editarlo por el MCP](edicion-mcp.mdx) |
+| «Solo leer» | Leerlo |
+
+Leer incluye el lector, la búsqueda, el catálogo, las skills, `llm.txt`, las
+herramientas de documentación del MCP y sincronizarlo. A los miembros les sale en «Compartidos contigo», con
+la organización, la rama, la carpeta, la última sincronización y su acceso por
+MCP, y el selector del lector dice de qué organización viene.
+
+No ven su URL ni su credencial, ni cambian sus ajustes, con una excepción: desde
+el navegador pueden **cambiar la carpeta del contenido**, y el cambio vale para
+todos. Los repositorios de la plataforma no se comparten: ya los lee cualquiera.
+
+El reparto acaba al quitarlo, cuando el dueño o el miembro dejan la
+organización, o al borrarse la organización, el repositorio o su dueño.
+
+## Permitir editar desde el MCP
+
+Cada repositorio, propio o de la plataforma, tiene el interruptor «Permitir
+editar desde el MCP» en su formulario, encendido por defecto. Solo se cambia
+desde el navegador; lo que bloquea está en
+[Editar por el MCP](edicion-mcp.mdx#el-bloqueo).
+
 ## Repositorios privados
 
 Hay dos formas de dar acceso a un repositorio privado. En las dos, el token se
-crea en tu servidor git con permiso de lectura del repositorio, y la plataforma
+crea en tu servidor git con permiso de lectura del repositorio (y de escritura
+si se va a [editar por el MCP](edicion-mcp.mdx)), y la plataforma
 nunca lo devuelve, ni en las respuestas ni en el log ni en los errores: la URL
 sale como `https://***@host/…`.
 
@@ -136,6 +177,8 @@ Los repositorios de los administradores no tienen estas restricciones.
 | --- | --- | --- |
 | «Ese slug está reservado por la plataforma» | El slug es una ruta de la web o del gateway | Elige otro |
 | El slug da conflicto | Otro repositorio, de cualquier usuario, ya lo usa | Elige otro |
+| Un miembro no ve el repositorio compartido | Él o el dueño ya no están en la organización | Revisa `/me/organizations` y el reparto |
+| La edición falla al subir el commit | El token solo tiene permiso de lectura, o no hay credencial | Guarda uno con escritura |
 | «Esa dirección no está permitida» | URL `http://` o un servidor interno en un repositorio de usuario | Usa una URL `https` pública, o pide al operador que añada el servidor a `TRUSTED_GIT_HOSTS` |
 | La credencial no se puede elegir | Es de otro servidor que el de la URL | Añade una credencial para ese servidor |
 | «La credencial guardada no se puede leer: guárdala de nuevo» | Su token no se puede descifrar (cambió `SECRETS_ENCRYPTION_KEY`) | Vuelve a guardar la credencial con su token |
