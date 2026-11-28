@@ -10,6 +10,10 @@ export {
   labelField,
   readCatalog,
 } from "#contract/catalog/read"
+export {
+  type ContentFileAccess,
+  contentFileAccess,
+} from "#contract/content-files"
 export { IMAGE_EXTENSIONS, isImageFile } from "#contract/images"
 export {
   type ContentDeclarations,
@@ -99,6 +103,24 @@ export {
   type TrustedHosts,
   userRemoteProblem,
 } from "#git/user-remote"
+export {
+  type ApplyResult,
+  attributedMessage,
+  type ChangeProblem,
+  type CommitAuthor,
+  type CommitResult,
+  type ContentChange,
+  commitIdentity,
+  MAX_LISTED_FILES,
+  type OpenResult,
+  openWorkspace,
+  type PushResult,
+  type SourceFile,
+  type SourceListing,
+  type SourceText,
+  type Workspace,
+  type WorkspaceRemote,
+} from "#git/workspace"
 export { fieldLabel } from "#pages/entities"
 export { type HeaderSchema, headerSchema, readHeader } from "#pages/header"
 export type { Page, PageHeader, PageHeading } from "#pages/page"
@@ -124,6 +146,12 @@ export {
   type SiteRoutes,
 } from "#pages/site"
 export { SANITIZE_SCHEMA } from "#pages/to-hast"
+export {
+  type ChangeCheck,
+  type ContentCheck,
+  checkChange,
+  checkContent,
+} from "#pages/validate"
 export {
   type ContentSkill,
   isSkillName,

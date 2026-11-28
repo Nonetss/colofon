@@ -29,3 +29,26 @@ export async function spawnGit(
   }
   return stdout
 }
+
+/** Like `spawnGit`, with stdout as the bytes git wrote. */
+export async function spawnGitBytes(
+  args: string[],
+  options: SpawnGitOptions
+): Promise<Uint8Array> {
+  const child = Bun.spawn(["git", ...args], {
+    cwd: options.cwd,
+    env: options.env,
+    stdout: "pipe",
+    stderr: "pipe",
+    signal: AbortSignal.timeout(options.timeoutMs),
+  })
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(child.stdout).bytes(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ])
+  if (exitCode !== 0) {
+    throw new Error(`git failed: ${stderr.trim()}`)
+  }
+  return stdout
+}
