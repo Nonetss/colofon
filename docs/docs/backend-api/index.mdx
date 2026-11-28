@@ -3,12 +3,13 @@ title: Backend y API
 description: Cómo se define una operación de la API una sola vez y se llama por RPC o por HTTP, cómo está organizado packages/api y qué features tiene la versión 1
 order: 4
 workspaces: [api, backend]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Toda la API vive en `packages/api`. El backend (`apps/backend`) solo la monta
-en Hono junto a Better Auth, el MCP de documentación, el servidor git y los
-middlewares.
+en Hono junto a Better Auth, el MCP, el servidor git y los middlewares, y solo
+importa el paquete por sus módulos raíz (`context`, `router`, `lifecycle` y
+`server`), nunca por una ruta de `v1/`.
 
 ## oRPC en dos frases
 
@@ -41,7 +42,8 @@ En la raíz del paquete está lo que comparten todas las versiones:
 | `src/router.ts` | Monta cada versión de la API bajo su clave (`v1`). |
 | `src/lifecycle.ts` | `closeStreams()`, que el backend espera al apagarse para cerrar los streams abiertos ([Eventos en vivo](eventos-en-vivo.mdx)). |
 | `src/shared/` | Los [helpers compartidos](helpers.mdx) entre features. |
-| `src/lib/` | La comprobación de permisos de organización (`lib/permissions.ts`). |
+| `src/lib/` | Infraestructura que usan varias features: la comprobación de permisos de organización (`permissions.ts`), el cifrado de secretos (`cipher.ts`) y el cliente SSH (`ssh.ts`). |
+| `src/server.ts` | Lo que el backend monta y arranca: el servidor git, el MCP y sus ejecutores, la primera sincronización de contenido y lo que necesita el planificador. |
 
 ## Las features de v1
 
@@ -50,19 +52,29 @@ Cada feature es una carpeta `src/v1/<feature>/` y una clave en
 
 | Área | Features |
 | --- | --- |
-| Documentación | `content` (los repositorios de contenido), `docs` (lo que lee el lector), `skills` |
-| Cuentas y agentes | `authConfig`, `apiKey`, `organization`, `plugins`, `sessionHistory`, `adminUser`, `secret`, `gitCredential` |
-| Sistema | `health`, `private`, `cron` |
+| Documentación | `content` (los repositorios de contenido), `contentEditing` (leer su fuente y hacer commit, ver [Edición por MCP](../contenido/edicion-mcp.mdx)), `docs` (lo que lee el lector), `skills` |
+| Cuentas | `authConfig`, `apiKey`, `organization` (la de admin), `myOrganization` (las propias de cada usuario), `plugins`, `sessionHistory`, `adminUser` |
+| Lo que usan los agentes | `secret`, `gitCredential`, `sshCredential`, `sshServer`, `sshGroup` ([SSH](../contenido/ssh.mdx)), `openApi` ([APIs](../contenido/apis.mdx)), `mcpServer` ([MCP alojados](../contenido/mcp-alojados.mdx)) |
+| Sistema | `health`, `private`, `cron`, `release` (la versión en marcha y, para admins, si hay una más nueva en GitHub) |
 | Transversales | `comment`, `entityIcon` (ver [Funcionalidades transversales](../transversales/index.mdx)) |
 
-`src/v1/mcp/` no es una feature: guarda el MCP de documentación que el
-backend sirve en `/mcp`, fuera de `appRouter` y sin la división en cuatro
-ficheros. Sus herramientas llaman a los procedimientos como el usuario que
-pregunta (ver [Agentes de IA](../contenido/agentes.mdx)).
+La carpeta de cada feature va en kebab-case (`ssh-server/`, `content-editing/`)
+y su clave en camelCase. La excepción de nombre es `openApi`, cuya carpeta es
+`openapi/`.
+
+`src/v1/mcp/` no es una feature: guarda el MCP que el backend sirve en `/mcp`,
+fuera de `appRouter` y sin la división por ficheros de las features. La mayoría
+de sus herramientas llaman a los procedimientos como el usuario que pregunta.
+Las excepciones son las que no deben tener un gemelo REST (`request`, `ssh`,
+las de APIs y las de MCP alojados), que usan un ejecutor ligado a quien llama,
+y las que guardan o borran servidores, grupos, APIs o la configuración de MCP,
+que llaman a las mismas funciones de escritura que los procedimientos (ver
+[El MCP](../contenido/mcp.mdx)).
 
 ## Router y handler
 
-Cada feature tiene, como mucho, cuatro ficheros, uno por responsabilidad:
+Cada feature se reparte en un fichero por responsabilidad. Los cuatro de
+base:
 
 - **`input.ts` y `output.ts`**: los esquemas zod de entrada y salida,
   agrupados por método (`cronInput.create`, `cronOutput.list`).
@@ -70,14 +82,18 @@ Cada feature tiene, como mucho, cuatro ficheros, uno por responsabilidad:
   describe el procedimiento para OpenAPI, declara entrada y salida y delega
   en el handler. Nunca toca la base de datos.
 - **`handler.ts` tiene la lógica.** Las llamadas a `@nonete/db`,
-  `@nonete/auth` y `@nonete/content` están aquí. Cada método recibe un único
-  objeto con `context` e `input`.
+  `@nonete/auth` y `@nonete/content` van aquí, no en el router. Cada método
+  recibe un único objeto con `context` e `input`.
 
-Algunas features tienen además módulos propios junto a esos cuatro:
-`cron/discovery.ts`, `cron/events.ts`, `cron/runtime.ts`,
-`entity-icon/targets.ts`, `content/reader.ts`, y en `docs/` los que escriben
-el Markdown y los `llms.txt` (`markdown.ts`, `full-links.ts`, `llm-text.ts`),
-que el frontend importa por su ruta.
+Según lo que haga, una feature añade:
+
+| Fichero | Cuándo | Ejemplos |
+| --- | --- | --- |
+| `events.ts` | Emite un stream ([Eventos en vivo](eventos-en-vivo.mdx)) | `cron/` |
+| `runtime.ts` | Los handlers necesitan instancias construidas una vez para la app en marcha | `content/`, `cron/` |
+| `store.ts` | La misma escritura la hacen un procedimiento y una herramienta del MCP | `ssh-server/`, `ssh-group/`, `openapi/`, `mcp-server/` |
+| `access.ts`, `executor.ts` | Resolver qué puede usar quien llama y actuar en su nombre | `ssh-server/`, `openapi/`, `mcp-server/` |
+| Módulos propios | Lo demás | `cron/discovery.ts`, `entity-icon/targets.ts`, `content/reader.ts`, `content/editing.ts` (quién puede editar), y en `docs/` los que escriben el Markdown y los `llms.txt` (`markdown.ts`, `full-links.ts`, `llm-text.ts`), que el frontend importa por su ruta |
 
 Un procedimiento típico:
 
@@ -123,3 +139,4 @@ compartido se importa con el alias sin versión (`#context`,
 | Añadir un procedimiento nuevo | [Añadir un procedimiento](anadir-procedimiento.mdx) |
 | Convertir un procedimiento en una tarea programada | [Crons](../crons/index.mdx) |
 | Saber cómo se autentica quien llama | [Autenticación y permisos](../autenticacion/index.mdx) |
+| Saber qué puede hacer un agente con una API key | [API keys](../autenticacion/api-keys.mdx) |

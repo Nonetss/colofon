@@ -3,7 +3,7 @@ title: Crons
 description: El planificador de tareas que corre dentro del backend, donde un job es una llamada programada a un procedimiento de la API
 order: 7
 workspaces: [cron, api, backend]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 El proyecto trae un planificador de tareas propio que corre **dentro del
@@ -12,8 +12,9 @@ procedimiento de la API**. No hay un sistema aparte de «tareas»; cualquier
 procedimiento puede convertirse en una.
 
 Hoy colofon programa dos jobs desde el código: la **sincronización de los
-repositorios de contenido**, cada cinco minutos, y la **purga del uso de
-secretos**, una vez al día ([Jobs de colofon](jobs.mdx#los-jobs-de-colofon)).
+repositorios de contenido**, cada cinco minutos, y la **purga de los
+registros de uso de secretos y SSH**, una vez al día
+([Jobs de colofon](jobs.mdx#los-jobs-de-colofon)).
 
 ## Las piezas
 

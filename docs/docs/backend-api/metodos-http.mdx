@@ -3,7 +3,7 @@ title: El método HTTP
 description: Cómo elegir el método y el estado de éxito de un procedimiento según lo que hace su handler, y qué cambia en /rpc
 order: 2
 workspaces: [api, backend, frontend]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 La API es estilo RPC: las rutas salen del nombre del procedimiento
@@ -17,8 +17,8 @@ handler, no por su nombre:
 | Solo lee, y su entrada cabe en una query string | `GET` | `cron.list`, `organization.search`, `docs.page`, `content.entitySchema` |
 | Solo lee, pero su entrada es una lista de objetos o lleva un secreto que no debe acabar en una URL | `QUERY` | `comment.counts`, `entityIcon.getMany`, `content.listBranches` |
 | Crea algo nuevo cuyo id asigna el servidor | `POST` + estado `201` | `comment.create`, `cron.create`, `apiKey.create` |
-| Ejecuta una acción que no es un CRUD | `POST` | `cron.runNow`, `content.syncRepository` |
-| Fija el estado completo de algo identificado por quien llama (repetirlo no cambia nada) | `PUT` | `entityIcon.set`, `gitCredential.save` |
+| Ejecuta una acción que no es un CRUD | `POST` | `cron.runNow`, `content.syncRepository`, `contentEditing.commitChanges`, `openApi.refresh` |
+| Fija el estado completo de algo identificado por quien llama (repetirlo no cambia nada) | `PUT` | `entityIcon.set`, `gitCredential.save`, `secret.share`, `mcpServer.saveConfig` |
 | Cambia algunos campos y deja los demás | `PATCH` | `cron.update`, `cron.setEnabled`, `comment.update` |
 | Borra algo, también borrados lógicos y cancelaciones | `DELETE` | `cron.remove`, `comment.delete`, `organization.cancelInvitation` |
 

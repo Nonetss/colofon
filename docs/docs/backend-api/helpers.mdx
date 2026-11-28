@@ -3,7 +3,7 @@ title: Helpers compartidos
 description: Qué ofrece packages/api/src/shared antes de escribir un helper nuevo, y cuándo un helper se mueve ahí
 order: 4
 workspaces: [api]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Antes de escribir un helper, mira `packages/api/src/shared/`. Un helper que
@@ -18,17 +18,23 @@ lo necesita una segunda, y entonces lleva su test en
 | `search.ts` | Las entradas de los procedimientos `search` (`searchQuery`, `searchLimit`) y `likePattern`, que escapa el texto para `ilike` (ver [Búsquedas](busqueda.mdx)). |
 | `dates.ts` | `toIso` y `toIsoOrNull`, para devolver fechas como texto ISO. |
 | `not-found.ts` | `assertFound(fila, mensaje?)`: devuelve la fila o lanza `NOT_FOUND`. |
+| `session.ts` | `requireUserId(context)`, el id de quien llama o `UNAUTHORIZED`, y `usesApiKey(context)`. |
+| `organization.ts` | Las reglas del slug de una organización, la vigencia de una invitación y los nombres de los roles. |
+| `organization-shares.ts` | Con qué organizaciones puede compartir un dueño (las suyas) y cómo las ve. |
 | `procedure-docs.ts` | La documentación OpenAPI y el JSON Schema de entrada de un procedimiento (lo usa el descubrimiento de crons). |
 
 ## Fuera de `shared/`
 
-- `src/lib/permissions.ts` envuelve la comprobación de permisos de
-  organización que usa `permissionProcedure`.
+- `src/lib/` es la infraestructura que usan varias features:
+  `permissions.ts` (la comprobación de organización de
+  `permissionProcedure`), `cipher.ts` (el cifrado AES-256-GCM de secretos,
+  credenciales y claves de API, atado a su fila y a su dueño) y `ssh.ts` (el
+  cliente SSH).
 - Lo que solo tiene sentido dentro de una feature vive en su carpeta aunque
   lo importen otras: el lector de contenido (`v1/content/reader.ts`, con el
   público de cada repositorio), los escritores de Markdown y `llms.txt`
-  (`v1/docs/`) o el ejecutor de peticiones con secretos
-  (`v1/secret/request/`).
+  (`v1/docs/`) o el envío y el enmascarado de las peticiones con secretos
+  (`v1/secret/request/`), que también usan las llamadas a APIs y a SSH.
 - Lo que no depende de la API está en su propio paquete: el parser de MDX,
   la navegación y el catálogo en `@nonete/content`; el keyset ordenado en
   `@nonete/db`, para que `packages/cron` lo use sin depender de

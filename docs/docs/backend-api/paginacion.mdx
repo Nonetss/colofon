@@ -3,13 +3,13 @@ title: Paginación y orden
 description: Cómo pagina una lista con cursor y cómo deja que quien llama elija la columna y la dirección del orden sin perder ni repetir filas
 order: 5
 workspaces: [api, db]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Las listas que pueden crecer se paginan **por cursor** (keyset), nunca por
 número de página: cada respuesta trae un `nextCursor` opaco que se pasa en la
 siguiente llamada. Hoy paginan `sessionHistory.list`, `adminUser.list`,
-`cron.listRuns` y `secret.usage`. Las que devuelven todas sus filas de una
+`cron.listRuns`, `secret.usage` y `sshServer.usage`. Las que devuelven todas sus filas de una
 vez (`organization.list`, `cron.list`…) no llevan cursor ni orden: el
 frontend las ordena en el navegador.
 
@@ -17,7 +17,7 @@ frontend las ordena en el navegador.
 
 | La lista pagina por… | Orden que ofrece | Qué se usa |
 | --- | --- | --- |
-| Una fecha y el id | Esa fecha, de nueva a vieja o al revés | `withKeysetPagination` (`packages/db/src/keyset-pagination.ts`) con `encodeKeysetCursor` y `decodeKeysetCursor`. Ejemplo: `secret.usage`. |
+| Una fecha y el id | Esa fecha, de nueva a vieja o al revés | `withKeysetPagination` (`packages/db/src/keyset-pagination.ts`) con `encodeKeysetCursor` y `decodeKeysetCursor`. Ejemplos: `secret.usage`, `sshServer.usage`. |
 | Un keyset, y quien llama elige la columna | Varias columnas, en las dos direcciones | `sortedKeyset` con `cursorFor` y el códec `sortedCursor`. Ejemplos: `sessionHistory.list`, `adminUser.list`, `cron.listRuns`. |
 | Filas que se cargan todas a la vez | Cualquier columna | Ninguno en el servidor: el frontend ordena con `sortRows`. |
 

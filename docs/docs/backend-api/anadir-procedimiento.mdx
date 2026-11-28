@@ -4,7 +4,7 @@ description: Los pasos para añadir una operación a la API, desde buscar si ya 
 order: 8
 workspaces: [api, frontend]
 commands: [check-types, check, test]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 1. **Busca si ya existe.** `rg -n "summary:" packages/api/src/v1` da un
@@ -12,7 +12,9 @@ updated: 2026-10-18
    extiéndelo (un filtro opcional, un campo más en la salida) en vez de crear
    un hermano, salvo que el método o el acceso cambien.
 2. **Elige la feature** cuyos datos lee o escribe. Si es un área nueva, crea
-   la carpeta `src/v1/<feature>/` y móntala en `src/v1/router.ts`.
+   la carpeta `src/v1/<feature>/` y móntala en `src/v1/router.ts`. Si el
+   backend tiene que montar o arrancar algo suyo, expórtalo por
+   `src/server.ts`.
 3. **Define la entrada y la salida** en `input.ts` y `output.ts`, agrupadas
    por método.
 4. **Escribe la lógica** en `handler.ts`, en un método que recibe un único
@@ -33,15 +35,19 @@ updated: 2026-10-18
 
 ## Si tiene que verlo un agente
 
-- Una API key llega a todo procedimiento que no sea `sessionProcedure`, con
-  los permisos de su dueño. Si un agente no debe poder hacerlo, usa
-  `sessionProcedure` ([API keys](../autenticacion/api-keys.mdx)).
+- Una API key llega a todo procedimiento que no sea `sessionProcedure`,
+  `adminSessionProcedure` ni `cronProcedure`, con los permisos de su dueño. Si
+  un agente no debe poder hacerlo, usa `sessionProcedure` (o
+  `adminSessionProcedure` si además es cosa de un admin;
+  [API keys](../autenticacion/api-keys.mdx)).
 - Si lee contenido para alguien, pasa siempre el público de quien llama al
   lector (`v1/content/reader.ts`), para que un repositorio privado no se
   filtre.
 - Una herramienta nueva del MCP llama a procedimientos, nunca a handlers ni
   a la base de datos: así ve exactamente lo que el lector enseña a ese
-  usuario (ver [Agentes de IA](../contenido/agentes.mdx)).
+  usuario (ver [El MCP](../contenido/mcp.mdx)). Las excepciones que ya existen
+  (`request`, `ssh`, las de APIs y las de MCP alojados) no tienen
+  procedimiento a propósito, para que ninguna API key las alcance por REST.
 
 ## Si falla
 
@@ -49,5 +55,5 @@ updated: 2026-10-18
 | --- | --- | --- |
 | El frontend no ve el procedimiento nuevo en `orpc.v1` | La feature no está montada en `src/v1/router.ts` | Añade su clave al router de la versión |
 | La entrada o la salida tienen campos de más | `.input()` o `.output()` se llamaron dos veces: en v2 se acumulan | Llámalos una sola vez |
-| Una llamada responde 413 | El cuerpo pasa de 1 MiB, el límite de todos los manejadores | Reduce la entrada; subir el límite es un cambio en `apps/backend/src/routers/handler-plugins.ts` |
+| Una llamada por `/api` o `/rpc` responde 413 | El cuerpo pasa de 1 MiB, el límite de todos los manejadores | Reduce la entrada; subir el límite es un cambio en `apps/backend/src/routers/handler-plugins.ts` |
 | Una llamada por `/rpc` responde 404 | Se envía como `QUERY` (marcada como lectura) y el procedimiento no está declarado `GET` ni `QUERY` | Declara el método correcto o quita la marca de lectura |

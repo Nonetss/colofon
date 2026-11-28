@@ -4,7 +4,7 @@ description: Cómo viaja la sesión entre el navegador, el frontend y el backend
 order: 1
 workspaces: [auth, frontend, backend]
 env_vars: [backend-url, better-auth-secret, cors-origin]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 ## La cookie
@@ -57,7 +57,9 @@ ruta del servidor de Astro:
      con una línea que explica cómo enviar una API key y apunta a
      `/llms.txt`;
    - todo lo demás redirige a `/login`.
-5. Si alguien sin rol `admin` entra en `/admin`, lo redirige a `/`.
+5. Si alguien sin rol `admin` entra en `/admin`, lo redirige a `/`. La única
+   página de `/me` que es solo de admins, `/me/mcp`, lo comprueba ella misma y
+   manda a `/me`.
 6. Reenvía al navegador las cookies de sesión renovadas.
 
 ## Qué falla

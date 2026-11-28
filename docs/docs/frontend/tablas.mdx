@@ -1,9 +1,9 @@
 ---
 title: Tablas
-description: Cómo se monta una tabla de recursos con TanStack Table (columnas, orden en la URL, filtros por valor, preferencias de columnas) y cómo se vuelven interactivas las tablas de las páginas del lector
+description: Cómo se monta una tabla de recursos con TanStack Table, cómo se pone un buscador sobre una lista y cómo se vuelven interactivas las tablas de las páginas del lector
 order: 5
 workspaces: [frontend]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Hay dos clases de tabla, las dos sobre TanStack Table v9
@@ -11,7 +11,7 @@ Hay dos clases de tabla, las dos sobre TanStack Table v9
 
 | Tabla | Dónde | Quién la pinta |
 | --- | --- | --- |
-| **De recursos** | `/admin/users` y `/admin/api-keys` | `DataTableView`, una isla React con los datos de la API |
+| **De recursos** | `/admin/users`, `/admin/api-keys`, `/me/ssh`, `/me/apis`, `/me/mcp`, `/me/organizations` y su panel de miembros | `DataTableView`, una isla React con los datos de la API |
 | **Del lector** | Toda tabla de una página de documentación, salvo las de clave y valor | El servidor pinta el HTML y la isla `DocTables` la hace interactiva encima |
 
 ## Tablas de recursos
@@ -19,11 +19,13 @@ Hay dos clases de tabla, las dos sobre TanStack Table v9
 | Pieza | Dónde | Qué hace |
 | --- | --- | --- |
 | `useDataTable` | `src/hooks/use-data-table.ts` | La instancia de la tabla con visibilidad, orden, ancho y redimensionado de columnas; el orden de las filas se hace fuera |
+| `useLocalDataTable` | `src/hooks/use-data-table.ts` | Lo mismo con el orden en estado local, ya ordenando las filas: para un panel o una página con varias tablas (SSH, APIs) |
 | `useColumnPreferences` | `src/hooks/use-column-preferences.ts` | Guarda las columnas visibles, su orden y su ancho en `localStorage` (`nonete:table-columns:<tableId>`) |
 | `useSortQueryParam` | `src/hooks/use-sort-query-param.ts` | El orden de la tabla en la URL (`?sort=` y `?order=`), que desaparece cuando es el de por defecto |
 | `sortRows` | `src/lib/sort-rows.ts` | Ordena en el navegador las filas cargadas de una vez; las que no tienen valor van al final |
 | `DataTableView` | `components/shared/data-display/data-table-view.tsx` | Todo el pintado: cabecera, menú de columnas, filas, filtros, filas expandibles y la vista compacta |
 | `DataTableColumnFilter` | `components/shared/data-display/data-table-column-filter.tsx` | El filtro por valores de una columna, al estilo de una hoja de cálculo |
+| `DataTableIdentityCell`, `DataTableStatusCell` | `components/shared/data-display/data-table-cell-content.tsx` | La celda que identifica la fila (principal y secundario, como enlace o botón) y la de estado |
 | `RowActions` | `components/shared/data-display/row-action-items.tsx` | Las acciones de la fila en un menú, a partir de descriptores |
 
 ### Montar una tabla
@@ -35,14 +37,15 @@ Hay dos clases de tabla, las dos sobre TanStack Table v9
    ordenar se activan por columna (`enableHiding`, `enableSorting`); el `id`
    de una columna ordenable es su clave de orden.
 3. Guarda el orden en la URL con `useSortQueryParam` y crea la tabla con
-   `useDataTable`.
+   `useDataTable`. En un panel, o en una página con varias tablas, usa
+   `useLocalDataTable`.
 4. Píntala con `DataTableView`, con `emptyMessage` para que la tabla y sus
    filtros sigan ahí cuando nada coincide.
 
 ### Orden y filtros
 
 - **Una lista cargada de una vez** se ordena y se filtra en el navegador
-  (`sortRows` después de los filtros). Así está la de API keys.
+  (`sortRows` después de los filtros). Así están todas menos la de usuarios.
 - **Una lista por páginas** manda el orden y los filtros al procedimiento, que
   forman parte de la clave de la consulta, y carga más filas con scroll
   infinito, nunca con botones de página. Así está la de usuarios, con sus
@@ -50,12 +53,34 @@ Hay dos clases de tabla, las dos sobre TanStack Table v9
 - Los filtros por valores se pasan como datos a `DataTableView`
   (`filters`), con el recuento de cada valor.
 
+### Buscar en una lista
+
+Un buscador sobre una lista ya cargada en el navegador es siempre igual:
+
+| Pieza | Dónde | Qué hace |
+| --- | --- | --- |
+| `SearchInput` | `components/shared/form/search-input.tsx` | La caja |
+| `useTextQueryParam("q", "")` | `src/hooks/use-query-param.ts` | El texto vive en `?q=`, que desaparece al borrarlo |
+| `matchesText`, `searchRows` | `src/lib/text-search.ts` | Cada palabra tiene que aparecer en alguno de los textos de la fila, sin importar mayúsculas ni acentos |
+| `useSearchRows` | `src/hooks/use-search-rows.ts` | `searchRows` conservando la identidad de las filas, para una tabla |
+| `model/*-search.ts` | El slice de la pantalla | Por qué campos se busca cada recurso |
+
+Lo usan `/me/secrets`, `/me/ssh` (con el recuento de coincidencias en cada
+pestaña), `/me/apis`, `/me/mcp`, `/me/repositories` (también en los
+compartidos) y `/admin/git`. La función que da los textos de una fila se
+declara fuera del componente, para que sea estable. Una lista paginada no sirve
+así: busca con un procedimiento
+([Búsquedas de texto libre](../backend-api/busqueda.mdx)).
+
 ### Ancho y móvil
 
 `DataTableView` es un contenedor con nombre: a partir de `@4xl/table` pinta la
 tabla; por debajo, una lista compacta en la que cada fila enseña todos sus
-campos y el orden se elige con `SortControls`. En el móvil, los filtros bajan
-a la barra inferior (`mobileFilters`) con un botón «Ordenar».
+campos y el orden se elige con `SortControls`. En el móvil, una lista de admin
+que pasa `mobileFilters` baja los filtros a la barra inferior, con un botón
+«Ordenar». Una tabla en un panel pide `layout="table"` y se queda como tabla a
+cualquier ancho. Donde hace scroll la ventana (el perfil), la caja se limita
+con `scrollClassName`.
 
 ## Las tablas del lector
 

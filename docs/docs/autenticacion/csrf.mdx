@@ -4,7 +4,7 @@ description: Las capas que impiden que otra web use tu sesión, cómo se protege
 order: 3
 workspaces: [backend, gateway]
 env_vars: [cors-origin]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 CSRF es el ataque en que otra web hace que tu navegador envíe una petición a
@@ -30,7 +30,7 @@ desarrollo), así que el navegador nunca necesita CORS (ver
 
 | Ruta | Cómo se protege |
 | --- | --- |
-| `/mcp` | Rechaza con `403` una petición cuyo `Origin` no sea el origen público, para que una web ajena no pueda usar las herramientas con la cookie. Sin usuario, `401`. |
+| `/mcp` | Rechaza con `403` una petición cuyo `Origin` tenga un nombre de host distinto del público, para que una web ajena no pueda usar las herramientas con la cookie. Sin usuario, `401`. |
 | `/api/v1/content/schemas/...` | Los esquemas del editor son públicos, de solo lectura y no usan la sesión, así que no hay nada que falsificar: no pasan por la capa 2, que rechazaría una URL abierta desde la barra de direcciones o desde un enlace fuera del navegador. |
 | `/git/*` | El servidor git de los repositorios que aloja la plataforma no usa sesión ni cookie (ver [Repositorios de contenido](../contenido/repositorios.mdx)). |
 | `/api/auth/*` | Better Auth, que solo confía en `CORS_ORIGIN` (`trustedOrigins`). |

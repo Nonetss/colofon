@@ -6,7 +6,8 @@ workspaces: [auth, backend]
 env_vars: [better-auth-secret, better-auth-url, cors-origin, admin-email, admin-password, admin-name, oidc-client-id, oidc-client-secret, oidc-discovery-url]
 open_questions:
   - ¿Se acepta un token Bearer en la API? La documentación OpenAPI y `private.getPrivateData` lo anuncian y CORS deja pasar la cabecera Authorization, pero Better Auth no tiene activo el plugin `bearer()`
-updated: 2026-10-18
+  - La spec `openapi-apis` dice que el reparto de una API termina en los mismos casos que el de un secreto, pero salir de una organización desde el perfil no borra los repartos de APIs (dejan de contar, y volverían al reingresar). ¿Es un fallo?
+updated: 2026-11-28
 ---
 
 La autenticación la hace [Better Auth](https://www.better-auth.com),
@@ -32,7 +33,7 @@ configurado en `packages/auth/src/index.ts`. El backend expone sus rutas bajo
 | Plugin | Qué añade |
 | --- | --- |
 | `admin()` | El rol global `admin` y la gestión de usuarios: crear, borrar, cambiar rol o contraseña, banear y desbanear. Es lo que usa `/admin/users`. |
-| `organization()` | Organizaciones con miembros, invitaciones, equipos y roles con permisos configurables (control de acceso dinámico). Solo por la API: ninguna pantalla las usa todavía. |
+| `organization()` | Organizaciones con miembros, invitaciones, equipos y roles con permisos configurables (control de acceso dinámico). Cada usuario gestiona las suyas en `/me/organizations`; equipos y roles personalizados, solo por la API. |
 | `apiKey()` | Claves de API, con sesión para cada clave y sin límite de peticiones ([API keys](api-keys.mdx)). |
 | `genericOAuth` | El inicio de sesión OIDC, solo si está configurado. |
 
@@ -41,8 +42,9 @@ configurado en `packages/auth/src/index.ts`. El backend expone sus rutas bajo
 ## Dos niveles de permisos
 
 1. **Rol global.** Un usuario es `admin` o no. Los admins ven `/admin`, la
-   documentación de la API (`/scalar`), gestionan los repositorios de la
-   plataforma en `/admin/content` y pueden llamar a los `adminProcedure`.
+   documentación de la API (`/scalar`), gestionan y editan los repositorios de
+   la plataforma, instalan los MCP alojados en `/me/mcp` y pueden llamar a los
+   `adminProcedure`.
 2. **Permisos de organización.** Dentro de una organización, cada miembro
    tiene un rol (`owner`, `admin`, `member` o uno personalizado) con
    permisos sobre recursos. Los recursos y acciones se definen en
@@ -54,11 +56,37 @@ configurado en `packages/auth/src/index.ts`. El backend expone sus rutas bajo
 
 Lo que puede leer cada usuario en el lector no depende de estos permisos
 sino del dueño de cada repositorio: los de la plataforma los lee cualquiera
-con sesión, y los añadidos en `/me/repositories` solo su dueño (ver
+con sesión, y los añadidos en `/me/repositories`, su dueño y los miembros de
+las organizaciones con las que los comparta (ver
 [Repositorios de contenido](../contenido/repositorios.mdx)).
 
 Los builders de procedimientos están en
 [Quién puede llamar](../backend-api/builders.mdx).
+
+## Organizaciones y lo que se comparte
+
+Las organizaciones sirven para **compartir**. Cualquier usuario crea las suyas
+e invita por email desde `/me/organizations` (no se envía ningún correo: la
+invitación aparece en esa página y caduca a los 7 días). Propietarios y
+administradores gestionan miembros e invitaciones; solo un propietario
+renombra, borra o toca el rol `owner`, y siempre queda al menos uno. Además hay
+un `organization` solo para admins, por la API, que actúa sobre cualquiera.
+
+| Se comparte | Desde | Qué reciben los miembros |
+| --- | --- | --- |
+| Repositorios de documentación | `/me/repositories` | Los leen y, si el reparto lo permite, los editan por MCP |
+| Secretos | `/me/secrets` | Sus agentes los usan sin ver los valores |
+| Credenciales SSH | `/me/ssh` | Pueden elegirlas para sus servidores sin verlas |
+| Grupos de servidores SSH | `/me/ssh` | Sus agentes ejecutan comandos en esos servidores |
+| APIs | `/me/apis` | Sus agentes las llaman con su credencial, sin verla |
+| MCP alojados | `/me/mcp` (solo admins) | Sus agentes usan sus herramientas |
+
+Se comparte solo con organizaciones a las que se pertenece, y solo desde el
+navegador. Un reparto cuenta mientras el dueño y quien lo usa sigan siendo
+miembros (y, en un MCP alojado, el dueño siga siendo admin). Salir o ser
+expulsado desde el perfil borra además los repartos de repositorios, secretos,
+credenciales y grupos SSH y MCP alojados que esa persona tenía con la
+organización.
 
 ## El primer administrador
 

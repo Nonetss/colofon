@@ -1,7 +1,7 @@
 {
   "type": "tree",
   "title": "Estructura de packages/api/src",
-  "desc": "El árbol de packages/api/src: una base compartida, los helpers y la carpeta v1 con una carpeta por feature dividida en input, output, handler y router",
+  "desc": "El árbol de packages/api/src: una base compartida, los módulos que importa el backend, los helpers y la carpeta v1 con una carpeta por feature dividida en input, output, handler y router, más los módulos que solo algunas necesitan",
   "direction": "down",
   "nodes": [
     { "id": "root", "name": "src/", "sub": "packages/api", "focal": true },
@@ -9,6 +9,12 @@
       "id": "base",
       "name": "Base compartida",
       "sub": "index · context · errors",
+      "parent": "root"
+    },
+    {
+      "id": "entry",
+      "name": "server.ts",
+      "sub": "lo que monta el backend",
       "parent": "root"
     },
     {
@@ -27,7 +33,7 @@
     {
       "id": "feature",
       "name": "<feature>/",
-      "sub": "cron, comment, apiKey…",
+      "sub": "cron, secret, ssh-server…",
       "parent": "v1"
     },
     {
@@ -53,6 +59,12 @@
       "id": "router",
       "name": "router.ts",
       "sub": "solo cableado",
+      "parent": "feature"
+    },
+    {
+      "id": "extra",
+      "name": "store.ts…",
+      "sub": "solo si hacen falta",
       "parent": "feature"
     }
   ]

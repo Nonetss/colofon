@@ -3,7 +3,7 @@ title: Layouts
 description: Qué layout de Astro usa cada ruta según su contexto de navegación, qué opciones tiene cada uno y cómo se monta el lector
 order: 3
 workspaces: [frontend]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 El layout se elige por el contexto de navegación de la ruta, y cada ruta tiene
@@ -13,7 +13,7 @@ exactamente un `<main>`. Están en `src/layouts/`.
 | --- | --- | --- |
 | `Layout.astro` | login, signup, 404 | El de por defecto: navbar (de invitado o con sesión), contenido y pie. Los demás, salvo `Admin.astro`, se montan sobre él. |
 | `Docs.astro` | `/`, `/<slug>` y sus páginas | El lector de documentación: sidebar del repositorio, la página en una columna de lectura y el índice «En esta página». |
-| `WithSidebar.astro` | `/me`, `/me/api-keys`, `/me/secrets`, `/me/repositories`, `/me/skills` | Una sección con subpáginas fuera de `/admin`, con el sidebar de la sección. |
+| `WithSidebar.astro` | `/me` y todas sus subpáginas ([cuáles](navegacion.mdx#las-páginas-del-perfil-y-de-admin)) | Una sección con subpáginas fuera de `/admin`, con el sidebar de la sección. |
 | `Admin.astro` | Todo `/admin` | La sección de administración, con su propio sidebar (`AdminShell`, de `features/admin/shell`). |
 | `Detail.astro` | Ninguna ruta hoy | Páginas de detalle cuyo padre no tiene sidebar. |
 
@@ -56,14 +56,16 @@ vuelven interactivas con una isla encima (ver [Tablas](tablas.mdx#las-tablas-del
 ## `WithSidebar.astro`
 
 - Es `Layout.astro` sin pie, con el sidebar de la sección
-  (`SectionSidebarChrome`, de `features/app-shell/sidebar`) y la columna de la
+  (`SectionSidebar`, de `features/app-shell/sidebar`) y la columna de la
   página.
 - Recibe `title`, `section` (una clave de `sectionSidebars` en `site-nav.ts`;
   hoy solo `profile`) y `scrollToTop`. Sin sesión, redirige a `/login`.
 - El sidebar se puede plegar a iconos; su estado va en la cookie
   `sidebar_state`, compartida con el de `/admin`, para que no parpadee al
   cargar. Por debajo de `md` es un panel que abre el botón de menú del navbar.
-- No pinta `<main>`: la página monta su `*-page.tsx` con `PageShell`.
+- No pinta `<main>`: lo pone el contenido de la página con `PageShell`
+  ([El marco de una página](features.mdx#el-marco-de-una-página)).
+- Las filas `adminOnly` solo las ve un admin.
 
 ## `Admin.astro`
 

@@ -3,7 +3,7 @@ title: Búsquedas de texto libre
 description: Cómo se escribe el procedimiento search de una entidad para un selector, cómo busca el lector en las páginas y cómo se mantiene rápido cuando una tabla crece
 order: 6
 workspaces: [api, content, db]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Cuando una entidad necesita un buscador (para un selector o una sugerencia),
@@ -29,11 +29,17 @@ contenido, así que `docs.search` (la búsqueda del navbar y la herramienta
 `search` del MCP) no sigue las reglas de arriba:
 
 - Busca en memoria con MiniSearch (`packages/content/src/pages/search.ts`):
-  un índice por repositorio, construido en la primera búsqueda y guardado
-  junto al sitio leído, así que una sincronización lo rehace sola.
-- Pesa más el título, luego los encabezados, luego la descripción, los
-  campos de cabecera y la ruta, y por último el cuerpo. Cada palabra tiene
-  que aparecer, por prefijo o, desde cinco letras, con una errata.
+  un solo índice con todos los repositorios, para que la rareza de cada
+  palabra se mida una vez y los resultados de varios se ordenen igual. Los
+  documentos de un repositorio se sustituyen cuando se lee un sitio nuevo
+  suyo, y cada búsqueda se queda con los que pide.
+- Indexa las páginas que lista la navegación (nunca la ficha de una entidad)
+  y, aparte, las entidades del catálogo.
+- En las páginas pesa más el título, luego los encabezados, luego los
+  metadatos y el rastro de secciones, y por último el cuerpo. Cada palabra
+  tiene que aparecer, por prefijo o, desde cinco letras, con una errata; si
+  ninguna página las tiene todas, responde las que tienen alguna y lo marca
+  como parcial.
 - Un resultado en un encabezado o en el cuerpo trae un extracto y el ancla
   de su sección.
 - Usa la misma entrada `query` y `limit` (aquí 10 por defecto, máximo 20) y
@@ -43,6 +49,12 @@ contenido, así que `docs.search` (la búsqueda del navbar y la herramienta
 No copies las páginas a una tabla para buscarlas con `ilike` o `tsvector`:
 necesitaría una migración y un proceso de sincronización para datos que el
 clon ya tiene.
+
+## Las listas cargadas en el navegador
+
+Un buscador sobre una lista que el frontend ya tiene entera (secretos,
+servidores SSH, APIs…) no necesita ningún procedimiento: filtra en el navegador
+([Tablas](../frontend/tablas.mdx#buscar-en-una-lista)).
 
 ## Varias tablas
 

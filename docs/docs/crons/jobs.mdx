@@ -4,7 +4,7 @@ description: Los jobs que colofon programa hoy, cómo se marca un procedimiento 
 order: 1
 workspaces: [cron, api, content]
 env_vars: [admin-email]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 ## Los jobs de colofon
@@ -15,7 +15,7 @@ salvo que un admin lo cree.
 | Job | Procedimiento | Cuándo (UTC) | Qué hace |
 | --- | --- | --- | --- |
 | Sincronizar contenido | `content.sync` | Cada cinco minutos (`*/5 * * * *`) | Trae cada repositorio de contenido de su remoto y deja la rama configurada en los clones del backend; luego borra los clones de los repositorios eliminados. Un repositorio que falla no para a los demás, pero la ejecución acaba como fallida si alguno falló. |
-| Purgar uso de secretos | `secret.purgeUsage` | Cada día a las 03:30 (`30 3 * * *`) | Borra las entradas del registro de uso de secretos de más de 90 días. |
+| Purgar uso de secretos | `secret.purgeUsage` | Cada día a las 03:30 (`30 3 * * *`) | Borra las entradas de más de 90 días del registro de uso de secretos y del de SSH: los dos comparten job aunque el nombre solo diga secretos. |
 
 Los dos son `cronProcedure`: ninguna petición HTTP puede ejecutarlos, ni
 siquiera la de un admin. Para sincronizar un repositorio al momento está

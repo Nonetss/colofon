@@ -1,14 +1,16 @@
 ---
 title: API keys
-description: Cómo se crea una API key, cómo se convierte en una sesión de su dueño para agentes y scripts, y qué no puede hacer
+description: Cómo se crea una API key, cómo se convierte en una sesión de su dueño para agentes y scripts, qué puede hacer con ella un agente y qué queda solo para la web
 order: 2
 workspaces: [auth, api, backend]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Una API key **actúa como su dueño**: quien la envía en la cabecera
 `x-api-key` lee y hace lo mismo que ese usuario con su sesión, salvo lo que
-solo se permite desde la web. Es la credencial de los agentes de IA (los
+solo se permite desde la web. No es una clave de solo lectura: puede editar
+documentación, ejecutar comandos en sus servidores SSH y llamar a sus
+servicios. Es la credencial de los agentes de IA (los
 `llm.txt`, el MCP y las skills, ver [Agentes de IA](../contenido/agentes.mdx))
 y de cualquier script que llame a `/api/v1/...`.
 
@@ -37,8 +39,9 @@ de quien llama.
   clave (`enableSessionForAPIKeys`): una petición con `x-api-key` se resuelve
   como una sesión del dueño, y el backend no distingue esa sesión de un
   inicio de sesión normal ([La sesión](sesiones.mdx)).
-- El id de esa sesión es el id de la clave. El registro de uso de los
-  secretos lo usa para saber qué clave hizo cada llamada.
+- El id de esa sesión es el id de la clave. Los registros de uso de los
+  secretos y de SSH lo usan para saber qué clave hizo cada llamada, y también
+  queda en el log de cada commit hecho por MCP.
 - **Sin límite de peticiones.** Un agente lee muchas páginas y cada una
   valida la clave dos veces (frontend y backend), así que el límite por
   clave está desactivado.
@@ -46,26 +49,51 @@ de quien llama.
   Markdown del frontend. Con la clave de un admin, también `/scalar` y
   `/openapi.json`.
 
-## Qué no puede hacer
+## Qué puede hacer un agente
 
-Los procedimientos `sessionProcedure` rechazan cualquier petición con
-`x-api-key` con `FORBIDDEN` («Esta operación solo está disponible desde la
-web»), aunque la clave sea válida. Así un agente puede **usar** lo que su
-dueño le prepara, pero no cambiarlo:
+Todo con los permisos del dueño de la clave. Casi todo se hace con las
+herramientas del [MCP](../contenido/mcp.mdx).
 
-| Puede (con API key) | Solo desde la web |
+| Con una API key | Detalle |
 | --- | --- |
-| Listar los secretos (`secret.list`) y usarlos con la herramienta `request` del MCP | Crear, editar o borrar secretos, y ver su historial de uso |
-| Listar las credenciales git (`gitCredential.list`) y añadir un repositorio con una de ellas | Guardar o borrar una credencial git |
+| Leer la documentación que lee su dueño | `llm.txt`, `llms.txt`, el MCP y las skills ([Agentes de IA](../contenido/agentes.mdx)) |
+| Añadir, cambiar, borrar y sincronizar repositorios propios (el de un admin, también los de la plataforma) | Con una credencial git ya guardada, que puede listar pero no crear. Un repositorio con la edición bloqueada no lo puede borrar ni apuntar a otra fuente |
+| Editar y publicar documentación | En los repositorios que su dueño puede editar ([Edición por MCP](../contenido/edicion-mcp.mdx)) |
+| Usar los secretos, sin ver sus valores | Herramientas `secrets` y `request` ([Secretos](../contenido/secretos.mdx)) |
+| Ejecutar **cualquier comando** en sus servidores SSH y en los de los grupos que le comparten | Y dar de alta, cambiar y borrar servidores y grupos propios, solo por el MCP ([SSH](../contenido/ssh.mdx)) |
+| Llamar a las APIs dadas de alta | Y crear, cambiar y borrar las propias, clave incluida, solo por el MCP ([APIs](../contenido/apis.mdx)) |
+| Usar los MCP alojados a su alcance | Con la clave de un admin, además leer y reemplazar su configuración (`mcp_config`, `mcp_save_config`), es decir, ejecutar comandos en el ejecutor ([MCP alojados](../contenido/mcp-alojados.mdx)) |
 
-La regla está en el builder, no en cada handler (ver
+Las herramientas de secretos, SSH y APIs solo existen si el servidor tiene
+`SECRETS_ENCRYPTION_KEY`, y las de MCP alojados, si tiene configurado su
+ejecutor.
+
+## Qué queda solo para la web
+
+Los procedimientos `sessionProcedure` y `adminSessionProcedure` rechazan
+cualquier petición con `x-api-key` con `FORBIDDEN` («Esta operación solo está
+disponible desde la web»), aunque la clave sea válida:
+
+- las credenciales: crear, editar o borrar secretos, credenciales git y
+  credenciales SSH;
+- **lo que se comparte** con una organización, sea lo que sea, y todo lo de
+  las organizaciones propias (`myOrganization`);
+- bloquear o desbloquear la edición de un repositorio, y cambiar la carpeta de
+  contenido de uno compartido;
+- los registros de uso de secretos y SSH;
+- por REST y RPC, las escrituras de servidores, grupos y APIs y todo lo de los
+  MCP alojados salvo saber si están activados y cuáles puede usar.
+
+Así un agente no puede ampliarse su propio alcance. La regla está en el
+builder, no en cada handler (ver
 [Quién puede llamar](../backend-api/builders.mdx)).
 
 ## Qué falla
 
 | Síntoma | Causa | Qué hacer |
 | --- | --- | --- |
+| Un agente no ve las herramientas de SSH, APIs o secretos | El servidor no tiene `SECRETS_ENCRYPTION_KEY` | La pone quien opera el despliegue ([Configuración](../configuracion/index.mdx)) |
 | Un agente recibe `401` | No envía la cabecera, o la clave caducó, está desactivada o se borró | Crea otra clave y vuelve a configurar el agente |
-| Una llamada responde `403` «Esta operación solo está disponible desde la web» | Es un `sessionProcedure` y la petición lleva `x-api-key` | Hazlo desde la web con tu sesión |
+| Una llamada responde `403` «Esta operación solo está disponible desde la web» | Es un procedimiento solo de navegador y la petición lleva `x-api-key` | Hazlo desde la web con tu sesión |
 | Una clave antigua se queda sin peticiones | Se creó cuando el plugin todavía tenía límite | Créala de nuevo ([Agentes de IA](../contenido/agentes.mdx)) |
 | Se perdió la clave recién creada | Solo se muestra una vez | Bórrala y crea otra |

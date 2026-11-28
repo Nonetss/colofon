@@ -1,9 +1,9 @@
 ---
 title: Navegación
-description: Cómo se declara una página una sola vez para que salga en el sidebar de su sección, qué marca un enlace como activo y qué lista la búsqueda ⌘K
+description: Qué páginas tienen el perfil y /admin, cómo se declara una página una sola vez para que salga en el sidebar de su sección y qué lista la búsqueda ⌘K
 order: 2
 workspaces: [frontend]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Cada página con identidad propia (una **superficie**) se declara **una sola
@@ -17,16 +17,38 @@ lector**, que se construye con el `menu.yaml` de cada repositorio
 registro de superficies da la identidad de las demás páginas: `/admin`, el
 perfil, login, registro y 404.
 
+## Las páginas del perfil y de admin
+
+| Ruta | En el sidebar | Qué hay |
+| --- | --- | --- |
+| `/me` | Cuenta | Avatar, nombre, correo, rol, contraseña, id y fecha de alta |
+| `/me/api-keys` | API keys | Las claves propias ([API keys](../autenticacion/api-keys.mdx)) |
+| `/me/secrets` | Secretos | Los secretos propios y los compartidos, en tarjetas ([Secretos](../contenido/secretos.mdx)) |
+| `/me/ssh` | SSH | Servidores, grupos y credenciales, en tres pestañas con tablas ([SSH](../contenido/ssh.mdx)) |
+| `/me/apis` | APIs | Las APIs propias y compartidas, en tablas, con sus operaciones en un panel ([APIs](../contenido/apis.mdx)) |
+| `/me/mcp` | Servidores MCP (solo admins) | La tabla de MCP alojados, las herramientas de cada uno y su configuración JSON ([MCP alojados](../contenido/mcp-alojados.mdx)) |
+| `/me/repositories` | Repositorios | Los repositorios propios, los compartidos y las credenciales git ([Repositorios](../contenido/repositorios.mdx)) |
+| `/me/organizations` | Organizaciones | Invitaciones recibidas, organizaciones propias y, en un panel, sus miembros ([Autenticación](../autenticacion/index.mdx#organizaciones-y-lo-que-se-comparte)) |
+| `/me/skills` | Skills para tu IA | El texto que instala las skills ([Skills](../contenido/skills.mdx)) |
+| `/admin` | Resumen | Contadores de usuarios |
+| `/admin/users`, `/admin/api-keys` | Usuarios, API keys | Las tablas de usuarios y de claves |
+| `/admin/content` | Contenido | Los repositorios de la plataforma |
+| `/admin/git`, `/admin/git/<slug>` | Git | Los repositorios alojados y su código |
+
 ## Añadir una página al perfil o a `/admin`
 
 1. Añade la superficie como hija de `profile` o de `admin` en
-   `app-surfaces.ts`, con su ruta, etiqueta, descripción e icono (de
-   `icon-registry.ts`). Si es de admin, `adminOnly: true`.
+   `app-surfaces.ts` (y su id al tipo `SurfaceId`), con su ruta, título,
+   etiqueta, descripción e icono (de `icon-registry.ts`). Si es de admin,
+   `adminOnly: true`: en el perfil eso esconde la fila a los demás, pero la
+   ruta tiene que redirigirlos ella (como `pages/me/mcp.astro`); `/admin` ya
+   lo hace el middleware.
 2. Crea la ruta en `src/pages/` con el layout de la sección
    (`WithSidebar.astro` con `section="profile"`, o `Admin.astro`) y monta la
    página de su slice con `client:only="react"`.
-3. En el contenido, encabeza la página con `PageHero` y el id de la superficie,
-   que pone el título y la descripción del registro.
+3. En el contenido, encabeza la página con `PageHero` (o `ResourceOverview`)
+   y el id de la superficie, que pone el título y la descripción del registro
+   ([El marco de una página](features.mdx#el-marco-de-una-página)).
 
 El sidebar de la sección la lista sola, en el orden del registro. No hay que
 tocar ningún componente de navegación.
@@ -38,9 +60,8 @@ una etiqueta, un icono o una descripción en un sidebar, un menú o una cabecera
 
 - `sectionSidebarLinks(id, etiqueta)` da las filas del sidebar de una sección:
   su propia página con esa etiqueta y después sus hijas. Así salen
-  `adminSidebarLinks` («Resumen», «Usuarios», «API keys», «Contenido», «Git»)
-  y el sidebar del perfil («Cuenta», «API keys», «Secretos», «Repositorios»,
-  «Skills para tu IA»).
+  `adminSidebarLinks` y las filas del perfil, en el orden de la tabla de
+  arriba.
 - `sectionSidebars` dice qué secciones usan `WithSidebar.astro`. Hoy solo
   `profile`; para dar ese layout a otra sección, se añade ahí.
 - Para saber si un enlace está activo se usa `isNavLinkActive(href, pathname)`,
@@ -60,8 +81,11 @@ El navbar con sesión (`NavbarAuthenticated`, en `features/app-shell/authenticat
 lleva la marca, la búsqueda, el menú del tema y el de la cuenta. **No tiene
 enlaces de sección.**
 
-- Los admins llegan a `/admin` desde «Administración» en el menú de la cuenta,
-  y el sidebar de `/admin` acaba en «Volver a la documentación».
+- El menú de la cuenta lleva a «Mi perfil», cierra la sesión y enseña la
+  versión en marcha (`v1.release.status`). A un admin, si GitHub tiene una
+  release más nueva, le marca el icono y le da el enlace.
+- Los admins llegan a `/admin` desde «Administración» en ese menú, y los
+  sidebars de `/admin` y del perfil acaban en «Volver a la documentación».
 - En las páginas con sidebar propio (el lector y el perfil), por debajo de
   `md` el navbar muestra un botón de menú que abre ese sidebar como panel. Se
   comunican con un evento (`page-sidebar:toggle`, en `src/lib/page-sidebar.ts`)
@@ -69,9 +93,11 @@ enlaces de sección.**
 
 ## La búsqueda del navbar (`⌘K` / `Ctrl+K`)
 
-Busca **solo en la documentación**: las páginas de los repositorios de
-contenido del ámbito elegido en el selector del lector, o de todos con
-«Todos». No lista la portada, el perfil ni las pantallas de admin.
+Busca **solo en la documentación**: las páginas y las entidades del catálogo
+de los repositorios del ámbito elegido en el selector del lector, o de todos
+con «Todos». No lista la portada, el perfil ni las pantallas de admin. Dentro
+del diálogo se puede ampliar a todos solo para esa búsqueda (con el
+conmutador o con `Tab`).
 
 - Es una búsqueda de texto completo en el servidor (`v1.docs.search`),
   150 ms después de dejar de escribir, desde 2 caracteres y con hasta 10
@@ -81,8 +107,10 @@ contenido del ámbito elegido en el selector del lector, o de todos con
   (`Infraestructura › Red › DNS`), y con «Todos» empieza por el repositorio.
 - Si la coincidencia está en el cuerpo, enseña un extracto en lugar de la
   descripción.
-- Con la búsqueda vacía no muestra nada: «Escribe para buscar en la
-  documentación».
+- Las entidades que coinciden salen en un grupo «Catálogo», antes de las
+  páginas si una es exactamente lo escrito.
+- Con la búsqueda vacía lista las páginas leídas hace poco («Recientes»); si
+  no hay ninguna, «Escribe para buscar en la documentación».
 
 ### Cómo está montada
 
@@ -111,5 +139,5 @@ ni acentos.
 | --- | --- | --- |
 | Una página nueva de `/me` no sale en el sidebar | No está como hija de `profile` en `app-surfaces.ts` | Declárala ahí; el sidebar sale del registro |
 | Se marcan dos filas a la vez en un sidebar | Se comparó con `startsWith` a mano | Usa `isNavLinkActive` o `currentNavHref` |
-| La búsqueda no encuentra una página que existe | Está fuera del ámbito elegido en el selector, o es la ficha de una entidad del catálogo (no se indexan) | Cambia el selector a «Todos» o a su repositorio |
+| La búsqueda no encuentra una página que existe | Está fuera del ámbito elegido, o no la lista la navegación de su repositorio | Cambia el ámbito a «Todos»; una ficha de entidad sale en el grupo «Catálogo» |
 | Un usuario sin rol `admin` abre una ruta de `/admin` | El middleware lo manda a `/` | Es lo esperado: `/admin` solo es para el rol `admin` |

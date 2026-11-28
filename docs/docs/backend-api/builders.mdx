@@ -1,9 +1,9 @@
 ---
 title: Quién puede llamar
-description: Los seis builders de procedimientos, qué acceso deja pasar cada uno y qué error responde a quien no puede
+description: Los siete builders de procedimientos, qué acceso deja pasar cada uno y qué error responde a quien no puede
 order: 1
 workspaces: [api, auth]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Todo procedimiento parte de uno de estos builders, definidos en
@@ -15,7 +15,8 @@ los metadatos (`access`); nunca se anota a mano.
 | `publicProcedure` | Cualquiera, incluso sin sesión. | — |
 | `protectedProcedure` | Cualquier usuario con sesión, también con una API key. | Sin sesión: `UNAUTHORIZED`. |
 | `sessionProcedure` | Un usuario con sesión que actúa **desde el navegador**: la petición no lleva cabecera `x-api-key`. | Sin sesión: `UNAUTHORIZED`; con API key: `FORBIDDEN` («Esta operación solo está disponible desde la web»). |
-| `adminProcedure` | Solo usuarios con el rol global `admin`. | Sin sesión: `UNAUTHORIZED`; sin el rol: `FORBIDDEN`. |
+| `adminProcedure` | Solo usuarios con el rol global `admin`, también con su API key. | Sin sesión: `UNAUTHORIZED`; sin el rol: `FORBIDDEN`. |
+| `adminSessionProcedure` | Un admin que actúa desde el navegador: las dos reglas a la vez. | Sin sesión: `UNAUTHORIZED`; con API key o sin el rol: `FORBIDDEN`. |
 | `permissionProcedure(recurso, acción)` | Quien tenga ese permiso en su organización activa. Los admins globales pasan siempre. | Sin sesión: `UNAUTHORIZED`; sin organización activa o sin el permiso: `FORBIDDEN`. |
 | `cronProcedure` | Solo el planificador de crons. Ni siquiera un admin puede llamarlo por HTTP. | `FORBIDDEN` («This endpoint is cron-only»). |
 
@@ -28,10 +29,22 @@ los metadatos (`access`); nunca se anota a mano.
 - **`sessionProcedure`** es para lo que un agente con la API key de un
   usuario no debe poder hacer. Better Auth convierte una API key en una
   sesión que no se distingue de un inicio de sesión, así que lo que decide es
-  la cabecera. Hoy lo usan las escrituras y el historial de uso de
-  `secret`, y `gitCredential.save` y `gitCredential.delete`; sus listas
-  (`secret.list`, `gitCredential.list`) siguen abiertas a las API keys,
-  porque las usa el MCP ([API keys](../autenticacion/api-keys.mdx)).
+  la cabecera. Sus listas siguen abiertas a las API keys, porque las usa el
+  MCP ([API keys](../autenticacion/api-keys.mdx)):
+
+  | Feature | Solo desde el navegador |
+  | --- | --- |
+  | `secret` | Crear, editar, borrar, compartir y ver el historial de uso |
+  | `gitCredential` | `save` y `delete` |
+  | `sshCredential`, `sshGroup` | Crear, editar, borrar y compartir |
+  | `sshServer` | Crear, editar, borrar, leer la clave del host y ver el uso |
+  | `openApi` | Crear, editar, volver a descargar el documento, borrar y compartir |
+  | `content` | Compartir un repositorio, bloquear su edición y cambiar la carpeta de uno compartido contigo |
+  | `myOrganization` | Todo |
+
+- **`adminSessionProcedure`** es lo mismo para lo que además es de admin: la
+  configuración, la lista, las herramientas, el reparto y el reinicio de los
+  MCP alojados (`mcpServer`), y `content.setRepositoryEditing`.
 - **`permissionProcedure`** comprueba los recursos y acciones de
   `appStatements` en `packages/auth/src/permissions.ts` contra la
   organización activa de la sesión (ver
@@ -41,6 +54,11 @@ los metadatos (`access`); nunca se anota a mano.
   ninguna petición HTTP lleva el contexto del planificador. Lo usan
   `content.sync` y `secret.purgeUsage` (ver
   [Jobs de colofon](../crons/jobs.mdx)).
+
+Algunas reglas dependen de la fila y no caben en el builder: el handler mira
+si la petición trae API key (`usesApiKey`, en `#shared/session`). Es el caso de
+un repositorio con la edición bloqueada, que una API key no puede borrar ni
+apuntar a otra fuente.
 
 ## Qué se comprueba
 

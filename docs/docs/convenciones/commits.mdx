@@ -2,7 +2,7 @@
 title: Commits
 description: Cómo se escribe el mensaje de un commit, cómo se reparten los cambios entre commits y qué no puede aparecer nunca en el historial
 order: 2
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Se sigue Conventional Commits: `tipo(ámbito): resumen corto en imperativo`, en inglés, en minúsculas y sin punto final.
@@ -30,5 +30,5 @@ ci(site): publish apps/site to github pages on every push to main that touches i
 | Comando | Qué hace |
 | --- | --- |
 | `/commit` | Reparte los cambios pendientes en commits que siguen estas reglas (`.claude/commands/commit.md`) |
-| `/tag` | Crea la etiqueta anotada de una versión con un resumen de lo que cambió |
+| `/tag` | Crea la etiqueta anotada de una versión con un resumen de lo que cambió. Antes pone esa versión en la app (`scripts/set-version.sh`, la constante `APP_VERSION` que enseña el menú de cuenta) con un commit `chore(release)`, el único que hace |
 | `/worktree` | Implementa una funcionalidad en un *worktree* de git aislado, en su propia rama |

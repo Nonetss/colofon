@@ -2,7 +2,7 @@
 title: OpenSpec
 description: Cómo se hace un cambio funcional empezando por su especificación, desde la propuesta hasta archivarlo, y cómo se listan y comprueban las specs
 order: 3
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Cada capacidad del sistema tiene una spec en `openspec/specs/<capability>/spec.md` con requisitos (`SHALL`) y escenarios (`WHEN` / `THEN`). Es la descripción de referencia de cómo debe comportarse. La lista cambia con cada cambio archivado, así que no se copia en ningún sitio: se pide al CLI.
@@ -12,7 +12,7 @@ openspec list --specs          # cada capacidad con su número de requisitos
 openspec show <capability>     # una spec entera
 ```
 
-Los nombres siguen el área: `content-*` para los repositorios de contenido y su contrato, `documentation-*` para el lector, la búsqueda, el MCP y `llm.txt`, `frontend-*`, `docker-*`, `cron-*`…
+Los nombres siguen el área: `content-*` para los repositorios de contenido y su contrato, `documentation-*` para el lector, la búsqueda, el MCP y `llm.txt`, `secret-*`, `ssh-*`, `openapi-*`, `organization-*`, `frontend-*`, `docker-*`, `cron-*`…
 
 ## El ciclo de un cambio
 

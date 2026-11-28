@@ -4,7 +4,7 @@ description: Cómo lee y escribe una isla los datos de la API con TanStack Query
 order: 4
 workspaces: [frontend, api]
 env_vars: [backend-url]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Toda lectura y escritura de una isla pasa por TanStack Query v5, con las
@@ -43,6 +43,8 @@ const { data, isError, refetch } = useQuery(
 
 ## Escrituras
 
+- Una consulta que lista es un hook `use<Entidades>List` y cada mutación,
+  el suyo (`use<Entidad><Acción>`), en los `hooks/` de su slice.
 - **`useOrpcMutation`** (`src/hooks/use-orpc-mutation.ts`) llama al
   procedimiento, avisa del resultado con un toast e invalida las claves que se
   le dan cuando sale bien.
@@ -53,7 +55,10 @@ const { data, isError, refetch } = useQuery(
   terminar ya enseña los datos nuevos.
 - **Cada mutación nombra lo que deja viejo**: la lista y cualquier otra
   lectura que muestre la entidad cambiada. Se invalida con los prefijos
-  `.key()` de oRPC, que cubren la versión normal y la infinita.
+  `.key()` de oRPC, que cubren la versión normal y la infinita. Por ejemplo,
+  las credenciales, los servidores y los grupos SSH se muestran unos a otros,
+  así que cualquier escritura de SSH invalida las tres listas
+  (`features/ssh/manage/hooks/use-ssh.ts`).
 - Los títulos de los toasts van en español; el mensaje del error es la
   descripción.
 

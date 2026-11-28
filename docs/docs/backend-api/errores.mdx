@@ -4,7 +4,7 @@ description: Qué código de error lanzar según la causa, cómo se escribe el m
 order: 3
 workspaces: [api]
 env_vars: [secrets-encryption-key]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Se lanzan con `errors.<CÓDIGO>()` importado de `#errors`, nunca con
@@ -23,16 +23,21 @@ El código tiene que decir **cuál es la causa**:
 | `UNAUTHORIZED` 401 | No hay nadie autenticado. |
 | `FORBIDDEN` 403 | Hay usuario, pero **este** usuario no tiene el rol, el permiso o la propiedad. Otro sí podría. También una API key en un `sessionProcedure`. |
 | `NOT_FOUND` 404 | No existe, **o es privado de otra persona**: un repositorio de contenido de otro usuario responde 404. |
-| `CONFLICT` 409 | La entrada es válida y el usuario podría, pero el estado o el tipo del objetivo lo impide para todo el mundo: un slug duplicado, un cron declarado en código. |
+| `CONFLICT` 409 | La entrada es válida y el usuario podría, pero el estado o el tipo del objetivo lo impide para todo el mundo: un slug o un nombre duplicado, un cron declarado en código, una rama que cambió desde que se leyó antes de hacer commit. |
 | `PRECONDITION_FAILED` 412 | Una credencial git guardada ya no se puede descifrar («La credencial guardada no se puede leer: guárdala de nuevo»). |
 | `INTERNAL_SERVER_ERROR` 500 | El servidor rompió algo que debería cumplirse siempre (un `insert().returning()` sin fila). |
-| `BAD_GATEWAY` 502 | Falla un servicio externo: git no puede traer un repositorio de contenido (`content.syncRepository`) o leer sus ramas o carpetas (`content.listBranches`, `content.listContentFolders` y sus versiones `My`), con el error de git sin credenciales. |
-| `SERVICE_UNAVAILABLE` 503 | Algo no está configurado en este servidor: los secretos y las credenciales git sin `SECRETS_ENCRYPTION_KEY`. |
+| `BAD_GATEWAY` 502 | Falla un servicio externo: git no puede traer un repositorio, leer sus ramas o carpetas o subir un commit (con el error de git sin credenciales); no se puede leer la clave de un host SSH (`sshServer.scanHostKey`); un MCP alojado no arranca o responde mal. |
+| `SERVICE_UNAVAILABLE` 503 | Algo no está configurado o no responde: los secretos, las credenciales git, SSH y las APIs sin `SECRETS_ENCRYPTION_KEY`; los MCP alojados sin su ejecutor configurado o con él caído. |
+| `GATEWAY_TIMEOUT` 504 | Un MCP alojado no responde a tiempo (`mcpServer.tools`). |
 
 `src/errors.ts` declara todos los códigos estándar de oRPC (de `BAD_REQUEST`
 a `GATEWAY_TIMEOUT`) con su mensaje por defecto, pero no su estado HTTP: lo
 ponen los manejadores de `/rpc` y `/api`. El cuerpo de un error lleva `code`,
 `message` y `data`.
+
+No toda descarga que falla es un 502: dar de alta una API cuyo documento no se
+puede descargar es `BAD_REQUEST`, porque lo que está mal es la dirección que se
+envió.
 
 ## Dos distinciones que se confunden
 

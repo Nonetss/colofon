@@ -4,7 +4,7 @@ description: Cómo se da estilo a un texto con Text, cómo se explica un botón 
 order: 6
 workspaces: [frontend]
 commands: [icons-catalog, tailwind-check]
-updated: 2026-10-18
+updated: 2026-11-28
 ---
 
 Las reglas visuales completas están en `DESIGN.md`, en la raíz del
@@ -49,6 +49,14 @@ y un **tono**:
 
 Las fuentes son Space Grotesk para el texto y Space Mono para la
 monoespaciada, precargadas por `layouts/font-preload.astro`.
+
+## La caja: `boxVariants`
+
+Todo bloque (una tabla, una tarjeta, un hueco de estado) va en la misma caja,
+`boxVariants` (`components/shared/brand/box.ts`): un borde fino redondeado
+sobre el tinte de tarjeta, plana en reposo. `interactive` es para una caja que
+es un enlace o contiene uno estirado. Sirve igual en `.astro` y en React, y la
+disposición queda en quien la usa.
 
 ## Botones de solo icono: `Hint`
 
