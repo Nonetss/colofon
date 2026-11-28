@@ -17,8 +17,8 @@ profile section (`/me`) SHALL use it, with these pages:
   member-since date, with the actions to edit the name and change the password;
 - `/me/api-keys` — the user's API keys (`api-key-management`);
 - `/me/secrets` — the user's secrets (`secret-management`);
-- `/me/ssh` — the user's SSH servers and credentials, in two tabs
-  (`ssh-servers`, `ssh-credentials`);
+- `/me/ssh` — the user's SSH servers, server groups and credentials, in
+  three tabs (`ssh-servers`, `ssh-credentials`);
 - `/me/repositories` — the user's repositories and their sharing
   (`user-content-repositories`, `repository-sharing`);
 - `/me/organizations` — the user's organizations and the invitations sent to
