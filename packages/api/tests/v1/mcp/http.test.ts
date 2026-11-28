@@ -9,6 +9,7 @@ import { serveMcp } from "#v1/mcp/http"
 import type { DocsClient, SkillsClient } from "#v1/mcp/scope"
 import type { McpScope } from "#v1/mcp/server"
 import {
+  MCP_HOSTED_ADMIN_TOOL_NAMES,
   MCP_HOSTED_TOOL_NAMES,
   MCP_SECRET_TOOL_NAMES,
   MCP_TOOL_NAMES,
@@ -148,7 +149,21 @@ const hosted: HostedMcpAccess = {
   },
 }
 
-/** Every caller's scope, an admin's included. */
+const savedConfigs: string[] = []
+
+/** What an admin's scope adds to the hosted servers' tools. */
+const adminScope: McpScope["hosted"] = {
+  ...hosted,
+  admin: {
+    config: async () => ({ ok: true, config: '{"mcpServers": {}}' }),
+    saveConfig: async (config) => {
+      savedConfigs.push(config)
+      return { ok: true, added: ["fs"], changed: [], removed: [] }
+    },
+  },
+}
+
+/** The scope of a caller who is not an admin. */
 const scope: McpScope = {
   docs,
   skills,
@@ -190,6 +205,7 @@ afterEach(async () => {
   synced.length = 0
   added.length = 0
   called.length = 0
+  savedConfigs.length = 0
 })
 
 /** Turns the hosted MCP servers on for the rest of the test. */
@@ -313,6 +329,45 @@ describe("serveMcp", () => {
       }
     }
     expect(client.getInstructions()).toContain("`mcp_servers`")
+  })
+
+  test("an admin also gets the configuration tools, and they reach their access", async () => {
+    enableSecrets()
+    enableHosted()
+    const client = await connect({ ...scope, hosted: adminScope })
+    const { tools } = await client.listTools()
+
+    expect(tools).toHaveLength(17)
+    expect(tools.map((tool) => tool.name)).toEqual(
+      expect.arrayContaining([...MCP_HOSTED_ADMIN_TOOL_NAMES])
+    )
+    const byName = new Map(tools.map((tool) => [tool.name, tool]))
+    expect(byName.get("mcp_config")?.annotations).toMatchObject({
+      readOnlyHint: true,
+      idempotentHint: true,
+    })
+    expect(byName.get("mcp_save_config")?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false,
+    })
+    expect(client.getInstructions()).toContain("`mcp_save_config`")
+
+    const result = await client.callTool({
+      name: "mcp_save_config",
+      arguments: { config: '{"mcpServers": {}}' },
+    })
+    expect(text(result)).toContain("Added: fs.")
+    expect(savedConfigs).toEqual(['{"mcpServers": {}}'])
+  })
+
+  test("with the runner off, an admin gets no configuration tools", async () => {
+    const client = await connect({ ...scope, hosted: adminScope })
+    const { tools } = await client.listTools()
+
+    expect(tools.map((tool) => tool.name)).not.toContain("mcp_config")
+    expect(client.getInstructions()).not.toContain("`mcp_config`")
   })
 
   test("with secrets on and the runner off, serves 12 tools and no hosted ones", async () => {

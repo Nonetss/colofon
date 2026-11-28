@@ -10,6 +10,7 @@ import {
 } from "#v1/docs/llm-text"
 import {
   claudeCodeCommand,
+  MCP_HOSTED_ADMIN_TOOL_NAMES,
   MCP_HOSTED_TOOL_NAMES,
   MCP_SECRET_TOOL_NAMES,
   MCP_TOOL_NAMES,
@@ -205,7 +206,10 @@ describe("agentGuide", () => {
   })
 
   test("names the hosted-server tools as served only with the MCP runner", () => {
-    for (const name of MCP_HOSTED_TOOL_NAMES) {
+    for (const name of [
+      ...MCP_HOSTED_TOOL_NAMES,
+      ...MCP_HOSTED_ADMIN_TOOL_NAMES,
+    ]) {
       expect(guide).toContain(`\`${name}\``)
     }
     expect(guide).toContain(

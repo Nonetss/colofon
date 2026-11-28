@@ -3,6 +3,8 @@ import type { CallToolResult } from "@modelcontextprotocol/server"
 import {
   type HostedMcpAccess,
   mcpCallTool,
+  mcpConfigTool,
+  mcpSaveConfigTool,
   mcpServersTool,
   mcpToolsTool,
 } from "#v1/mcp/tools/hosted"
@@ -183,5 +185,76 @@ describe("mcpCallTool", () => {
     })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain("timed out")
+  })
+})
+
+describe("mcpConfigTool", () => {
+  test("gives the JSON and says what the masked values mean", async () => {
+    const config = '{"mcpServers": {"git": {"command": "npx"}}}'
+    const result = await mcpConfigTool({
+      admin: {
+        config: async () => ({ ok: true, config }),
+        saveConfig: async () => ({ ok: false, message: "not used" }),
+      },
+    })
+
+    expect(result.isError).toBeUndefined()
+    expect(text(result)).toContain(config)
+    expect(text(result)).toContain("***")
+    expect(text(result)).toContain("mcp_save_config")
+  })
+
+  test("a refusal is a tool error", async () => {
+    const result = await mcpConfigTool({
+      admin: {
+        config: async () => ({ ok: false, message: "Only an admin" }),
+        saveConfig: async () => ({ ok: false, message: "not used" }),
+      },
+    })
+
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain("Only an admin")
+  })
+})
+
+describe("mcpSaveConfigTool", () => {
+  test("passes the text on and names what was added, changed and removed", async () => {
+    const saved: string[] = []
+    const result = await mcpSaveConfigTool({
+      admin: {
+        config: async () => ({ ok: false, message: "not used" }),
+        saveConfig: async (config) => {
+          saved.push(config)
+          return {
+            ok: true,
+            added: ["fs", "git"],
+            changed: ["tickets"],
+            removed: [],
+          }
+        },
+      },
+      input: { config: "{}" },
+    })
+
+    expect(saved).toEqual(["{}"])
+    expect(text(result)).toContain("Added: fs, git.")
+    expect(text(result)).toContain("Changed: tickets.")
+    expect(text(result)).toContain("Removed: none.")
+  })
+
+  test("a refused configuration is a tool error with the reason", async () => {
+    const result = await mcpSaveConfigTool({
+      admin: {
+        config: async () => ({ ok: false, message: "not used" }),
+        saveConfig: async () => ({
+          ok: false,
+          message: "El JSON no es válido",
+        }),
+      },
+      input: { config: "{" },
+    })
+
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain("El JSON no es válido")
   })
 })

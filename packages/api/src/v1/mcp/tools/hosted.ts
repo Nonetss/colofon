@@ -5,14 +5,17 @@ import { errorResult, textResult } from "#v1/mcp/results"
 import type {
   CallInput,
   CallOutcome,
+  ConfigOutcome,
+  SaveConfigOutcome,
   ToolsOutcome,
 } from "#v1/mcp-server/executor"
 import type { RunnerTool } from "#v1/mcp-server/runner"
 
 // The MCP's hosted-server tools. `mcp_servers` reads through
-// `v1.mcpServer.available` as the caller, like every other tool. `mcp_tools`
-// and `mcp_call` run the executor bound to the caller
-// (`v1/mcp-server/executor.ts`), which has no procedure.
+// `v1.mcpServer.available` as the caller, like every other tool. `mcp_tools`,
+// `mcp_call` and an admin's `mcp_config` and `mcp_save_config` run the
+// executor bound to the caller (`v1/mcp-server/executor.ts`), which has no
+// procedure.
 
 const server = z
   .string()
@@ -32,11 +35,28 @@ export const mcpCallInput = z.object({
     .describe("The tool's arguments, matching its input schema; omit for none"),
 })
 
+export const mcpSaveConfigInput = z.object({
+  config: z
+    .string()
+    .max(200_000)
+    .describe(
+      'The whole configuration as JSON text, as mcp_config returns it: {"mcpServers": {"<name>": {"command", "args", "env"}}}. It replaces every server of the user\'s; "***" in env keeps the stored value.'
+    ),
+})
+
+/** An admin's own configuration, read and replaced as them. */
+export type HostedConfigAccess = {
+  config: () => Promise<ConfigOutcome>
+  saveConfig: (config: string) => Promise<SaveConfigOutcome>
+}
+
 /** What the hosted-server tools get: the caller's list and their executor. */
 export type HostedMcpAccess = {
   list: AppRouterClient["v1"]["mcpServer"]["available"]
   tools: (address: string) => Promise<ToolsOutcome>
   call: (input: CallInput) => Promise<CallOutcome>
+  /** Only for an admin; the configuration tools aren't listed without it. */
+  admin?: HostedConfigAccess
 }
 
 export type HostedToolScope = { hosted: HostedMcpAccess; origin: string }
@@ -171,4 +191,45 @@ export async function mcpCallTool({
   })
   if (!outcome.ok) return errorResult(outcome.message)
   return outcome.result
+}
+
+/** `mcp_config`: the admin's configuration, its `env` values masked. */
+export async function mcpConfigTool({
+  admin,
+}: {
+  admin: HostedConfigAccess
+}): Promise<CallToolResult> {
+  const outcome = await admin.config()
+  if (!outcome.ok) return errorResult(outcome.message)
+  const text = [
+    'The user\'s hosted MCP configuration. Every env value shows as "***": send it back as "***" to keep the stored one.',
+    "To change it, send the whole JSON to mcp_save_config: what you leave out is removed.",
+    "",
+    "```json",
+    outcome.config,
+    "```",
+  ].join("\n")
+  return textResult(text)
+}
+
+function namesOf(servers: string[]): string {
+  if (servers.length === 0) return "none"
+  return servers.join(", ")
+}
+
+/** `mcp_save_config`: replaces the admin's servers with those of the JSON. */
+export async function mcpSaveConfigTool({
+  admin,
+  input,
+}: {
+  admin: HostedConfigAccess
+  input: z.infer<typeof mcpSaveConfigInput>
+}): Promise<CallToolResult> {
+  const outcome = await admin.saveConfig(input.config)
+  if (!outcome.ok) return errorResult(outcome.message)
+  const text = [
+    `Saved. Added: ${namesOf(outcome.added)}. Changed: ${namesOf(outcome.changed)}. Removed: ${namesOf(outcome.removed)}.`,
+    "A new or changed server starts on its next use: call mcp_tools to check it does.",
+  ].join("\n")
+  return textResult(text)
 }

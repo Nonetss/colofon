@@ -39,6 +39,12 @@ export const MCP_HOSTED_TOOL_NAMES = [
   "mcp_call",
 ] as const
 
+/** The tools it adds on top of those for an admin. */
+export const MCP_HOSTED_ADMIN_TOOL_NAMES = [
+  "mcp_config",
+  "mcp_save_config",
+] as const
+
 /** The name every client lists the server under. */
 const SERVER_NAME = "colofon"
 

@@ -1,6 +1,6 @@
 import { db } from "@nonete/db"
-import { type McpServer, mcpServer, mcpServerShare } from "@nonete/db/schema"
-import { and, eq, inArray } from "drizzle-orm"
+import { mcpServerShare } from "@nonete/db/schema"
+import { eq } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
@@ -15,11 +15,7 @@ import {
   type Caller,
   usableServers,
 } from "#v1/mcp-server/access"
-import {
-  type ConfiguredServer,
-  readConfig,
-  writeConfig,
-} from "#v1/mcp-server/config"
+import { writeConfig } from "#v1/mcp-server/config"
 import type { mcpServerInput } from "#v1/mcp-server/input"
 import type { mcpServerOutput } from "#v1/mcp-server/output"
 import {
@@ -27,9 +23,9 @@ import {
   RunnerFailure,
   type RunnerState,
   type RunnerTool,
-  revisionOf,
   runner,
 } from "#v1/mcp-server/runner"
+import { readStoredServers, replaceServers } from "#v1/mcp-server/store"
 
 // The admin's hosted MCP servers: the configuration they edit as JSON, the
 // state the runner reports, their shares, and the servers any caller can use
@@ -64,10 +60,6 @@ export function callerOf(context: Context): Caller {
   }
 }
 
-function configuredOf(row: McpServer): ConfiguredServer {
-  return { name: row.name, command: row.command, args: row.args, env: row.env }
-}
-
 function unknownState(): StateOutput {
   return {
     status: "unknown",
@@ -100,17 +92,6 @@ async function statesOf(
     if (error instanceof RunnerFailure) return null
     throw error
   }
-}
-
-/** Asks the runner to stop `ids`, ignoring a runner that doesn't answer. */
-async function stopQuietly(ids: string[]): Promise<void> {
-  await Promise.all(
-    ids.map((id) =>
-      runner()
-        .stop(id)
-        .catch(() => undefined)
-    )
-  )
 }
 
 /** One of `userId`'s servers, with the organizations it is shared with. */
@@ -164,10 +145,6 @@ function toolsError(failure: RunnerFailure) {
   })
 }
 
-function changed(row: McpServer, server: ConfiguredServer): boolean {
-  return revisionOf(row) !== revisionOf(server)
-}
-
 export const mcpServerHandler = {
   status() {
     return { enabled: hostedMcpEnabled() }
@@ -176,8 +153,7 @@ export const mcpServerHandler = {
   async config({ context }: { context: Context }) {
     assertEnabled()
     const { id } = callerOf(context)
-    const rows = await db.query.mcpServer.findMany({ where: { userId: id } })
-    return { config: writeConfig(rows.map(configuredOf)) }
+    return { config: writeConfig(await readStoredServers(id)) }
   },
 
   async saveConfig({
@@ -189,42 +165,9 @@ export const mcpServerHandler = {
   }) {
     assertEnabled()
     const userId = callerOf(context).id
-    const reading = readConfig(input.config)
-    if (!reading.ok) throw errors.BAD_REQUEST({ message: reading.problem })
-    const { servers } = reading
-    const existing = await db.query.mcpServer.findMany({ where: { userId } })
-    const byName = new Map(existing.map((row) => [row.name, row]))
-    const wanted = new Set(servers.map((server) => server.name))
-    const removed = existing.filter((row) => !wanted.has(row.name))
-    await db.transaction(async (tx) => {
-      if (removed.length > 0) {
-        await tx.delete(mcpServer).where(
-          and(
-            eq(mcpServer.userId, userId),
-            inArray(
-              mcpServer.id,
-              removed.map((row) => row.id)
-            )
-          )
-        )
-      }
-      for (const server of servers) {
-        const current = byName.get(server.name)
-        if (current === undefined) {
-          await tx.insert(mcpServer).values({ userId, ...server })
-          continue
-        }
-        if (!changed(current, server)) continue
-        await tx
-          .update(mcpServer)
-          .set({ command: server.command, args: server.args, env: server.env })
-          .where(
-            and(eq(mcpServer.id, current.id), eq(mcpServer.userId, userId))
-          )
-      }
-    })
-    await stopQuietly(removed.map((row) => row.id))
-    return { config: writeConfig(servers) }
+    const saved = await replaceServers({ userId, text: input.config, runner })
+    if (!saved.ok) throw errors.BAD_REQUEST({ message: saved.problem })
+    return { config: writeConfig(saved.servers) }
   },
 
   async list({ context }: { context: Context }) {

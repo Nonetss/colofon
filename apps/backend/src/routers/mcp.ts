@@ -4,6 +4,7 @@ import { appRouter } from "@nonete/api/router"
 import {
   createHostedExecutor,
   executeRequest,
+  type HostedExecutor,
   mcpRunner,
   serveMcp,
 } from "@nonete/api/server"
@@ -26,6 +27,15 @@ const publicUrl = new URL(env.CORS_ORIGIN)
 // The same answer as the frontend's Markdown routes.
 const UNAUTHORIZED_TEXT =
   "Inicia sesión o envía una API key en la cabecera x-api-key.\n"
+
+/** The configuration tools' access, only an admin's. */
+function adminAccessOf(
+  role: string | null | undefined,
+  hosted: HostedExecutor
+) {
+  if (role !== "admin") return undefined
+  return { config: hosted.config, saveConfig: hosted.saveConfig }
+}
 
 /**
  * The id of the API key a request came with, for the secrets usage log, or
@@ -77,6 +87,7 @@ router.all("/mcp", async (c) => {
       list: client.v1.mcpServer.available,
       tools: hosted.tools,
       call: hosted.call,
+      admin: adminAccessOf(user.role, hosted),
     },
     origin: publicUrl.origin,
   })

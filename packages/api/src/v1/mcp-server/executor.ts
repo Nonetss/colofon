@@ -5,20 +5,25 @@ import {
   findUsable,
   type UsableServer,
 } from "#v1/mcp-server/access"
+import { writeConfig } from "#v1/mcp-server/config"
+import { maskedServers, restoreMasked } from "#v1/mcp-server/masking"
 import {
   type RunnerClient,
   RunnerFailure,
   type RunnerServer,
   type RunnerTool,
 } from "#v1/mcp-server/runner"
+import { readStoredServers, replaceServers } from "#v1/mcp-server/store"
 
-// The MCP's `mcp_tools` and `mcp_call` pipeline, bound to the caller: find
-// the server by the address the caller knows it by, send its owner's
-// configuration to the runner, and turn every failure into a message for the
-// agent. It has no procedure on purpose, like `request`: a REST twin would
-// expose every hosted server's tools to every API key and `/scalar`. The
-// owner's profile lists its own servers' tools through `v1.mcpServer.tools`,
-// which takes a browser session only.
+// The MCP's pipeline for the hosted servers, bound to the caller. For
+// `mcp_tools` and `mcp_call`: find the server by the address the caller knows
+// it by, send its owner's configuration to the runner, and turn every failure
+// into a message for the agent. For `mcp_config` and `mcp_save_config`: an
+// admin reads and replaces their own configuration. It has no procedure on
+// purpose, like `request`: a REST twin would expose every hosted server's
+// tools, and the installing of servers, to every API key and `/scalar`. The
+// profile does both through `v1.mcpServer`, which takes a browser session
+// only.
 
 /** Who is calling: the user and the API key the request came with. */
 export type HostedCaller = Caller & { apiKeyId: string | null }
@@ -36,6 +41,17 @@ export type CallInput = {
   tool: string
   arguments: Record<string, unknown>
 }
+
+export type ConfigOutcome =
+  | { ok: true; config: string }
+  | { ok: false; message: string }
+
+export type SaveConfigOutcome =
+  | { ok: true; added: string[]; changed: string[]; removed: string[] }
+  | { ok: false; message: string }
+
+const ADMINS_ONLY =
+  "Only an admin can read or change the hosted MCP servers' configuration."
 
 /** How many stderr lines an error shows the agent. */
 const STDERR_SHOWN = 20
@@ -81,6 +97,37 @@ export function createHostedExecutor({
   logger: Logger
 }) {
   return {
+    /** The caller's configuration as the editor holds it, `env` masked. */
+    async config(): Promise<ConfigOutcome> {
+      if (caller.role !== "admin") return { ok: false, message: ADMINS_ONLY }
+      const servers = await readStoredServers(caller.id)
+      return { ok: true, config: writeConfig(maskedServers(servers)) }
+    },
+
+    /** Replaces the caller's servers with those of the JSON `text`. */
+    async saveConfig(text: string): Promise<SaveConfigOutcome> {
+      if (caller.role !== "admin") return { ok: false, message: ADMINS_ONLY }
+      const saved = await replaceServers({
+        userId: caller.id,
+        text,
+        runner,
+        restore: restoreMasked,
+      })
+      if (!saved.ok) return { ok: false, message: saved.problem }
+      const { added, changed, removed } = saved
+      logger.info(
+        {
+          userId: caller.id,
+          apiKeyId: caller.apiKeyId,
+          added,
+          changed,
+          removed,
+        },
+        "hosted mcp config saved"
+      )
+      return { ok: true, added, changed, removed }
+    },
+
     async tools(address: string): Promise<ToolsOutcome> {
       const usable = await findUsable(caller, address)
       if (usable === null) return { ok: false, message: notFound(address) }

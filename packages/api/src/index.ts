@@ -165,7 +165,8 @@ export const adminProcedure = publicProcedure
 /**
  * An admin acting from the browser: `sessionProcedure`'s rules plus the
  * admin role. For what only an admin may do and an agent holding their key
- * must not, such as installing the hosted MCP servers (`v1.mcpServer`).
+ * must not do over REST or RPC, such as installing the hosted MCP servers
+ * (`v1.mcpServer`; the MCP's `mcp_save_config` is where a key may).
  */
 export const adminSessionProcedure = publicProcedure
   .use(requireAdminSession)
