@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Lets the owner of a repository share it with organizations they belong to, so every member of those organizations reads its documentation as the owner does while only the owner manages it.
+Lets the owner of a repository share it with organizations they belong to, so every member of those organizations reads its documentation as the owner does, and edits it through the MCP when the share allows it, while only the owner manages it.
 
 ## Requirements
 
 ### Requirement: Sharing a repository with organizations
 
-The owner of a repository (`user-content-repositories`) SHALL set the organizations it is shared with, as a whole list that replaces the previous one, choosing only among the organizations they are a member of, with any role. Sharing with an organization the owner doesn't belong to, or an unknown one, SHALL answer `NOT_FOUND` and change nothing. Only the owner SHALL change a repository's sharing: any other caller, an organization member or an admin included, SHALL get `NOT_FOUND`, as for the other owner procedures. Platform repositories SHALL NOT be shared, since every signed-in user already reads them. Requests without a session SHALL answer `UNAUTHORIZED`.
+The owner of a repository (`user-content-repositories`) SHALL set the organizations it is shared with, as a whole list that replaces the previous one, choosing only among the organizations they are a member of, with any role. Each share SHALL carry a permission, to read and edit (`content-mcp-editing`) or to read only: the owner SHALL name the read-only ones among the ones sent, and every other one SHALL be able to edit. A read-only organization that is not among the ones sent SHALL answer `BAD_REQUEST` and change nothing. Shares made before the permission existed SHALL be able to edit. Sharing with an organization the owner doesn't belong to, or an unknown one, SHALL answer `NOT_FOUND` and change nothing. Only the owner SHALL change a repository's sharing: any other caller, an organization member or an admin included, SHALL get `NOT_FOUND`, as for the other owner procedures. Platform repositories SHALL NOT be shared, since every signed-in user already reads them. Requests without a session SHALL answer `UNAUTHORIZED`.
 
 #### Scenario: Sharing with two organizations
 
@@ -30,9 +30,19 @@ The owner of a repository (`user-content-repositories`) SHALL set the organizati
 - **WHEN** `luis`, a member of `equipo-docs`, sets the sharing of `apuntes`
 - **THEN** the backend SHALL answer `NOT_FOUND`
 
+#### Scenario: Read and edit by default
+
+- **WHEN** `ana` shares `apuntes` with `equipo-docs` without naming it read-only
+- **THEN** its members SHALL be able to edit `apuntes`
+
+#### Scenario: Read only
+
+- **WHEN** `ana` shares `apuntes` with `equipo-docs` and `acme`, naming `acme` read-only
+- **THEN** `equipo-docs` SHALL be able to edit it and `acme` SHALL only read it
+
 ### Requirement: What organization members can do
 
-Every member of an organization a repository is shared with SHALL read it as its owner does: it SHALL be listed in the reader's navigation, its pages, files, catalog and skills SHALL be served, it SHALL be found by the documentation search and appear in `llms.txt` and in the MCP's documentation tools, and the member SHALL sync it on demand. A member SHALL NOT edit or delete it, nor list it among their own repositories (the owner procedures and the MCP's `my_repositories`), with the one exception of its content folder (`Content folder of a shared repository`), and it SHALL keep answering `NOT_FOUND` to the public editor schema endpoints. Users who are neither its owner nor a member of one of its organizations SHALL keep getting `NOT_FOUND`, admins included.
+Every member of an organization a repository is shared with SHALL read it as its owner does: it SHALL be listed in the reader's navigation, its pages, files, catalog and skills SHALL be served, it SHALL be found by the documentation search and appear in `llms.txt` and in the MCP's documentation tools, and the member SHALL sync it on demand. A member MAY edit its content through the MCP when the share allows it (`content-mcp-editing`), but SHALL NOT change its registration or sharing through the web or the procedures, or delete it, nor list it among their own repositories (the owner procedures and the MCP's `my_repositories`), with the one exception of its content folder (`Content folder of a shared repository`), and it SHALL keep answering `NOT_FOUND` to the public editor schema endpoints. Users who are neither its owner nor a member of one of its organizations SHALL keep getting `NOT_FOUND`, admins included.
 
 #### Scenario: A member reads a shared repository
 
@@ -41,7 +51,7 @@ Every member of an organization a repository is shared with SHALL read it as its
 
 #### Scenario: A member edits it
 
-- **WHEN** `luis` edits or deletes `apuntes` through the owner procedures
+- **WHEN** `luis`, in an organization that can edit the content of `apuntes`, edits or deletes it through the owner procedures
 - **THEN** the backend SHALL answer `NOT_FOUND` and change nothing
 
 #### Scenario: Someone outside the organization
@@ -99,7 +109,7 @@ A share SHALL end, and the organization's members SHALL stop reading the reposit
 
 ### Requirement: Sharing in the repositories screen
 
-On `/me/repositories`, each repository card SHALL show the organizations it is shared with, or that it is private, and the repository form SHALL let the owner pick, among their organizations, the ones it is shared with; a user with no organizations SHALL see a link to `/me/organizations` instead. The reader's repository selector SHALL show, for a repository shared with the user, the name of an organization it comes from. All copy SHALL be in Spanish.
+On `/me/repositories`, each repository card SHALL show the organizations it is shared with, or that it is private, marking the read-only ones, and the repository form SHALL let the owner pick, among their organizations, the ones it is shared with and, for each one picked, “Leer y editar” (preselected) or “Solo leer”, saying for a hosted repository that this does not limit `git push`; a user with no organizations SHALL see a link to `/me/organizations` instead. The reader's repository selector SHALL show, for a repository shared with the user, the name of an organization it comes from. All copy SHALL be in Spanish.
 
 #### Scenario: Sharing from the form
 
@@ -116,9 +126,14 @@ On `/me/repositories`, each repository card SHALL show the organizations it is s
 - **WHEN** `luis` opens the reader's repository selector and `apuntes` is shared with him through `equipo-docs`
 - **THEN** `apuntes` SHALL be listed with `equipo-docs` as its origin
 
+#### Scenario: Setting a share to read only
+
+- **WHEN** `ana` edits `apuntes`, picks `equipo-docs` and chooses “Solo leer”
+- **THEN** after saving, the card SHALL show `equipo-docs` as read-only
+
 ### Requirement: Shared repositories in the profile
 
-The backend SHALL list, to every signed-in user, the repositories other users shared with them, ordered by name, each with the name of the organization it comes from (the first by name when several share it), its ref and folder, its last sync and whether it is hosted, and with neither URL, login nor git URL, which are the owner's. A repository the caller owns SHALL NOT be listed. `/me/repositories` SHALL show them, under the user's own repositories, as read-only cards in a section “Compartidos contigo” that is not shown when there are none. Each card SHALL offer a sync and a way to change the content folder, chosen from the folders of the repository once they can be read and typed otherwise, that warns the change is seen by everyone. All copy SHALL be in Spanish.
+The backend SHALL list, to every signed-in user, the repositories other users shared with them, ordered by name, each with the name of the organization it comes from (the first by name when several share it), its ref and folder, its last sync, whether it is hosted and whether the caller can edit it through the MCP, and with neither URL, login nor git URL, which are the owner's. A repository the caller owns SHALL NOT be listed. `/me/repositories` SHALL show them, under the user's own repositories, as cards in a section “Compartidos contigo” that is not shown when there are none. Each card SHALL say whether the repository can be edited or only read, and SHALL offer a sync and a way to change the content folder, chosen from the folders of the repository once they can be read and typed otherwise, that warns the change is seen by everyone. All copy SHALL be in Spanish.
 
 #### Scenario: Listing
 
