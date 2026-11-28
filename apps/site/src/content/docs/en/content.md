@@ -6,7 +6,7 @@ order: 3
 
 The documentation doesn't live in the platform: each site is a git repository of its own, with no code, that the platform reads live. Changing a page is a commit; the site serves it after the next sync, with no rebuild.
 
-The best way to learn the format is [doc-example](https://github.com/Nonetss/doc-example), the guide "Escribir documentación": it explains how to write a content repository by being one. Register it on your platform to read it as a site.
+The best way to learn the format is to let an agent write it: the platform serves the `colofon-*` writing skills, which hold the whole contract (layout, headers, Markdown and components, catalog, diagrams, styles) and how to write each part well. Install them from your profile's «Skills para tu IA» page.
 
 ## The shape of a repository
 

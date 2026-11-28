@@ -242,7 +242,7 @@ describe("a contract 1 repository", () => {
         file: "doc.config.yaml",
         line: null,
         message:
-          'Este repositorio sigue el contrato 1, con las claves en español (`plataforma: "1"`). Se sigue leyendo, pero el contrato 2 las nombra en inglés (`contract: "2"`): la guía «Escribir documentación» explica el cambio en «Pasar del contrato 1 al 2»',
+          'Este repositorio sigue el contrato 1, con las claves en español (`plataforma: "1"`). Se sigue leyendo, pero el contrato 2 las nombra en inglés (`contract: "2"`): la skill de escritura `colofon-documentation` da el nombre nuevo de cada clave',
       },
     ])
     expect(pageAt(two, "").problems).toEqual([])

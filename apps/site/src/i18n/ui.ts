@@ -46,7 +46,7 @@ const en = {
   },
   frame: {
     caption:
-      "Screenshots of the running app reading the doc-example repository. Click one to enlarge it.",
+      "Screenshots of the running app reading a sample documentation repository. Click one to enlarge it.",
     open: "Enlarge screenshot",
     viewer: "Screenshot viewer",
     close: "Close",
@@ -79,14 +79,14 @@ const en = {
       repositories: {
         title: "Your git, or the platform's.",
         body: "Point a repository at any https git remote and a branch, or host it on the platform and push to it. It syncs on startup, every five minutes and on every push, and a broken commit never takes the site down: the last valid version stays up.",
-        alt: "The admin content page: the doc-example repository with its git URL, branch, sync state and the editor catalog URL",
+        alt: "The admin content page: a sample repository with its git URL, branch, sync state and the editor catalog URL",
       },
     } satisfies Record<
       TourStopId,
       { title: string; body: string; alt: string }
     >,
     dashboardAlt:
-      "A documentation page of doc-example with its sidebar and a drawn diagram of how the platform fits together",
+      "A documentation page of the sample repository with its sidebar and a drawn diagram of how the platform fits together",
     rest: {
       heading: "And the rest of the platform",
       items: [
@@ -242,7 +242,7 @@ const es: Dictionary = {
   },
   frame: {
     caption:
-      "Capturas de la aplicación en marcha leyendo el repositorio doc-example. Pulsa una para ampliarla.",
+      "Capturas de la aplicación en marcha leyendo un repositorio de documentación de ejemplo. Pulsa una para ampliarla.",
     open: "Ampliar captura",
     viewer: "Visor de capturas",
     close: "Cerrar",
@@ -275,11 +275,11 @@ const es: Dictionary = {
       repositories: {
         title: "Tu git, o el de la plataforma.",
         body: "Apunta un repositorio a cualquier remoto git por https y una rama, o alójalo en la plataforma y haz push. Se sincroniza al arrancar, cada cinco minutos y con cada push, y un commit roto nunca tumba el sitio: se sigue sirviendo la última versión válida.",
-        alt: "La página de contenido de administración: el repositorio doc-example con su URL de git, la rama, el estado de sincronización y la URL del catálogo para el editor",
+        alt: "La página de contenido de administración: un repositorio de ejemplo con su URL de git, la rama, el estado de sincronización y la URL del catálogo para el editor",
       },
     },
     dashboardAlt:
-      "Una página de documentación de doc-example con su barra lateral y un diagrama dibujado de cómo encaja la plataforma",
+      "Una página de documentación del repositorio de ejemplo con su barra lateral y un diagrama dibujado de cómo encaja la plataforma",
     rest: {
       heading: "Y el resto de la plataforma",
       items: [

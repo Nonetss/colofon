@@ -13,7 +13,7 @@ import search from "@/assets/screenshots/search.webp"
 import searchDark from "@/assets/screenshots/search-dark.webp"
 import type { TourStopId } from "@/i18n/ui"
 
-// Captures of the running app reading the doc-example repository. Astro
+// Captures of the running app reading a sample documentation repository. Astro
 // resizes them to WebP at build time. Every screen comes in both themes:
 // `<name>.webp` and `<name>-dark.webp`.
 
@@ -27,7 +27,7 @@ export interface Screen {
 
 export const dashboard: Screen = {
   id: "dashboard",
-  route: "/doc-example",
+  route: "/docs",
   image: home,
   dark: homeDark,
 }
@@ -35,19 +35,19 @@ export const dashboard: Screen = {
 export const tourScreens: (Screen & { id: TourStopId })[] = [
   {
     id: "diagrams",
-    route: "/doc-example/diagrams/graphs",
+    route: "/docs/diagrams/graphs",
     image: diagram,
     dark: diagramDark,
   },
   {
     id: "catalog",
-    route: "/doc-example/catalog/diagram-types",
+    route: "/docs/catalog/diagram-types",
     image: catalog,
     dark: catalogDark,
   },
   {
     id: "search",
-    route: "/doc-example/pages",
+    route: "/docs/pages",
     image: search,
     dark: searchDark,
   },

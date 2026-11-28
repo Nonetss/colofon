@@ -72,7 +72,7 @@ export function v1Problems(contract: ContractVersion): PageProblem[] {
     {
       file: CONFIG_FILE,
       line: null,
-      message: `Este repositorio sigue el contrato 1, con las claves en español (\`${CONTRACT_1_KEY}: "${CONTRACT_1_VALUE}"\`). Se sigue leyendo, pero el contrato 2 las nombra en inglés (\`${CONTRACT_KEY}: "2"\`): la guía «Escribir documentación» explica el cambio en «Pasar del contrato 1 al 2»`,
+      message: `Este repositorio sigue el contrato 1, con las claves en español (\`${CONTRACT_1_KEY}: "${CONTRACT_1_VALUE}"\`). Se sigue leyendo, pero el contrato 2 las nombra en inglés (\`${CONTRACT_KEY}: "2"\`): la skill de escritura \`colofon-documentation\` da el nombre nuevo de cada clave`,
     },
   ]
 }

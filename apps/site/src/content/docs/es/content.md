@@ -6,7 +6,7 @@ order: 3
 
 La documentación no vive en la plataforma: cada sitio es un repositorio git propio, sin código, que la plataforma lee en vivo. Cambiar una página es un commit; el sitio lo sirve tras la siguiente sincronización, sin reconstruir nada.
 
-La mejor forma de aprender el formato es [doc-example](https://github.com/Nonetss/doc-example), la guía «Escribir documentación»: explica cómo escribir un repositorio de contenido siendo uno. Regístrala en tu plataforma para leerla como un sitio más.
+La mejor forma de aprender el formato es dejar que lo escriba un agente: la plataforma sirve las skills de escritura `colofon-*`, que contienen todo el contrato (estructura, cabeceras, Markdown y componentes, catálogo, diagramas, estilos) y cómo escribir bien cada parte. Instálalas desde la página «Skills para tu IA» de tu perfil.
 
 ## La forma de un repositorio
 
