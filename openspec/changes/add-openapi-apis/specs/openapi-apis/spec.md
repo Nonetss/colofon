@@ -1,0 +1,171 @@
+## Purpose
+
+Lets each user register the HTTP APIs their agent may call from the APIs' OpenAPI documents, each with the base URL calls go to, its own API key or credential (encrypted, never shown again) and whether it allows writing, and share them with their organizations so members' agents can call them, credential included, without seeing it.
+
+## ADDED Requirements
+
+### Requirement: Feature switch
+
+The APIs SHALL be on only while `SECRETS_ENCRYPTION_KEY` is set. While it is unset, `v1.openApi.list` SHALL answer `enabled: false` with no APIs, every other `v1.openApi` procedure SHALL fail with the service-unavailable error of the secrets, and `/me/apis` SHALL say that APIs are not configured on this server instead of the list.
+
+#### Scenario: Key unset
+
+- **WHEN** the backend runs without `SECRETS_ENCRYPTION_KEY` and a user opens `/me/apis`
+- **THEN** the page SHALL say that APIs are not configured, and no list SHALL be shown
+
+### Requirement: API shape
+
+An API SHALL belong to exactly one user and SHALL have:
+
+- a `name` of 1 to 40 characters matching `^[a-z0-9][a-z0-9-]*$`, unique among that user's APIs;
+- an optional `description` of up to 500 characters, telling an agent what the API is for;
+- a `specUrl`: the absolute `http` or `https` URL of its OpenAPI document;
+- an optional `baseUrl`: an absolute `http` or `https` URL without query or fragment that calls go to, overriding the document's servers;
+- an optional `credential` of its own (`Credential`), at most one per API and never shared with another API;
+- `allowWrite`, `false` unless set.
+
+Private and loopback addresses and internal host names SHALL be accepted in both URLs. Deleting a user SHALL delete their APIs. Deleting an API SHALL delete its credential and its shares.
+
+#### Scenario: A public API
+
+- **WHEN** a user creates the API `tiempo` with a spec URL, no credential and no base URL, and the document declares the server `https://api.tiempo.example/v2`
+- **THEN** `tiempo` SHALL be stored without a credential, with `allowWrite` false and `https://api.tiempo.example/v2` as its effective base URL
+
+### Requirement: Credential
+
+An API's credential SHALL have a `kind`, one of:
+
+- `bearer`: a non-empty `token`, sent as `Authorization: Bearer <token>`;
+- `header`: a `headerName` and a non-empty `value`, sent as that header;
+- `query`: a `paramName` and a non-empty `value`, sent as that query parameter;
+- `basic`: a `username` of 1 to 256 characters without `:` and a non-empty `password`, sent as `Authorization: Basic` with the Base64 of `<username>:<password>`.
+
+A token, value or password SHALL be at most 8192 characters. A `headerName` SHALL be an HTTP token of 1 to 64 characters and SHALL NOT be `host`, `connection`, `content-length`, `content-type`, `transfer-encoding`, `upgrade`, `te`, `trailer`, `keep-alive`, `proxy-authorization`, `proxy-connection` or `cookie` (in any case). A `paramName` SHALL be 1 to 64 characters with no whitespace, `&`, `=` or `#`. An invalid credential SHALL be refused with a validation error in Spanish naming the field, and nothing SHALL be stored.
+
+The token, value and password SHALL be stored encrypted with an authenticated cipher under the secrets' key (`SECRETS_ENCRYPTION_KEY`), bound to the credential's id and its API's owner, and SHALL NOT be stored in plain text. No procedure, page, log line, error message or MCP tool SHALL return or write them; what is shown of a credential SHALL be its kind and its header name, parameter name or username. They SHALL be decrypted only to send a request of its API or to download its API's document. When they can't be decrypted (the key changed or the data is corrupt), the API SHALL stay listed and editable, its status SHALL be `credential-unreadable`, and it SHALL NOT be callable until its credential is saved again.
+
+Editing an API SHALL keep its credential when the edit leaves it out, remove it when the edit sets it to null, and otherwise replace the parts the edit writes and keep the stored token, value or password when the edit leaves it out; a new credential, a changed kind or an unreadable stored one SHALL need all of its parts.
+
+#### Scenario: Header credential
+
+- **WHEN** a user creates the API `grafana` with a `header` credential named `X-Api-Key` and a value
+- **THEN** the credential SHALL be stored with that kind and header name, and the value encrypted
+
+#### Scenario: Forbidden header
+
+- **WHEN** a user creates an API whose `header` credential is named `Host`
+- **THEN** the request SHALL fail with a validation error naming the header, and nothing SHALL be stored
+
+#### Scenario: Keep the key on edit
+
+- **WHEN** the owner of `grafana` changes only its header name to `X-Token`
+- **THEN** the stored value SHALL be kept and sent in `X-Token`
+
+#### Scenario: Removing the credential
+
+- **WHEN** the owner edits `grafana` with the credential set to null
+- **THEN** its credential SHALL be deleted and its calls SHALL carry none
+
+#### Scenario: Key replaced
+
+- **WHEN** `SECRETS_ENCRYPTION_KEY` is changed after `grafana` was saved and the user lists their APIs
+- **THEN** `grafana` SHALL be listed as `credential-unreadable`, and saving its value again SHALL make it usable
+
+### Requirement: Downloading the document
+
+The platform SHALL download an API's document when the API is created, when its `specUrl` changes, and when its owner asks to refresh it (`v1.openApi.refresh`). The download SHALL give up after 30 seconds and SHALL refuse a document over 10 MB. It SHALL send the API's credential only when the API has one and the `specUrl`'s origin equals its effective base URL's origin, known before reading the document; it SHALL then follow no redirects. Without the credential it SHALL follow at most five redirects.
+
+The document SHALL be JSON or YAML, and SHALL be an OpenAPI 3.0 or 3.1 document or a Swagger 2.0 document, which the platform SHALL upgrade to OpenAPI 3. References inside the document (`$ref` to `#/...`) SHALL be resolved, circular ones included; references to other files or URLs SHALL NOT be followed and SHALL be shown as unresolved.
+
+On creation or a `specUrl` change, a download that fails or a document that can't be read SHALL refuse the save with `BAD_REQUEST` and a message in Spanish saying why (unreachable, status, too large, not OpenAPI, unsupported version), storing nothing. On a refresh, a failure SHALL keep the stored document and record the error and its time, shown with the API.
+
+The API's effective base URL SHALL be its `baseUrl` when set, else the document's first server, resolved against the `specUrl` when relative and with its variables replaced by their defaults. A save that leaves an API without an effective base URL SHALL be refused with `BAD_REQUEST` saying to set the base URL.
+
+#### Scenario: Swagger 2.0
+
+- **WHEN** a user creates an API whose document is Swagger 2.0 with `host`, `basePath` and `schemes`
+- **THEN** the API SHALL be stored, its operations SHALL be listed, and its effective base URL SHALL come from those three fields
+
+#### Scenario: Not an OpenAPI document
+
+- **WHEN** the `specUrl` answers an HTML page
+- **THEN** the save SHALL be refused with `BAD_REQUEST` saying the address doesn't hold an OpenAPI document, and nothing SHALL be stored
+
+#### Scenario: Refresh fails
+
+- **WHEN** the owner refreshes `tiempo` and its `specUrl` answers `503`
+- **THEN** `tiempo` SHALL keep its previous operations, and its listing SHALL show that the last refresh failed with status 503 and when
+
+#### Scenario: Document behind the credential
+
+- **WHEN** an API has a credential, its base URL is `https://grafana.acme.lan/api` and its `specUrl` is `https://grafana.acme.lan/public/openapi3.json`
+- **THEN** the download SHALL carry the credential, and a download from another origin SHALL NOT
+
+### Requirement: Operations
+
+Each method under each path of the document (`get`, `put`, `post`, `delete`, `options`, `head`, `patch`; `trace` is left out, since a call never sends it) SHALL be one operation, with its method, path, summary, description, tags, whether it is deprecated, its parameters (the path item's and its own, its own winning for the same name and location), its request body and its responses. An operation's id SHALL be its `operationId` when it has one that no other operation of the document shares, and `<METHOD> <path>` otherwise (for example `GET /users/{id}`). Operations SHALL be ordered by path, then by method in the order above.
+
+#### Scenario: Operation without id
+
+- **WHEN** a document has `get` under `/users/{id}` without an `operationId`
+- **THEN** that operation's id SHALL be `GET /users/{id}`
+
+#### Scenario: Repeated operationId
+
+- **WHEN** two operations of a document share the `operationId` `getUser`
+- **THEN** both SHALL be identified by `<METHOD> <path>`
+
+### Requirement: Managing one's own APIs
+
+The backend SHALL offer `v1.openApi.list`, `create`, `update`, `delete`, `refresh`, `operations` and `share` to every signed-in user, whatever their role. `create`, `update`, `delete`, `refresh` and `share` SHALL act only on the caller's own APIs: any other API, shared with the caller or not, and for an admin too, SHALL be answered `NOT_FOUND`.
+
+`list` SHALL return the caller's own APIs, each with its name, description, spec URL, base URL and effective base URL, the document's title and version, its operation count, when it was downloaded and the last refresh error, whether it has a credential and where it goes (kind and header name, parameter name or username, never a secret part), `allowWrite`, its status (`usable` or `credential-unreadable`), the organizations it is shared with and its last use; and, separately, the APIs shared with the caller (`Sharing APIs`), once per organization they come through, with the same data except the spec URL and where the credential goes, plus the organization (id, name, slug), the owner's name and the address to give the agent. `operations` SHALL return the operations of one API the caller can use, with their id, method, path, summary, tags and whether deprecated.
+
+`create`, `update`, `delete`, `refresh` and `share` SHALL only accept a session created by signing in: a request with an API key SHALL fail with a forbidden error saying in Spanish that APIs are managed from the web. `list` and `operations` SHALL also accept an API key. Requests without a session SHALL answer `UNAUTHORIZED`.
+
+#### Scenario: Another user's API
+
+- **WHEN** a user deletes the id of an API owned by someone else
+- **THEN** the request SHALL answer `NOT_FOUND` and the API SHALL remain
+
+#### Scenario: API key can't add an API
+
+- **WHEN** a request authenticated with an API key calls `v1.openApi.create`
+- **THEN** it SHALL fail with a forbidden error and nothing SHALL be stored
+
+### Requirement: Sharing APIs
+
+The owner of an API SHALL set the organizations it is shared with, with the same rules as the secrets (`secret-sharing`): a whole list among the organizations the owner belongs to, `NOT_FOUND` for any other, and names unique among the APIs shared with one organization (`CONFLICT` naming it, also when renaming a shared API). A share SHALL end in the same cases as a secret's.
+
+Every member of an organization an API is shared with SHALL see it in their list and in the MCP's `apis` tool, and their agent SHALL be able to call it, written `<organization>/<api>`, with the API's credential. That use SHALL NOT let the member see the credential, or edit, refresh, delete or share the API. Users who are neither the owner nor a member of one of the API's organizations SHALL NOT see or call it, admins included.
+
+#### Scenario: A member calls a shared API
+
+- **WHEN** `luis` shares his API `metricas`, which has a bearer token, with `infra`, and the agent of `marta`, a member of `infra`, calls an operation of `infra/metricas`
+- **THEN** the request SHALL carry `metricas`'s token, and no list or tool SHALL show it to `marta`
+
+#### Scenario: Outside the organization
+
+- **WHEN** `pablo`, who is not in `infra`, calls `api_call` on `infra/metricas`
+- **THEN** the result SHALL be a tool error saying no such API is available to him, and nothing SHALL be sent
+
+### Requirement: APIs page
+
+The profile SHALL have a section "APIs" at `/me/apis`, listed in the profile's navigation and in the surface search for every signed-in user. All text SHALL be in Spanish.
+
+The page SHALL list the user's APIs with their name, description, the document's title and version, the effective base URL, how their key is sent, the operation count, whether writing is allowed, their status, the organizations each is shared with, when its document was downloaded (with the last refresh error) and last use. It SHALL offer to create one and edit one in one form: name, description, spec URL, base URL, how the key is sent (no authentication, or one of the kinds, with its header name, parameter name or username and its token, value or password), whether writing is allowed and its sharing; on edit the token, value or password input SHALL start empty and keep the stored one when left empty. The form SHALL show the refusal message of a failed save next to it. The page SHALL also offer to refresh an API's document, to see its operations in a sheet, filterable by text, and to delete one after a confirmation. Below, it SHALL list the APIs shared with the user, read-only, with their organization, owner and the address to give the agent, and their operations. No page SHALL fill a secret input with a stored value, and there SHALL be no separate list of credentials.
+
+#### Scenario: Creating an API with its key
+
+- **WHEN** the user fills in name `grafana`, a spec URL, picks "Cabecera" with `X-Api-Key` and its key, and saves
+- **THEN** `grafana` SHALL be listed as usable with the document's title, its effective base URL, `Cabecera X-Api-Key` and its operation count
+
+#### Scenario: Editing without retyping
+
+- **WHEN** the user opens `grafana`'s form, changes only its description and saves
+- **THEN** its key SHALL be unchanged, and the key input SHALL have been empty
+
+#### Scenario: Seeing the operations
+
+- **WHEN** the user opens the operations of `grafana` and types `dashboard`
+- **THEN** the sheet SHALL show only the operations whose id, path, summary or tags hold `dashboard`
