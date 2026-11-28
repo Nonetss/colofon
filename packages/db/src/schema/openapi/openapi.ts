@@ -13,6 +13,12 @@ import {
 
 import { organization, user } from "#schema/auth"
 
+/** Where one part of a "custom" credential goes. */
+export type OpenApiCredentialPart = {
+  location: "header" | "query"
+  name: string
+}
+
 /**
  * An HTTP API a user's agent may call, read from its OpenAPI document. The
  * document is stored as downloaded (upgraded to OpenAPI 3) so calls don't
@@ -32,6 +38,9 @@ export const openApi = pgTable(
     // Overrides the document's servers when set.
     baseUrl: text("base_url"),
     allowWrite: boolean("allow_write").default(false).notNull(),
+    // Tags of the document whose operations count as reading whatever their
+    // method, so a read-only API can call them.
+    readTags: text("read_tags").array().default([]).notNull(),
     document: jsonb("document").$type<Record<string, unknown>>().notNull(),
     title: text("title"),
     version: text("version"),
@@ -80,8 +89,9 @@ export const openApiShare = pgTable(
 /**
  * The credential one API is called with, at most one per API. `kind` says
  * where it goes: "bearer" (`Authorization: Bearer`), "header" (`headerName`),
- * "query" (`paramName`) or "basic" (`username` plus a password). The token,
- * value or password is encrypted into `ciphertext` (AES-256-GCM under
+ * "query" (`paramName`), "basic" (`username` plus a password) or "custom"
+ * (`parts`, several headers and query parameters). The token, value,
+ * password or parts' values are encrypted into `ciphertext` (AES-256-GCM under
  * `SECRETS_ENCRYPTION_KEY`, bound to the row's id and its API's owner) and
  * never leaves the backend; only a call of its API decrypts it.
  */
@@ -96,12 +106,15 @@ export const openApiCredential = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    // "bearer" | "header" | "query" | "basic".
+    // "bearer" | "header" | "query" | "basic" | "custom".
     kind: text("kind").notNull(),
     // Set only for the kind that uses it.
     headerName: text("header_name"),
     paramName: text("param_name"),
     username: text("username"),
+    // Where each part of a "custom" credential goes; its values are in the
+    // ciphertext.
+    parts: jsonb("parts").$type<OpenApiCredentialPart[]>(),
     // Base64 of iv ‖ ciphertext ‖ tag.
     ciphertext: text("ciphertext").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),

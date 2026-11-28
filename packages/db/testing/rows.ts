@@ -375,6 +375,7 @@ export function openApiCredentialRow(
     headerName: null,
     paramName: null,
     username: null,
+    parts: null,
     ciphertext: "",
     createdAt: NOW,
     updatedAt: NOW,
@@ -391,6 +392,7 @@ export function openApiRow(overrides: Partial<OpenApiRow> = {}): OpenApiRow {
     specUrl: "https://api.tiempo.example/openapi.json",
     baseUrl: null,
     allowWrite: false,
+    readTags: [],
     document: {
       openapi: "3.1.0",
       info: { title: "Tiempo", version: "1" },
