@@ -10,7 +10,7 @@ A review of `apps/frontend` (2026-11-28) found that the layers and folders are s
 - **One naming standard**, written into the `stack` skill and applied: data hooks, dialogs, route islands, surface identifiers, slice names, `My*` for the signed-in user's own things, a file named after its main export, and one alias per icon.
 - **One place for the page frame**: the `*-content.tsx` renders it, the `*-page.tsx` only mounts providers.
 - **Less repeated code**: the shared parts of the two repository forms move to `features/content-repositories/manage`; the API key name helper has one owner.
-- **Profile secrets and API keys use the shared loading, error and empty states.** This is the only change a user can see.
+- **Profile secrets, API keys and MCP servers use the shared loading, error and empty states.** This is the only change a user can see.
 - **Code style**: remove casts, non-literal `??` defaults and inline ternaries from the frontend code that routes actually use.
 - No URL, API call, permission, stored browser key or copy text changes.
 - No file is deleted for being unused. The foundation code that no route reaches (comments, entity icons, resource filters, IP and CIDR inputs, several `components/ui` primitives) stays as it is.

@@ -68,7 +68,7 @@ It checks what the code reads and writes, not the SQL. Queue results in the orde
 ### `apps/frontend` — `bun test`, `tests/unit/`
 
 - `bunfig.toml` sets `root = "./tests/unit"`, so `bun test` only discovers the unit suite.
-- `tests/unit/setup.ts` (preload) pins `TZ=UTC` and registers a happy-dom window at `https://localhost:4321/`. The URL matters: `history.replaceState` needs a real origin. `tests/unit/bun-env.d.ts` references `bun` types so `astro check` knows `bun:test`, because TypeScript 6 no longer includes every installed `@types/*`.
+- `tests/unit/setup.ts` (preload) pins `TZ=UTC` registers a happy-dom window at `https://localhost:4321/` and replaces `fetch` with one that answers `null`, before any module loads (Better Auth's client keeps the `fetch` it finds when it is created), so nothing reaches the network; a test that cares about a request spies on it. The URL matters: `history.replaceState` needs a real origin. `tests/unit/bun-env.d.ts` references `bun` types so `astro check` knows `bun:test`, because TypeScript 6 no longer includes every installed `@types/*`.
 - Layout:
   - `tests/unit/lib/<file>.test.ts` covers `src/lib`.
   - `tests/unit/hooks/<hook>.test.tsx` covers `src/hooks`.
