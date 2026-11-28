@@ -4,6 +4,9 @@ import WithSidebar from "@/layouts/WithSidebar.astro"
 import { appSurfaces } from "@/lib/app-surfaces"
 ---
 
-<WithSidebar title={appSurfaces["profile-skills"].title} section="profile">
+<WithSidebar
+  title={appSurfaces["profile-agent-skills"].title}
+  section="profile"
+>
   <ProfileAgentSkillsPage client:only="react" />
 </WithSidebar>

@@ -14,7 +14,7 @@ import { allowedLabels } from "@/features/profile/secrets/model/secret-labels"
 import type { SharedSecretItem } from "@/features/secrets/manage"
 import { getIcon } from "@/lib/icon-registry"
 
-const Building = getIcon("entities", "organization")
+const OrganizationIcon = getIcon("entities", "organization")
 
 /**
  * A secret another user shares with the user through an organization:
@@ -25,7 +25,7 @@ export function SharedSecretCard({ secret }: { secret: SharedSecretItem }) {
     <Card className="w-full gap-4 py-4">
       <CardHeader className="px-4">
         <CardTitle className="flex min-w-0 items-center gap-2">
-          <Building
+          <OrganizationIcon
             aria-hidden
             className="size-4 shrink-0 text-muted-foreground"
           />

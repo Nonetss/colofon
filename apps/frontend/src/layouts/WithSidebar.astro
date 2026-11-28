@@ -2,7 +2,7 @@
 import { fade } from "astro:transitions"
 import {
   SECTION_SIDEBAR_ID,
-  SectionSidebarChrome,
+  SectionSidebar,
 } from "@/features/app-shell/sidebar"
 import Layout from "@/layouts/Layout.astro"
 import { isAdminUser } from "@/lib/auth"
@@ -46,7 +46,7 @@ const sidebarOpen = Astro.cookies.get("sidebar_state")?.value !== "false"
       class="flex shrink-0"
       transition:persist={`section-sidebar-${section}`}
     >
-      <SectionSidebarChrome
+      <SectionSidebar
         client:only="react"
         section={section}
         isAdmin={isAdmin}

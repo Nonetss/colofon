@@ -14,8 +14,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { AddMemberDialog } from "@/features/profile/organizations/components/add-member-dialog"
-import { InviteDialog } from "@/features/profile/organizations/components/invite-dialog"
+import { OrganizationInviteDialog } from "@/features/profile/organizations/components/organization-invite-dialog"
+import { OrganizationMemberAddDialog } from "@/features/profile/organizations/components/organization-member-add-dialog"
 import { RoleSelect } from "@/features/profile/organizations/components/role-select"
 import {
   invitationColumnLayout,
@@ -26,7 +26,7 @@ import {
   memberColumns,
   memberSortValues,
 } from "@/features/profile/organizations/definitions/organization-detail-columns.definition"
-import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options"
+import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options.definition"
 import {
   useInvitationCancel,
   useMemberRemove,
@@ -47,8 +47,8 @@ import { useLocalDataTable } from "@/hooks/use-data-table"
 import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
 import { getIcon } from "@/lib/icon-registry"
 
-const Trash2 = getIcon("actions", "delete")
-const UserPlus = getIcon("identity", "addUser")
+const DeleteIcon = getIcon("actions", "delete")
+const AddUserIcon = getIcon("identity", "addUser")
 
 function MembersSection({
   organization,
@@ -78,7 +78,7 @@ function MembersSection({
         action={
           organization.canAddMembers && (
             <Button size="sm" variant="outline" onClick={onAdd}>
-              <UserPlus className="size-4" />
+              <AddUserIcon className="size-4" />
               Añadir miembro
             </Button>
           )
@@ -124,7 +124,7 @@ function MembersSection({
                 aria-label={`Quitar a ${member.name}`}
                 onClick={() => onRemove(member)}
               >
-                <Trash2 className="size-4" />
+                <DeleteIcon className="size-4" />
               </Button>
             </Hint>
           )
@@ -158,7 +158,7 @@ function InvitationsSection({
         count={organization.invitations.length}
         action={
           <Button size="sm" onClick={onInvite}>
-            <UserPlus className="size-4" />
+            <AddUserIcon className="size-4" />
             Invitar
           </Button>
         }
@@ -183,7 +183,7 @@ function InvitationsSection({
                 disabled={cancel.isPending}
                 onClick={() => cancel.mutate({ id: invitation.id })}
               >
-                <Trash2 className="size-4" />
+                <DeleteIcon className="size-4" />
               </Button>
             </Hint>
           )}
@@ -267,12 +267,12 @@ export function OrganizationDetailSheet({
 
       {organization !== undefined && (
         <>
-          <InviteDialog
+          <OrganizationInviteDialog
             organization={organization}
             open={inviteOpen}
             onOpenChange={setInviteOpen}
           />
-          <AddMemberDialog
+          <OrganizationMemberAddDialog
             organization={organization}
             open={addOpen}
             onOpenChange={setAddOpen}

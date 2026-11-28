@@ -5,7 +5,7 @@ import { getIcon } from "@/lib/icon-registry"
 // one paints every icon in an entity palette color, and the reader keeps its
 // icons monochrome with the accent only on the current page.
 
-const DocumentIcon = getIcon("entities", "file")
+const FileIcon = getIcon("entities", "file")
 
 interface GlyphProps {
   name: string
@@ -38,7 +38,7 @@ const LucideGlyph = lazy(async () => {
 export function DocIcon({
   name,
   className = "",
-  fallback: Fallback = DocumentIcon,
+  fallback: Fallback = FileIcon,
 }: {
   name: string | null
   className?: string

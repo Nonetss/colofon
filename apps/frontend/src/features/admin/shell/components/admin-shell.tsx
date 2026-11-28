@@ -1,11 +1,7 @@
 import type { User } from "better-auth"
 import type { ReactNode } from "react"
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar"
-import { AppSidebar } from "@/features/admin/shell/components/app-sidebar"
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { AdminSidebar } from "@/features/admin/shell/components/admin-sidebar"
 
 interface AdminShellProps {
   nameApp: string
@@ -24,7 +20,7 @@ export function AdminShell({
 }: AdminShellProps) {
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <AppSidebar nameApp={nameApp} currentPath={currentPath} user={user} />
+      <AdminSidebar nameApp={nameApp} currentPath={currentPath} user={user} />
       {/* `overflow-clip`, not `hidden`: a hidden box still scrolls when focus
           or scrollIntoView reaches something inside it, which slid the page
           up under its header. The page's tables and panels scroll inside
@@ -35,14 +31,19 @@ export function AdminShell({
           clipped box isn't a scroll container: without it the flex row
           sizes the inset to its widest content (a long code line) and
           pushes the page past the viewport. */}
-      <SidebarInset className="h-dvh min-w-0 overflow-clip">
+      {/* Not `SidebarInset`, which is a `<main>`: each admin page renders its
+          own through `PageShell`. */}
+      <div
+        data-slot="sidebar-inset"
+        className="relative flex h-dvh w-full min-w-0 flex-1 flex-col overflow-clip bg-background"
+      >
         <header className="flex h-14 shrink-0 items-center gap-2 border-border/40 border-b px-4">
           <SidebarTrigger />
         </header>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-clip p-4 pb-[max(1rem,calc(var(--list-action-bar-offset)-0.75rem+env(safe-area-inset-bottom)))]">
           {children}
         </div>
-      </SidebarInset>
+      </div>
     </SidebarProvider>
   )
 }

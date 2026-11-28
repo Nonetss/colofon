@@ -1,10 +1,10 @@
 import type { ReactNode } from "react"
-import { surfaceVariants } from "@/components/shared/brand/surface"
+import { boxVariants } from "@/components/shared/brand/box"
 import { Text } from "@/components/shared/brand/typography"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const Loader2 = getIcon("status", "loading")
+const LoadingIcon = getIcon("status", "loading")
 
 /**
  * Shared full-width state: loading spinners, empty states, errors and
@@ -33,13 +33,13 @@ export function StateCard({
     <div
       className={cn(
         "dash-enter relative flex flex-col items-center gap-3 overflow-hidden border-dashed px-6 py-16 text-center",
-        surfaceVariants(),
+        boxVariants(),
         tone === "celebrate" && "border-solid",
         className
       )}
     >
       {spinner ? (
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        <LoadingIcon className="size-6 animate-spin text-muted-foreground" />
       ) : icon ? (
         <div
           className={cn(

@@ -26,7 +26,7 @@ import {
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const ShieldAlert = getIcon("security", "warning")
+const WarningIcon = getIcon("security", "warning")
 
 export type ApiKeyCreatedDialogProps = {
   open: boolean
@@ -95,7 +95,7 @@ export function ApiKeyCreatedDialog({
             className="flex items-start gap-2 border-t pt-4 leading-relaxed"
             role="note"
           >
-            <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
+            <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
             <p>
               Por seguridad, esta clave no se volverá a mostrar. Guárdala en un
               lugar seguro.

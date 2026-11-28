@@ -1,12 +1,12 @@
-import { surfaceVariants } from "@/components/shared/brand/surface"
+import { boxVariants } from "@/components/shared/brand/box"
 import { Text, textVariants } from "@/components/shared/brand/typography"
 import { AppLink } from "@/components/ui/app-link"
 import { getIcon } from "@/lib/icon-registry"
 import type { SiteNavItem, SiteNavSubItem } from "@/lib/site-nav"
 import { cn } from "@/lib/utils"
 
-const ArrowUpRight = getIcon("navigation", "openSection")
-const ChevronRight = getIcon("controls", "next")
+const OpenSectionIcon = getIcon("navigation", "openSection")
+const NextIcon = getIcon("controls", "next")
 
 /**
  * Registry-driven card data: a top-level `SiteNavItem` (may carry
@@ -46,7 +46,7 @@ export function SurfaceCard({
     <article
       className={cn(
         "group dash-enter relative flex flex-col gap-3 p-4",
-        surfaceVariants({ interactive: true }),
+        boxVariants({ interactive: true }),
         className
       )}
     >
@@ -74,7 +74,7 @@ export function SurfaceCard({
           </Text>
         </div>
         {shortcuts ? null : (
-          <ChevronRight
+          <NextIcon
             className="size-4 shrink-0 text-muted-foreground transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-foreground"
             aria-hidden
           />
@@ -102,7 +102,7 @@ export function SurfaceCard({
                 <span className="min-w-0 flex-1 truncate">
                   {shortcut.label}
                 </span>
-                <ArrowUpRight
+                <OpenSectionIcon
                   className="size-3 shrink-0 opacity-60"
                   aria-hidden
                 />

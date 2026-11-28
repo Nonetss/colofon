@@ -1,7 +1,7 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { Text } from "@/components/shared/brand/typography"
 import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
-import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options"
+import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options.definition"
 import { canEditOrganization } from "@/features/profile/organizations/model/permissions"
 import type { MyOrganization } from "@/features/profile/organizations/model/types"
 import { columnLayoutOf, type DataTableFeatures } from "@/hooks/use-data-table"

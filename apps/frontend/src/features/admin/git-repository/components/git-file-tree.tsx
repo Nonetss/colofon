@@ -16,7 +16,7 @@ const ICONS = {
   file: getIcon("entities", "file"),
   submodule: getIcon("entities", "submodule"),
 } as const
-const Chevron = getIcon("controls", "chevronRight")
+const ChevronRightIcon = getIcon("controls", "chevronRight")
 
 /** Left padding of a row `depth` folders deep, plus `extraRem`. */
 function indentOf(depth: number, extraRem = 0): CSSProperties {
@@ -147,7 +147,7 @@ function TreeEntry({
           style={indent}
           onClick={() => onToggle(entry.path)}
         >
-          <Chevron
+          <ChevronRightIcon
             aria-hidden
             className={cn(
               "size-3.5 shrink-0 text-muted-foreground transition-transform",

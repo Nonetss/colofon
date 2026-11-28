@@ -20,7 +20,7 @@ const ColumnsIcon = getIcon("views", "columns")
 const CopyIcon = getIcon("actions", "copy")
 const DownloadIcon = getIcon("actions", "download")
 const FullscreenIcon = getIcon("views", "fullscreen")
-const LinkIcon = getIcon("actions", "copyLink")
+const CopyLinkIcon = getIcon("actions", "copyLink")
 
 function chipKey(chip: TableChip): string {
   if (chip.kind === "filter") return chip.column
@@ -210,7 +210,7 @@ export function DocTableToolbar({
           <CopyAction
             label="Copiar enlace a esta vista"
             copiedLabel="Enlace copiado"
-            icon={LinkIcon}
+            icon={CopyLinkIcon}
             text={viewLink}
           />
           {fullscreen ? (

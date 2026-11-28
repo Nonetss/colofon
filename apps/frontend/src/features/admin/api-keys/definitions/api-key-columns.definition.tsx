@@ -7,6 +7,7 @@ import {
 } from "@/components/shared/data-display/data-table-cell-content"
 import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
 import type { ApiKeyListItem } from "@/features/api-keys/manage"
+import { apiKeyName } from "@/features/api-keys/manage"
 import { columnLayoutOf, type DataTableFeatures } from "@/hooks/use-data-table"
 import type { SortOrdering } from "@/hooks/use-sort-query-param"
 import { formatDate } from "@/lib/format"
@@ -32,8 +33,8 @@ export type ApiKeySortKey = (typeof API_KEY_SORT_KEYS)[number]
 /** Better Auth's own order: the list starts unsorted. */
 export const API_KEY_DEFAULT_SORT: SortOrdering<ApiKeySortKey> | null = null
 
-export function apiKeyName(key: ApiKeyListItem): string {
-  return key.name?.trim() || "Sin nombre"
+export function adminApiKeyName(key: ApiKeyListItem): string {
+  return apiKeyName(key, "Sin nombre")
 }
 
 function apiKeyHint(key: ApiKeyListItem): string {
@@ -60,7 +61,7 @@ function timeOf(value: string | Date | null | undefined): number | null {
 const helper = createColumnHelper<DataTableFeatures, ApiKeyListItem>()
 
 export const apiKeyColumns = helper.columns([
-  helper.accessor(apiKeyName, {
+  helper.accessor(adminApiKeyName, {
     id: "name",
     header: "Nombre",
     size: 260,
@@ -69,7 +70,7 @@ export const apiKeyColumns = helper.columns([
     meta: { label: "Nombre", reorderable: false, compact: "primary" },
     cell: (info) => (
       <DataTableIdentityCell
-        primary={apiKeyName(info.row.original)}
+        primary={adminApiKeyName(info.row.original)}
         secondary={apiKeyHint(info.row.original)}
       />
     ),
@@ -126,7 +127,7 @@ export const apiKeyColumnLayout = columnLayoutOf(apiKeyColumns)
 export const apiKeySortValues: Partial<
   Record<ApiKeySortKey, SortValue<ApiKeyListItem>>
 > = {
-  name: apiKeyName,
+  name: adminApiKeyName,
   status: (key) => Number(key.enabled),
   createdAt: (key) => timeOf(key.createdAt),
   expiresAt: (key) => timeOf(key.expiresAt),

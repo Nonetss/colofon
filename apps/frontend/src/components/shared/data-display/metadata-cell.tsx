@@ -144,13 +144,18 @@ export function MetadataList({
   )
 }
 
+function isResolver<TValue, TContext>(
+  value: TValue | ((context: TContext) => TValue) | undefined
+): value is (context: TContext) => TValue {
+  return typeof value === "function"
+}
+
 function resolve<TValue, TContext>(
   value: TValue | ((context: TContext) => TValue) | undefined,
   context: TContext
 ): TValue | undefined {
-  return typeof value === "function"
-    ? (value as (context: TContext) => TValue)(context)
-    : value
+  if (isResolver(value)) return value(context)
+  return value
 }
 
 export interface MetadataFieldDescriptor<TContext> {

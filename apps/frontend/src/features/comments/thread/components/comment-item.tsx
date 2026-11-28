@@ -17,9 +17,9 @@ import { formatDateTime } from "@/lib/format"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const MessageSquareReply = getIcon("communication", "reply")
-const Pencil = getIcon("actions", "edit")
-const Trash2 = getIcon("actions", "delete")
+const ReplyIcon = getIcon("communication", "reply")
+const EditIcon = getIcon("actions", "edit")
+const DeleteIcon = getIcon("actions", "delete")
 
 function AuthorAvatar({ name, image }: { name: string; image: string | null }) {
   const initials = name
@@ -127,7 +127,7 @@ export function CommentItem({ comment, entity, depth = 0 }: CommentItemProps) {
                   size="xs"
                   onClick={() => setReplying((value) => !value)}
                 >
-                  <MessageSquareReply data-icon="inline-start" />
+                  <ReplyIcon data-icon="inline-start" />
                   Responder
                 </Button>
               ) : null}
@@ -139,7 +139,7 @@ export function CommentItem({ comment, entity, depth = 0 }: CommentItemProps) {
                     size="xs"
                     onClick={() => setEditing(true)}
                   >
-                    <Pencil data-icon="inline-start" />
+                    <EditIcon data-icon="inline-start" />
                     Editar
                   </Button>
                   <Button
@@ -149,7 +149,7 @@ export function CommentItem({ comment, entity, depth = 0 }: CommentItemProps) {
                     className="text-destructive hover:text-destructive"
                     onClick={() => setConfirmDelete(true)}
                   >
-                    <Trash2 data-icon="inline-start" />
+                    <DeleteIcon data-icon="inline-start" />
                     Eliminar
                   </Button>
                 </>

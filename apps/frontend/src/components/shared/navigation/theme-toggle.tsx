@@ -16,17 +16,22 @@ import { getIcon } from "@/lib/icon-registry"
 import { type ThemeMode, themeModeOptions } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
-const Check = getIcon("controls", "checkIcon")
+const CheckIcon = getIcon("controls", "checkIcon")
 
 export interface ThemeToggleProps {
   className?: string
 }
 
+/** The icon of `mode`'s option, or of the first one. */
+function iconOf(mode: ThemeMode) {
+  const option = themeModeOptions.find((each) => each.value === mode)
+  if (option === undefined) return themeModeOptions[0].icon
+  return option.icon
+}
+
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const { mode, setMode } = useThemeMode()
-  const CurrentIcon =
-    themeModeOptions.find((option) => option.value === mode)?.icon ??
-    themeModeOptions[0].icon
+  const CurrentIcon = iconOf(mode)
 
   function handleSelect(next: ThemeMode, event: React.MouseEvent<HTMLElement>) {
     const origin =
@@ -79,7 +84,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
                   description={option.description}
                 />
                 {active ? (
-                  <Check
+                  <CheckIcon
                     className="size-3.5 shrink-0 text-primary"
                     aria-hidden
                   />

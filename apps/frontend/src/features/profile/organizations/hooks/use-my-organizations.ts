@@ -19,10 +19,10 @@ const invalidate = [
   orpc.v1.secret.list.key(),
 ]
 
-export const useMyOrganizations = () =>
+export const useMyOrganizationsList = () =>
   useQuery(orpc.v1.myOrganization.list.queryOptions())
 
-export const useReceivedInvitations = () =>
+export const useReceivedInvitationsList = () =>
   useQuery(orpc.v1.myOrganization.listInvitations.queryOptions())
 
 function detailInput(id: string | null) {

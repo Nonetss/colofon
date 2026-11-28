@@ -11,8 +11,8 @@ import { Label } from "@/components/ui/label"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const FilterX = getIcon("views", "clearFilters")
-const SlidersHorizontal = getIcon("views", "filters")
+const ClearFiltersIcon = getIcon("views", "clearFilters")
+const FiltersIcon = getIcon("views", "filters")
 
 /**
  * Static lookup so Tailwind sees the full class names — a template literal
@@ -86,7 +86,7 @@ export function CollapsibleFilters({
         <AccordionItem value="filters" className="border-b-0">
           <AccordionTrigger className="min-h-11 py-2 hover:no-underline">
             <Text variant="title" className="flex min-w-0 items-center gap-2">
-              <SlidersHorizontal className="size-4 shrink-0 text-muted-foreground" />
+              <FiltersIcon className="size-4 shrink-0 text-muted-foreground" />
               {title}
               {hasActive ? (
                 <Text
@@ -118,7 +118,7 @@ export function CollapsibleFilters({
                     className="w-full sm:w-auto"
                     onClick={onClear}
                   >
-                    <FilterX className="size-4" />
+                    <ClearFiltersIcon className="size-4" />
                     {clearLabel}
                   </Button>
                 </div>

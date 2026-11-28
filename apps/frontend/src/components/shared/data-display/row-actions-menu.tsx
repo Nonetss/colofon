@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { getIcon } from "@/lib/icon-registry"
 
-const MoreHorizontal = getIcon("views", "overflowMenu")
+const OverflowMenuIcon = getIcon("views", "overflowMenu")
 
 interface RowActionsMenuProps {
   label?: string
@@ -40,7 +40,7 @@ export function RowActionsMenu({
             />
           }
         >
-          <MoreHorizontal className="size-4" />
+          <OverflowMenuIcon className="size-4" />
         </DropdownMenuTrigger>
       </Hint>
       <DropdownMenuContent align="end">{children}</DropdownMenuContent>

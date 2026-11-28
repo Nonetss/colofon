@@ -3,7 +3,7 @@ import { Text } from "@/components/shared/brand/typography"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const Loader2 = getIcon("status", "loading")
+const LoadingIcon = getIcon("status", "loading")
 
 interface SearchSuggestionsListProps<T> {
   results: T[]
@@ -38,7 +38,7 @@ export function SearchSuggestionsList<T>({
     >
       {isFetching ? (
         <div className="flex items-center justify-center p-4">
-          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          <LoadingIcon className="size-4 animate-spin text-muted-foreground" />
         </div>
       ) : results.length === 0 ? (
         <Text as="p" variant="compact" tone="muted" className="p-4 text-center">

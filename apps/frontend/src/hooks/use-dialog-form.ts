@@ -50,10 +50,9 @@ export function useDialogForm<TValues extends object>(
 
   function trimmed(): TValues {
     const result = { ...values }
-    for (const key of Object.keys(result) as (keyof TValues)[]) {
-      const value = result[key]
+    for (const [key, value] of Object.entries(result)) {
       if (typeof value === "string") {
-        result[key] = value.trim() as TValues[typeof key]
+        Object.assign(result, { [key]: value.trim() })
       }
     }
     return result

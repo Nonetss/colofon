@@ -1,4 +1,4 @@
-import { surfaceVariants } from "@/components/shared/brand/surface"
+import { boxVariants } from "@/components/shared/brand/box"
 import { Text } from "@/components/shared/brand/typography"
 import { CopyableUrl } from "@/components/shared/form/copyable-url"
 import { AppLink } from "@/components/ui/app-link"
@@ -7,8 +7,8 @@ import type { HostedRepository } from "@/features/admin/git/model/types"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const FolderGit = getIcon("entities", "contentRepository")
-const Branch = getIcon("entities", "gitBranch")
+const ContentRepositoryIcon = getIcon("entities", "contentRepository")
+const GitBranchIcon = getIcon("entities", "gitBranch")
 
 /** A hosted repository: who it is, what it publishes and where to push. */
 export function GitRepositoryCard({
@@ -20,14 +20,11 @@ export function GitRepositoryCard({
 
   return (
     <article
-      className={cn(
-        "dash-enter flex w-full min-w-0 flex-col",
-        surfaceVariants()
-      )}
+      className={cn("dash-enter flex w-full min-w-0 flex-col", boxVariants())}
     >
       <header className="flex min-w-0 items-start gap-3 p-4">
         <span aria-hidden className="mt-0.5 shrink-0 text-primary">
-          <FolderGit className="size-5" />
+          <ContentRepositoryIcon className="size-5" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <Text as="h2" variant="title" className="truncate">
@@ -50,7 +47,10 @@ export function GitRepositoryCard({
       </header>
       <footer className="mt-auto flex flex-col gap-3 border-t px-4 py-3">
         <span className="flex min-w-0 items-center gap-1.5">
-          <Branch aria-hidden className="size-3.5 text-muted-foreground" />
+          <GitBranchIcon
+            aria-hidden
+            className="size-3.5 text-muted-foreground"
+          />
           <Text variant="compact" tone="muted">
             Publica
           </Text>

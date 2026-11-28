@@ -29,8 +29,8 @@ import type { HostedRepository } from "@/features/admin/git-repository/model/typ
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const BranchIcon = getIcon("entities", "gitBranch")
-const PanelIcon = getIcon("views", "sidebar")
+const GitBranchIcon = getIcon("entities", "gitBranch")
+const SidebarIcon = getIcon("views", "sidebar")
 
 /**
  * One hosted repository's code as a file tree with its branch on top, and
@@ -172,7 +172,7 @@ function TreeToggle({
         className="shrink-0 text-muted-foreground"
         onClick={onClick}
       >
-        <PanelIcon className="size-4" />
+        <SidebarIcon className="size-4" />
       </Button>
     </Hint>
   )
@@ -214,7 +214,7 @@ function BranchSelect({
         aria-label="Rama"
         className={cn("min-w-0 flex-1", textVariants({ role: "data" }))}
       >
-        <BranchIcon className="size-4 text-muted-foreground" />
+        <GitBranchIcon className="size-4 text-muted-foreground" />
         <SelectValue>{value}</SelectValue>
       </SelectTrigger>
       <SelectContent>

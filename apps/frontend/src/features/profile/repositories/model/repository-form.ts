@@ -1,12 +1,12 @@
 import { skipToken } from "@tanstack/react-query"
 import type {
-  CreateOwnRepositoryInput,
-  OwnRepository,
-  UpdateOwnRepositoryInput,
+  CreateMyRepositoryInput,
+  MyRepository,
+  UpdateMyRepositoryInput,
 } from "@/features/profile/repositories/model/types"
 
 /** The repository form's fields, trimmed. */
-export type OwnRepositoryFormValues = {
+export type MyRepositoryFormValues = {
   name: string
   url: string
   ref: string
@@ -17,12 +17,12 @@ export type OwnRepositoryFormValues = {
 }
 
 /** Where a repository's content comes from; fixed once it is created. */
-export type OwnRepositorySource = "url" | "hosted"
+export type MyRepositorySource = "url" | "hosted"
 
 /** The source of `repository`; a new one starts as an external URL. */
-export function ownRepositorySourceOf(
-  repository: OwnRepository | null
-): OwnRepositorySource {
+export function myRepositorySourceOf(
+  repository: MyRepository | null
+): MyRepositorySource {
   if (repository?.hosted === true) return "hosted"
   return "url"
 }
@@ -30,9 +30,9 @@ export function ownRepositorySourceOf(
 /** What a create sends: the URL and its login, or `hosted` instead. */
 export function createInput(
   slug: string,
-  source: OwnRepositorySource,
-  values: OwnRepositoryFormValues
-): CreateOwnRepositoryInput {
+  source: MyRepositorySource,
+  values: MyRepositoryFormValues
+): CreateMyRepositoryInput {
   if (source === "hosted") {
     return {
       slug,
@@ -59,9 +59,9 @@ export function createInput(
  * stored one, token included, since the list only shows it masked.
  */
 export function updateInput(
-  repository: OwnRepository,
-  values: OwnRepositoryFormValues
-): UpdateOwnRepositoryInput {
+  repository: MyRepository,
+  values: MyRepositoryFormValues
+): UpdateMyRepositoryInput {
   return {
     slug: repository.slug,
     ...(values.name !== repository.name && { name: values.name }),
@@ -77,14 +77,14 @@ export function updateInput(
 
 /** The ids of the organizations `repository` is shared with; none for a new one. */
 export function sharedOrganizationIds(
-  repository: OwnRepository | null
+  repository: MyRepository | null
 ): string[] {
   if (repository === null) return []
   return repository.organizations.map((organization) => organization.id)
 }
 
 /** What `listMyBranches` reads: a typed URL or one of the user's own. */
-export type OwnBranchesSource =
+export type MyBranchesSource =
   | { url: string; credentialId?: string }
   | { slug: string }
 
@@ -103,12 +103,12 @@ function isHttpsUrl(value: string): boolean {
  * platform's own copy of a hosted one). A new hosted repository has no URL
  * and no branches until its first push, so nothing is read.
  */
-export function ownBranchesSource(
+export function myBranchesSource(
   open: boolean,
-  repository: OwnRepository | null,
+  repository: MyRepository | null,
   url: string,
   credentialId?: string
-): OwnBranchesSource | typeof skipToken {
+): MyBranchesSource | typeof skipToken {
   if (!open) return skipToken
   if (isHttpsUrl(url)) {
     if (credentialId === undefined) return { url }

@@ -17,7 +17,7 @@ import type { UseDialogFormReturn } from "@/hooks/use-dialog-form"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const Loader2 = getIcon("status", "loading")
+const LoadingIcon = getIcon("status", "loading")
 
 /**
  * Shared dialog chrome for create/edit forms: title, description, `<form>`
@@ -110,7 +110,9 @@ export function FormDialog<TValues extends object = never>({
               variant={submitVariant}
               disabled={isPending || submitDisabled}
             >
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+              {isPending ? (
+                <LoadingIcon className="size-4 animate-spin" />
+              ) : null}
               {submitLabel}
             </Button>
           </DialogFooter>

@@ -2,7 +2,7 @@ import { Text } from "@/components/shared/brand/typography"
 import { Button } from "@/components/ui/button"
 import { getIcon } from "@/lib/icon-registry"
 
-const FilterX = getIcon("views", "clearFilters")
+const ClearFiltersIcon = getIcon("views", "clearFilters")
 
 /**
  * The `emptyMessage` of a `DataTableView` whose filters hide every row: a
@@ -31,7 +31,7 @@ export function FilteredEmpty({
       <Text tone="muted">{message}</Text>
       {clearable && (
         <Button variant="outline" size="sm" onClick={onClear}>
-          <FilterX />
+          <ClearFiltersIcon />
           {clearLabel}
         </Button>
       )}

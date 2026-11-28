@@ -72,8 +72,8 @@ export interface SurfaceSearchDialogProps {
 }
 
 const SearchIcon = getIcon("views", "search")
-const DocIcon = getIcon("navigation", "docs")
-const EntityIcon = getIcon("docSections", "data")
+const DocsIcon = getIcon("navigation", "docs")
+const DataIcon = getIcon("docSections", "data")
 
 /** Pause after the last keystroke before the server is asked: short, since
  *  the palette is typed in short bursts and waits on it. */
@@ -301,7 +301,7 @@ export function SurfaceSearchDialog({
             className="group gap-3"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 transition-colors group-data-[selected=true]:bg-primary">
-              <EntityIcon
+              <DataIcon
                 aria-hidden
                 className="size-4 text-primary transition-colors group-data-[selected=true]:text-primary-foreground"
               />
@@ -355,7 +355,7 @@ export function SurfaceSearchDialog({
             className="group gap-3"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 transition-colors group-data-[selected=true]:bg-primary">
-              <DocIcon
+              <DocsIcon
                 aria-hidden
                 className="size-4 text-primary transition-colors group-data-[selected=true]:text-primary-foreground"
               />

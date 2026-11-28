@@ -9,3 +9,13 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator"
  */
 process.env.TZ = "UTC"
 GlobalRegistrator.register({ url: "https://localhost:4321/" })
+
+/**
+ * The suite never reaches the network. This replaces `fetch` before any module
+ * loads, because some clients keep the one they find when they are created
+ * (Better Auth's). A test that cares about a request spies on it as usual.
+ */
+globalThis.fetch = Object.assign(async () => Response.json(null), {
+  preconnect: () => {},
+})
+window.fetch = globalThis.fetch

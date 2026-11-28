@@ -3,7 +3,7 @@ import { StateCard } from "@/components/shared/feedback/state-card"
 import { Button } from "@/components/ui/button"
 import { getIcon } from "@/lib/icon-registry"
 
-const FilterX = getIcon("views", "clearFilters")
+const ClearFiltersIcon = getIcon("views", "clearFilters")
 
 export type QueryStateQuery<TData> = {
   data: TData | undefined
@@ -17,6 +17,46 @@ interface StateCardDefinition {
   title: ReactNode
   description?: ReactNode
   action?: ReactNode
+}
+
+type FilteredEmptyDefinition = StateCardDefinition & {
+  /** Clears the active filters. Renders the default "Limpiar filtros" action when `action` isn't set. */
+  onClear?: () => void
+  clearLabel?: string
+}
+
+const DEFAULT_FILTERED_EMPTY: FilteredEmptyDefinition = {
+  title: "Sin resultados",
+  description: "Ningún elemento coincide con los filtros aplicados.",
+}
+
+function errorAction(action: ReactNode, refetch: () => unknown): ReactNode {
+  if (action !== undefined && action !== null) return action
+  return (
+    <Button variant="outline" onClick={() => refetch()}>
+      Reintentar
+    </Button>
+  )
+}
+
+function pendingNode(fallback: ReactNode, loading: ReactNode): ReactNode {
+  if (fallback !== undefined && fallback !== null) return fallback
+  return <StateCard spinner title={loading} />
+}
+
+function filteredAction({
+  action,
+  onClear,
+  clearLabel = "Limpiar filtros",
+}: FilteredEmptyDefinition): ReactNode {
+  if (action !== undefined && action !== null) return action
+  if (onClear === undefined) return undefined
+  return (
+    <Button variant="outline" onClick={onClear}>
+      <ClearFiltersIcon className="size-4" />
+      {clearLabel}
+    </Button>
+  )
 }
 
 /**
@@ -40,7 +80,7 @@ export function QueryState<TData>({
   isEmpty,
   empty,
   hasActiveFilters = false,
-  filteredEmpty,
+  filteredEmpty = DEFAULT_FILTERED_EMPTY,
   fallback,
   children,
 }: {
@@ -58,11 +98,7 @@ export function QueryState<TData>({
   empty?: StateCardDefinition
   /** True when a filter is currently narrowing `data`. */
   hasActiveFilters?: boolean
-  filteredEmpty?: StateCardDefinition & {
-    /** Clears the active filters. Renders the default "Limpiar filtros" action when `action` isn't set. */
-    onClear?: () => void
-    clearLabel?: string
-  }
+  filteredEmpty?: FilteredEmptyDefinition
   /** Replace the default pending `StateCard` with a custom node (e.g. skeletons). */
   fallback?: ReactNode
   children: (data: TData) => ReactNode
@@ -74,43 +110,25 @@ export function QueryState<TData>({
         title={error.title}
         description={error.description}
         tone="destructive"
-        action={
-          error.action ?? (
-            <Button variant="outline" onClick={() => query.refetch()}>
-              Reintentar
-            </Button>
-          )
-        }
+        action={errorAction(error.action, query.refetch)}
       />
     )
   }
 
-  if (query.isPending) {
-    return fallback ?? <StateCard spinner title={loading} />
+  const { data } = query
+  if (query.isPending || data === undefined) {
+    return pendingNode(fallback, loading)
   }
 
-  const data = query.data as TData
   const dataIsEmpty = isEmpty?.(data) ?? false
 
   if (dataIsEmpty && hasActiveFilters) {
-    const definition = filteredEmpty ?? {
-      title: "Sin resultados",
-      description: "Ningún elemento coincide con los filtros aplicados.",
-    }
     return (
       <StateCard
-        icon={definition.icon}
-        title={definition.title}
-        description={definition.description}
-        action={
-          definition.action ??
-          (definition.onClear ? (
-            <Button variant="outline" onClick={definition.onClear}>
-              <FilterX className="size-4" />
-              {definition.clearLabel ?? "Limpiar filtros"}
-            </Button>
-          ) : undefined)
-        }
+        icon={filteredEmpty.icon}
+        title={filteredEmpty.title}
+        description={filteredEmpty.description}
+        action={filteredAction(filteredEmpty)}
       />
     )
   }

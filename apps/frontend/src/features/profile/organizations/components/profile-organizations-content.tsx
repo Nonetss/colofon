@@ -21,7 +21,7 @@ import {
   organizationSortValues,
 } from "@/features/profile/organizations/definitions/organization-columns.definition"
 import {
-  useMyOrganizations,
+  useMyOrganizationsList,
   useOrganizationDelete,
   useOrganizationLeave,
 } from "@/features/profile/organizations/hooks/use-my-organizations"
@@ -35,8 +35,8 @@ import { useTargetDialog } from "@/hooks/use-target-dialog"
 import { getIcon } from "@/lib/icon-registry"
 import { sortRows } from "@/lib/sort-rows"
 
-const Building2 = getIcon("entities", "organization")
-const Plus = getIcon("actions", "add")
+const OrganizationIcon = getIcon("entities", "organization")
+const AddIcon = getIcon("actions", "add")
 
 const NO_ORGANIZATIONS: MyOrganization[] = []
 
@@ -46,7 +46,7 @@ function countLabel(count: number): string {
 }
 
 export function ProfileOrganizationsContent() {
-  const list = useMyOrganizations()
+  const list = useMyOrganizationsList()
   const deleteOrganization = useOrganizationDelete()
   const leaveOrganization = useOrganizationLeave()
 
@@ -69,7 +69,7 @@ export function ProfileOrganizationsContent() {
       leaveOrganization.mutateAsync({ id: organization.id }),
   })
 
-  const organizations = list.data ?? NO_ORGANIZATIONS
+  const { data: organizations = NO_ORGANIZATIONS } = list
   const rowContext: MyOrganizationsRowContext = {
     onOpen: (organization) => detailDialog.open(organization.id),
     onEdit: editDialog.openEdit,
@@ -100,8 +100,6 @@ export function ProfileOrganizationsContent() {
   return (
     <>
       <ResourceOverview
-        maxWidth="full"
-        padding="none"
         surface="profile-organizations"
         heroMeta={
           <HeroCount
@@ -115,7 +113,7 @@ export function ProfileOrganizationsContent() {
         }
         heroAction={
           <Button onClick={editDialog.openCreate}>
-            <Plus className="size-4" />
+            <AddIcon className="size-4" />
             Nueva organización
           </Button>
         }
@@ -143,14 +141,14 @@ export function ProfileOrganizationsContent() {
         }}
         loading="Cargando organizaciones..."
         error={{
-          icon: <Building2 className="size-6" />,
+          icon: <OrganizationIcon className="size-6" />,
           title: "No se pudieron cargar tus organizaciones",
           description:
             "Comprueba tu conexión; si el problema continúa, inténtalo de nuevo más tarde.",
         }}
         isEmpty={(data) => data.length === 0}
         empty={{
-          icon: <Building2 className="size-6" />,
+          icon: <OrganizationIcon className="size-6" />,
           title: "Aún no perteneces a ninguna",
           description:
             "Crea una organización e invita a otras personas para compartir con ellas tus repositorios.",

@@ -78,6 +78,42 @@ describe("QueryState", () => {
     expect(onClear).toHaveBeenCalledTimes(1)
   })
 
+  test("keeps loading while there is no data yet", () => {
+    renderState(query({}))
+    expect(screen.getByText("Cargando crons")).toBeDefined()
+  })
+
+  test("a caller's own pending node and error action replace the defaults", () => {
+    const pending = render(
+      <QueryState
+        query={query({ isPending: true })}
+        loading="Cargando crons"
+        error={{ title: "No se pudieron cargar" }}
+        fallback={<p>esqueleto</p>}
+      >
+        {() => null}
+      </QueryState>
+    )
+    expect(pending.getByText("esqueleto")).toBeDefined()
+    expect(pending.queryByText("Cargando crons")).toBeNull()
+    cleanup()
+
+    render(
+      <QueryState
+        query={query({ isError: true })}
+        loading="Cargando crons"
+        error={{
+          title: "No se pudieron cargar",
+          action: <button type="button">Volver</button>,
+        }}
+      >
+        {() => null}
+      </QueryState>
+    )
+    expect(screen.getByRole("button", { name: "Volver" })).toBeDefined()
+    expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull()
+  })
+
   test("renders its children with the data on success", () => {
     renderState(query({ data: ["Nightly", "Hourly"] }))
     expect(

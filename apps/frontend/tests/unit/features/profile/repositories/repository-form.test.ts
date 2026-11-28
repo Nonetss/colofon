@@ -2,16 +2,16 @@ import { describe, expect, test } from "bun:test"
 import { skipToken } from "@tanstack/react-query"
 import {
   createInput,
-  ownBranchesSource,
-  ownRepositorySourceOf,
+  myBranchesSource,
+  myRepositorySourceOf,
   sharedOrganizationIds,
   updateInput,
 } from "@/features/profile/repositories/model/repository-form"
-import type { OwnRepository } from "@/features/profile/repositories/model/types"
+import type { MyRepository } from "@/features/profile/repositories/model/types"
 
 const AT = "2026-02-01T10:00:00.000Z"
 
-const stored: OwnRepository = {
+const stored: MyRepository = {
   id: "00000000-0000-4000-8000-000000000001",
   slug: "apuntes",
   name: "Apuntes",
@@ -88,29 +88,29 @@ describe("updateInput", () => {
   })
 })
 
-describe("ownBranchesSource", () => {
+describe("myBranchesSource", () => {
   test("nothing is read while the dialog is closed", () => {
-    expect(ownBranchesSource(false, null, "https://github.com/a/b.git")).toBe(
+    expect(myBranchesSource(false, null, "https://github.com/a/b.git")).toBe(
       skipToken
     )
   })
 
   test("a complete https URL is read as typed", () => {
-    expect(ownBranchesSource(true, null, "https://github.com/a/b.git")).toEqual(
-      { url: "https://github.com/a/b.git" }
-    )
+    expect(myBranchesSource(true, null, "https://github.com/a/b.git")).toEqual({
+      url: "https://github.com/a/b.git",
+    })
   })
 
   test("an incomplete or http URL is not read yet", () => {
-    expect(ownBranchesSource(true, null, "https://")).toBe(skipToken)
-    expect(ownBranchesSource(true, null, "http://github.com/a/b.git")).toBe(
+    expect(myBranchesSource(true, null, "https://")).toBe(skipToken)
+    expect(myBranchesSource(true, null, "http://github.com/a/b.git")).toBe(
       skipToken
     )
-    expect(ownBranchesSource(true, null, "")).toBe(skipToken)
+    expect(myBranchesSource(true, null, "")).toBe(skipToken)
   })
 
   test("editing with the URL left empty reads the stored repository", () => {
-    expect(ownBranchesSource(true, stored, "")).toEqual({ slug: "apuntes" })
+    expect(myBranchesSource(true, stored, "")).toEqual({ slug: "apuntes" })
   })
 })
 
@@ -155,9 +155,9 @@ describe("the saved login", () => {
 
   test("a read of a typed URL carries the chosen credential", () => {
     expect(
-      ownBranchesSource(true, null, "https://git.example.com/x", "c1")
+      myBranchesSource(true, null, "https://git.example.com/x", "c1")
     ).toEqual({ url: "https://git.example.com/x", credentialId: "c1" })
-    expect(ownBranchesSource(true, null, "https://git.example.com/x")).toEqual({
+    expect(myBranchesSource(true, null, "https://git.example.com/x")).toEqual({
       url: "https://git.example.com/x",
     })
   })
@@ -179,7 +179,7 @@ describe("sharing", () => {
 })
 
 describe("a hosted repository", () => {
-  const notas: OwnRepository = {
+  const notas: MyRepository = {
     ...stored,
     slug: "notas",
     name: "Notas",
@@ -190,9 +190,9 @@ describe("a hosted repository", () => {
   const values = { name: "Notas", url: "", ref: "main", path: "" }
 
   test("its source is hosted; an external or new one's is a URL", () => {
-    expect(ownRepositorySourceOf(notas)).toBe("hosted")
-    expect(ownRepositorySourceOf(stored)).toBe("url")
-    expect(ownRepositorySourceOf(null)).toBe("url")
+    expect(myRepositorySourceOf(notas)).toBe("hosted")
+    expect(myRepositorySourceOf(stored)).toBe("url")
+    expect(myRepositorySourceOf(null)).toBe("url")
   })
 
   test("a create sends hosted instead of a URL or a login", () => {
@@ -219,7 +219,7 @@ describe("a hosted repository", () => {
   })
 
   test("a new one reads no branches; a stored one reads its own", () => {
-    expect(ownBranchesSource(true, null, "")).toBe(skipToken)
-    expect(ownBranchesSource(true, notas, "")).toEqual({ slug: "notas" })
+    expect(myBranchesSource(true, null, "")).toBe(skipToken)
+    expect(myBranchesSource(true, notas, "")).toEqual({ slug: "notas" })
   })
 })

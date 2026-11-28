@@ -19,8 +19,8 @@ import { useSignIn } from "@/features/auth/sign-in/hooks/use-sign-in"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const Loader2 = getIcon("status", "loading")
-const Fingerprint = getIcon("auth", "sso")
+const LoadingIcon = getIcon("status", "loading")
+const SsoIcon = getIcon("auth", "sso")
 
 const ERROR_ID = "sign-in-error"
 
@@ -118,7 +118,10 @@ export function SignInContent() {
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? (
               <>
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <LoadingIcon
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
                 Entrando…
               </>
             ) : (
@@ -148,12 +151,15 @@ export function SignInContent() {
             >
               {oidcLoading ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  <LoadingIcon
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
                   Conectando…
                 </>
               ) : (
                 <>
-                  <Fingerprint className="size-4" aria-hidden="true" />
+                  <SsoIcon className="size-4" aria-hidden="true" />
                   Continuar con SSO
                 </>
               )}

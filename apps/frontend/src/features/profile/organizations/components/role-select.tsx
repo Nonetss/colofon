@@ -9,7 +9,7 @@ import {
 import {
   ROLE_DESCRIPTIONS,
   ROLE_LABELS,
-} from "@/features/profile/organizations/definitions/role-options"
+} from "@/features/profile/organizations/definitions/role-options.definition"
 import type { OrganizationRole } from "@/features/profile/organizations/model/types"
 
 interface RoleSelectProps {

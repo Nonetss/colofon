@@ -5,7 +5,7 @@ import {
   NavbarAction,
   NavbarActionLink,
 } from "@/components/shared/navigation/navbar-action"
-import { UserAvatar } from "@/components/shared/user/avatar"
+import { UserAvatar } from "@/components/shared/user/user-avatar"
 import { AppLink } from "@/components/ui/app-link"
 import {
   DropdownMenu,
@@ -22,10 +22,10 @@ import { getIcon } from "@/lib/icon-registry"
 import { navigate } from "@/lib/navigate"
 import { userDisplayName } from "@/lib/user-display"
 
-const LogIn = getIcon("auth", "loginAction")
-const LogOut = getIcon("actions", "logout")
-const OpenExternal = getIcon("actions", "openExternal")
-const UserCircle2 = getIcon("identity", "userCircle")
+const LoginActionIcon = getIcon("auth", "loginAction")
+const LogoutIcon = getIcon("actions", "logout")
+const OpenExternalIcon = getIcon("actions", "openExternal")
+const UserCircleIcon = getIcon("identity", "userCircle")
 const UserIcon = getIcon("identity", "userIcon")
 const AdminIcon = getIcon("navigation", "admin")
 
@@ -46,7 +46,7 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
     return (
       <Hint label="Iniciar sesión" side="bottom">
         <NavbarActionLink href="/login" aria-label="Iniciar sesión">
-          <LogIn className="size-4 shrink-0" aria-hidden />
+          <LoginActionIcon className="size-4 shrink-0" aria-hidden />
         </NavbarActionLink>
       </Hint>
     )
@@ -100,7 +100,7 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuItem render={<AppLink href="/me" />}>
-          <UserCircle2 className="size-4 shrink-0" aria-hidden />
+          <UserCircleIcon className="size-4 shrink-0" aria-hidden />
           Mi perfil
         </DropdownMenuItem>
         {isAdmin ? (
@@ -118,7 +118,7 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
             navigate("/login")
           }}
         >
-          <LogOut className="size-4 shrink-0" aria-hidden />
+          <LogoutIcon className="size-4 shrink-0" aria-hidden />
           Cerrar sesión
         </DropdownMenuItem>
         {release.data ? (
@@ -141,7 +141,7 @@ export function UserNav({ user, isAdmin = false }: UserNavProps) {
                     />
                   }
                 >
-                  <OpenExternal className="size-4 shrink-0" aria-hidden />
+                  <OpenExternalIcon className="size-4 shrink-0" aria-hidden />
                   Versión {update.version} disponible
                 </DropdownMenuItem>
               ) : null}

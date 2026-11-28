@@ -23,6 +23,12 @@ interface UseSurfaceSearchRecordsOptions {
   scope: string | undefined
 }
 
+/** A record without a description takes its surface's. */
+function descriptionOf(own: string | undefined, surface: string): string {
+  if (own !== undefined) return own
+  return surface
+}
+
 /**
  * Records behind the dynamic surfaces that declare a `searchSource`, as one
  * search group per source. Full-list sources reuse each list page's query
@@ -60,7 +66,7 @@ export function useSurfaceSearchRecords({
         {
           href,
           label: entry.label,
-          description: entry.description ?? surface.description,
+          description: descriptionOf(entry.description, surface.description),
           icon,
           section: heading,
           trail: recordTrail(trail, entry),

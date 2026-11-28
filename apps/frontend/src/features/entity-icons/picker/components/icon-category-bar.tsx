@@ -5,8 +5,8 @@ import type { IconCategoryId } from "@/features/entity-icons/picker/model/icon-c
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const ChevronLeft = getIcon("controls", "chevronLeft")
-const ChevronRight = getIcon("controls", "chevronRight")
+const ChevronLeftIcon = getIcon("controls", "chevronLeft")
+const ChevronRightIcon = getIcon("controls", "chevronRight")
 
 interface IconCategoryBarProps {
   categories: { id: IconCategoryId; title: string }[]
@@ -43,7 +43,7 @@ export function IconCategoryBar({
             onClick={() => scrollBy(-1)}
             className="shrink-0"
           >
-            <ChevronLeft aria-hidden />
+            <ChevronLeftIcon aria-hidden />
           </Button>
         </Hint>
       ) : null}
@@ -84,7 +84,7 @@ export function IconCategoryBar({
             onClick={() => scrollBy(1)}
             className="shrink-0"
           >
-            <ChevronRight aria-hidden />
+            <ChevronRightIcon aria-hidden />
           </Button>
         </Hint>
       ) : null}

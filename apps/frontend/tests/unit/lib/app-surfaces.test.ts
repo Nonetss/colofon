@@ -35,7 +35,7 @@ describe("surface registry", () => {
   })
 
   test("the hosted MCP servers' page is admin-only", () => {
-    expect(getAppSurface("profile-mcp").adminOnly).toBe(true)
+    expect(getAppSurface("profile-mcp-servers").adminOnly).toBe(true)
   })
 
   test("detail surfaces list their records through a search source", () => {

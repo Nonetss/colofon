@@ -10,8 +10,8 @@ import {
 } from "@/features/secrets/manage/model/secret-form"
 import { getIcon } from "@/lib/icon-registry"
 
-const Plus = getIcon("actions", "add")
-const Remove = getIcon("controls", "close")
+const AddIcon = getIcon("actions", "add")
+const CloseIcon = getIcon("controls", "close")
 
 /** The grid every row shares: name, value, placeholder preview, remove. */
 const ROW =
@@ -71,7 +71,7 @@ export function SecretFieldList({
             disabled={fields.length >= MAX_SECRET_FIELDS}
             onClick={() => onChange([...fields, newFieldDraft()])}
           >
-            <Plus className="size-3.5" />
+            <AddIcon className="size-3.5" />
             Añadir campo
           </Button>
         }
@@ -129,7 +129,7 @@ export function SecretFieldList({
                   disabled={fields.length === 1}
                   onClick={() => remove(field.key)}
                 >
-                  <Remove className="size-3.5" />
+                  <CloseIcon className="size-3.5" />
                 </Button>
               </Hint>
             </li>

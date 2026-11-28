@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { useSignUp } from "@/features/auth/sign-up/hooks/use-sign-up"
 import { getIcon } from "@/lib/icon-registry"
 
-const Loader2 = getIcon("status", "loading")
+const LoadingIcon = getIcon("status", "loading")
 
 const ERROR_ID = "sign-up-error"
 
@@ -133,7 +133,10 @@ export function SignUpContent() {
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? (
               <>
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <LoadingIcon
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
                 Creando cuenta…
               </>
             ) : (

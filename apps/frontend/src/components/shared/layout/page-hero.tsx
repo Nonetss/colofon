@@ -1,6 +1,10 @@
-import { Fragment, type ReactNode } from "react"
+import { type ComponentType, Fragment, type ReactNode } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { getAppSurface, type SurfaceId } from "@/lib/app-surfaces"
+import {
+  type AppSurface,
+  getAppSurface,
+  type SurfaceId,
+} from "@/lib/app-surfaces"
 import { resolveIconRef } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
@@ -90,6 +94,29 @@ type PageHeroProps = PageHeroSharedProps &
       }
   )
 
+/** The given icon, else the surface's. */
+function heroIcon(
+  icon: ReactNode,
+  SurfaceIcon: ComponentType<{ className?: string }> | null
+): ReactNode {
+  if (icon !== undefined && icon !== null) return icon
+  if (SurfaceIcon === null) return null
+  return <SurfaceIcon className="size-5" />
+}
+
+function heroTitle(title: ReactNode, surface?: AppSurface): ReactNode {
+  if (title !== undefined && title !== null) return title
+  return surface?.label
+}
+
+function heroDescription(
+  description: ReactNode,
+  surface?: AppSurface
+): ReactNode {
+  if (description !== undefined && description !== null) return description
+  return surface?.description
+}
+
 export function PageHero(props: PageHeroProps) {
   const {
     description,
@@ -103,10 +130,9 @@ export function PageHero(props: PageHeroProps) {
   const surfaceData = props.surface ? getAppSurface(props.surface) : undefined
   const SurfaceIcon = surfaceData ? resolveIconRef(surfaceData.icon) : null
 
-  const icon =
-    props.icon ?? (SurfaceIcon ? <SurfaceIcon className="size-5" /> : null)
-  const title = props.title ?? surfaceData?.label
-  const resolvedDescription = description ?? surfaceData?.description
+  const icon = heroIcon(props.icon, SurfaceIcon)
+  const title = heroTitle(props.title, surfaceData)
+  const resolvedDescription = heroDescription(description, surfaceData)
 
   const rightItemCount = [meta, status, action].filter(Boolean).length
 

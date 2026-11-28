@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const Search = getIcon("views", "search")
+const SearchIcon = getIcon("views", "search")
 
 export function SearchInput({
   id,
@@ -26,7 +26,7 @@ export function SearchInput({
 }) {
   return (
     <div className={cn("relative", className)}>
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
       <Input
         id={id}
         value={value}

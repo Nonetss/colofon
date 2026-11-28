@@ -18,7 +18,7 @@ import { DocIcon } from "@/features/docs/sidebar/components/doc-icon"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const ChevronRight = getIcon("controls", "chevronRight")
+const ChevronRightIcon = getIcon("controls", "chevronRight")
 
 export interface NavTreeProps {
   nodes: readonly DocsNavNode[]
@@ -70,7 +70,7 @@ function FoldButton({
         className
       )}
     >
-      <ChevronRight
+      <ChevronRightIcon
         aria-hidden
         className={cn("size-3.5 transition-transform", open && "rotate-90")}
       />
@@ -234,7 +234,7 @@ export function DocsNavTree({ nodes, current, open, onToggle }: NavTreeProps) {
               aria-expanded={isOpen}
               onClick={() => onToggle(node.href)}
             >
-              <ChevronRight
+              <ChevronRightIcon
                 aria-hidden
                 className={cn(
                   "text-muted-foreground transition-transform",

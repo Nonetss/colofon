@@ -48,6 +48,12 @@ export interface ResourceOverviewProps<TData> {
   /** Overrides `PageShell`'s default `page` padding. */
   padding?: ComponentProps<typeof PageShell>["padding"]
   className?: string
+  /**
+   * `false` renders the stack without its `PageShell`, for a page that frames
+   * it together with other sections; `maxWidth`, `padding` and `className`
+   * are then the caller's frame's business.
+   */
+  framed?: boolean
 }
 
 /**
@@ -82,35 +88,41 @@ export function ResourceOverview<TData>({
   maxWidth = "80%",
   padding,
   className,
+  framed = true,
 }: ResourceOverviewProps<TData>) {
+  // Tighter on phones, where the hero's action already wraps onto its own row
+  // and the filters sit in the bottom bar.
+  const stack = (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 sm:gap-6">
+      <PageHero
+        surface={surface}
+        description={description}
+        meta={heroMeta}
+        status={heroStatus}
+        action={heroAction}
+      >
+        {heroChildren}
+      </PageHero>
+      {filters}
+      <QueryState
+        query={query}
+        loading={loading}
+        error={error}
+        isEmpty={isEmpty}
+        empty={empty}
+        hasActiveFilters={hasActiveFilters}
+        filteredEmpty={filteredEmpty}
+        fallback={fallback}
+      >
+        {children}
+      </QueryState>
+    </div>
+  )
+
+  if (!framed) return stack
   return (
     <PageShell maxWidth={maxWidth} padding={padding} className={className}>
-      {/* Tighter on phones, where the hero's action already wraps onto its
-          own row and the filters sit in the bottom bar. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 sm:gap-6">
-        <PageHero
-          surface={surface}
-          description={description}
-          meta={heroMeta}
-          status={heroStatus}
-          action={heroAction}
-        >
-          {heroChildren}
-        </PageHero>
-        {filters}
-        <QueryState
-          query={query}
-          loading={loading}
-          error={error}
-          isEmpty={isEmpty}
-          empty={empty}
-          hasActiveFilters={hasActiveFilters}
-          filteredEmpty={filteredEmpty}
-          fallback={fallback}
-        >
-          {children}
-        </QueryState>
-      </div>
+      {stack}
     </PageShell>
   )
 }

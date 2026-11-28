@@ -7,7 +7,7 @@ import type { CommentEntityRef } from "@/features/comments/thread/model/types"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const MessageCircle = getIcon("communication", "conversation")
+const ConversationIcon = getIcon("communication", "conversation")
 
 interface CommentsButtonProps {
   entity: CommentEntityRef
@@ -52,7 +52,7 @@ export function CommentsButton({
         setOpen(true)
       }}
     >
-      <MessageCircle
+      <ConversationIcon
         data-icon={compact ? undefined : "inline-start"}
         className={count > 0 ? "fill-current" : undefined}
         aria-hidden="true"

@@ -12,7 +12,7 @@ import {
   GitCredentialDialog,
   useGitCredentialDelete,
   useGitCredentialReplace,
-  useGitCredentials,
+  useGitCredentialsList,
 } from "@/features/content-repositories/manage"
 import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
 import { useTargetDialog } from "@/hooks/use-target-dialog"
@@ -125,7 +125,7 @@ function CredentialRow({
  * Hidden while the server can't store them.
  */
 export function GitCredentialsSection() {
-  const list = useGitCredentials()
+  const list = useGitCredentialsList()
   const remove = useGitCredentialDelete()
   const replaceDialog = useTargetDialog<GitCredential>()
   const [adding, setAdding] = useState(false)

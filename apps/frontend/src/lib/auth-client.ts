@@ -23,12 +23,14 @@ export const authClient = createAuthClient({
 /**
  * Every `authClient` call resolves to `{ data, error }` instead of throwing.
  * All query/mutation functions in this app want the same thing: throw on
- * `error`, otherwise unwrap `data` — this is that unwrap, once.
+ * `error`, otherwise unwrap `data` — this is that unwrap, once. An answer
+ * with neither is an error too.
  */
 export async function unwrapAuth<T>(
   result: Promise<{ data: T | null; error: unknown }>
 ): Promise<T> {
   const { data, error } = await result
   if (error) throw error
-  return data as T
+  if (data === null) throw new Error("Better Auth answered without data")
+  return data
 }

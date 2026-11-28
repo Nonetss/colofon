@@ -75,9 +75,11 @@ export function SuggestInput({
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setOpen(false)
+      const { target } = event
+      if (target instanceof Node && containerRef.current?.contains(target)) {
+        return
       }
+      setOpen(false)
     }
 
     document.addEventListener("pointerdown", handlePointerDown)

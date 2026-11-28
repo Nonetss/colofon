@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import {
   DocTableEmpty,
   DocTablePager,
-} from "@/features/docs/tables/components/doc-table-foot"
+} from "@/features/docs/tables/components/doc-table-pager"
 import { DocTableToolbar } from "@/features/docs/tables/components/doc-table-toolbar"
 import { useDocTable } from "@/features/docs/tables/hooks/use-doc-table"
 import { useFullscreen } from "@/features/docs/tables/hooks/use-fullscreen"

@@ -1,6 +1,10 @@
 import type { OnChangeFn, SortingState } from "@tanstack/react-table"
 import { useCallback, useMemo } from "react"
-import { type QueryParamCodec, useQueryParam } from "@/hooks/use-query-param"
+import {
+  type QueryParamCodec,
+  useQueryParam,
+  useTextQueryParam,
+} from "@/hooks/use-query-param"
 
 export type SortOrder = "asc" | "desc"
 
@@ -50,7 +54,7 @@ export function useSortQueryParam<K extends string>(
 ): [SortingState, OnChangeFn<SortingState>, SortOrdering<K> | null] {
   const defaultSort = fallback?.sort ?? ""
   const defaultOrder = fallback?.order ?? "asc"
-  const [rawSort, setRawSort] = useQueryParam("sort", defaultSort)
+  const [rawSort, setRawSort] = useTextQueryParam("sort", defaultSort)
   const [order, setOrder] = useQueryParam<SortOrder>(
     "order",
     defaultOrder,

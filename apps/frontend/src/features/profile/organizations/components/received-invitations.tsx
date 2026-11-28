@@ -1,12 +1,12 @@
-import { surfaceVariants } from "@/components/shared/brand/surface"
+import { boxVariants } from "@/components/shared/brand/box"
 import { Text } from "@/components/shared/brand/typography"
 import { SectionHeading } from "@/components/shared/layout/section-heading"
 import { Button } from "@/components/ui/button"
-import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options"
+import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options.definition"
 import {
   useInvitationAccept,
   useInvitationReject,
-  useReceivedInvitations,
+  useReceivedInvitationsList,
 } from "@/features/profile/organizations/hooks/use-my-organizations"
 import type { ReceivedInvitation } from "@/features/profile/organizations/model/types"
 import { formatDate } from "@/lib/format"
@@ -49,7 +49,7 @@ function InvitationRow({
 
 /** The invitations waiting for the user; nothing when there are none. */
 export function ReceivedInvitations() {
-  const invitations = useReceivedInvitations()
+  const invitations = useReceivedInvitationsList()
   const accept = useInvitationAccept()
   const reject = useInvitationReject()
   const list = invitations.data
@@ -61,7 +61,7 @@ export function ReceivedInvitations() {
       <SectionHeading title="Invitaciones para ti" count={list.length} />
       <ul
         aria-label="Invitaciones para ti"
-        className={cn("divide-y", surfaceVariants())}
+        className={cn("divide-y", boxVariants())}
       >
         {list.map((invitation) => (
           <InvitationRow

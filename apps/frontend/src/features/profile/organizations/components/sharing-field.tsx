@@ -3,7 +3,7 @@ import { Text } from "@/components/shared/brand/typography"
 import { CheckboxRow } from "@/components/shared/form/checkbox-row"
 import { FormField } from "@/components/shared/form/field-label"
 import { AppLink } from "@/components/ui/app-link"
-import { useMyOrganizations } from "@/features/profile/organizations/hooks/use-my-organizations"
+import { useMyOrganizationsList } from "@/features/profile/organizations/hooks/use-my-organizations"
 import { appSurfaces } from "@/lib/app-surfaces"
 
 interface SharingFieldProps {
@@ -31,7 +31,7 @@ export function SharingField({
   hint,
   emptyText,
 }: SharingFieldProps) {
-  const organizations = useMyOrganizations()
+  const organizations = useMyOrganizationsList()
   const organizationsPath = appSurfaces["profile-organizations"].path
 
   if (organizations.isPending) {

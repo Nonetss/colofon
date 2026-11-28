@@ -1,6 +1,6 @@
 import type { Cell, Row, RowData } from "@tanstack/react-table"
 import { type ReactNode, type Ref, useState } from "react"
-import { surfaceVariants } from "@/components/shared/brand/surface"
+import { boxVariants } from "@/components/shared/brand/box"
 import { Text } from "@/components/shared/brand/typography"
 import { DataTableCells } from "@/components/shared/data-display/data-table-cells"
 import {
@@ -34,9 +34,9 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const ChevronDown = getIcon("controls", "expand")
+const ExpandIcon = getIcon("controls", "expand")
 const CheckIcon = getIcon("controls", "check")
-const SortIcon = getIcon("views", "sortable")
+const SortableIcon = getIcon("views", "sortable")
 const SortAscendingIcon = getIcon("views", "sortAscending")
 const SortDescendingIcon = getIcon("views", "sortDescending")
 
@@ -200,7 +200,7 @@ function ExpandToggle({
       aria-label={label}
       onClick={onToggle}
     >
-      <ChevronDown
+      <ExpandIcon
         className={cn(
           "size-4 text-muted-foreground transition-transform",
           expanded && "rotate-180"
@@ -402,11 +402,7 @@ export function DataTableView<TData extends RowData>({
           don't fit. */}
       <div
         ref={scrollRef}
-        className={cn(
-          "min-h-0 overflow-auto",
-          surfaceVariants(),
-          scrollClassName
-        )}
+        className={cn("min-h-0 overflow-auto", boxVariants(), scrollClassName)}
       >
         {responsive ? (
           <ul aria-label={label} className="divide-y @4xl/table:hidden">
@@ -655,7 +651,7 @@ function SortSheetButton({
   const directions = [
     { order: "asc", label: "Ascendente", Icon: SortAscendingIcon },
     { order: "desc", label: "Descendente", Icon: SortDescendingIcon },
-  ] satisfies { order: SortOrder; label: string; Icon: typeof SortIcon }[]
+  ] satisfies { order: SortOrder; label: string; Icon: typeof SortableIcon }[]
 
   return (
     <>
@@ -665,7 +661,7 @@ function SortSheetButton({
         className="h-11 flex-1"
         onClick={() => setOpen(true)}
       >
-        <SortIcon className="size-4" />
+        <SortableIcon className="size-4" />
         Ordenar
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>

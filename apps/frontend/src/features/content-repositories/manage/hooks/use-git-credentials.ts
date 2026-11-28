@@ -10,7 +10,7 @@ const repositoryKeys = [
   orpc.v1.content.listRepositories.queryKey(),
 ]
 
-export const useGitCredentials = () =>
+export const useGitCredentialsList = () =>
   useQuery(orpc.v1.gitCredential.list.queryOptions())
 
 export const useGitCredentialSave = () =>

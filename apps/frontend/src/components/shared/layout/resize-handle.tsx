@@ -6,7 +6,7 @@ import type {
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const GripVertical = getIcon("controls", "grip")
+const GripIcon = getIcon("controls", "grip")
 
 interface ResizeHandleProps extends ResizeHandleEventProps {
   isResizing: boolean
@@ -73,7 +73,7 @@ export function ResizeHandle({
     >
       {/* Visible grab target; the whole strip stays draggable. */}
       <span className="relative z-10 flex h-8 w-4 items-center justify-center rounded-sm border bg-background text-muted-foreground shadow-xs transition-colors group-hover:border-primary/60 group-hover:text-foreground group-focus-visible:border-primary group-data-resizing:border-primary group-data-resizing:text-foreground">
-        <GripVertical className="size-3.5" />
+        <GripIcon className="size-3.5" />
       </span>
     </div>
   )

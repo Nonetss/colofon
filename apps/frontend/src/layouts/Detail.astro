@@ -3,7 +3,7 @@ import { textVariants } from "@/components/shared/brand/typography"
 import Layout from "@/layouts/Layout.astro"
 import { getIcon } from "@/lib/icon-registry"
 
-const ArrowLeft = getIcon("navigation", "back")
+const BackIcon = getIcon("navigation", "back")
 
 interface Props {
   /** Browser tab title. */
@@ -45,7 +45,7 @@ const {
           textVariants({ role: "status", tone: "muted" }),
         ]}
       >
-        <ArrowLeft className="size-3" />
+        <BackIcon className="size-3" />
         {backLabel}
       </a>
       <div class="mt-3">

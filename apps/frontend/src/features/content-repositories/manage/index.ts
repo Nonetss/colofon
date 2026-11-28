@@ -9,16 +9,22 @@ export {
 } from "@/features/content-repositories/manage/components/content-path-field"
 export { CredentialField } from "@/features/content-repositories/manage/components/credential-field"
 export { GitCredentialDialog } from "@/features/content-repositories/manage/components/git-credential-dialog"
+export { RepositoryIdentityFields } from "@/features/content-repositories/manage/components/repository-identity-fields"
 export {
   RepositorySyncError,
   RepositorySyncStatus,
 } from "@/features/content-repositories/manage/components/repository-sync-status"
+export { RepositoryUrlField } from "@/features/content-repositories/manage/components/repository-url-field"
 export {
   useGitCredentialDelete,
   useGitCredentialReplace,
-  useGitCredentials,
+  useGitCredentialsList,
 } from "@/features/content-repositories/manage/hooks/use-git-credentials"
-export { useRepositoryAccess } from "@/features/content-repositories/manage/hooks/use-repository-access"
+export {
+  type PreparedAccess,
+  useRepositoryAccess,
+} from "@/features/content-repositories/manage/hooks/use-repository-access"
+export { useRepositoryDraft } from "@/features/content-repositories/manage/hooks/use-repository-draft"
 export { urlWithAccess } from "@/features/content-repositories/manage/model/access"
 export type { GitCredential } from "@/features/content-repositories/manage/model/credential-choice"
 export {
@@ -31,3 +37,6 @@ export {
   type FoldersSource,
   foldersInput,
 } from "@/features/content-repositories/manage/model/path-options"
+export { pendingSlugOf } from "@/features/content-repositories/manage/model/pending-slug"
+export { refHint } from "@/features/content-repositories/manage/model/ref-hint"
+export { URL_DEBOUNCE_MS } from "@/features/content-repositories/manage/model/repository-draft"

@@ -10,12 +10,21 @@ const SearchIcon = getIcon("views", "search")
 const SEARCH_LABEL = "Buscar en la documentación"
 
 /** `⌘K` on Apple platforms, `Ctrl K` elsewhere. The navbar is client-only. */
+function hasPlatform(value: unknown): value is { platform: string } {
+  if (typeof value !== "object" || value === null) return false
+  return "platform" in value && typeof value.platform === "string"
+}
+
+function platformName(): string {
+  if (typeof navigator === "undefined") return ""
+  if ("userAgentData" in navigator && hasPlatform(navigator.userAgentData)) {
+    return navigator.userAgentData.platform
+  }
+  return navigator.platform
+}
+
 function shortcutLabel() {
-  const platform =
-    typeof navigator === "undefined"
-      ? ""
-      : ((navigator as Navigator & { userAgentData?: { platform?: string } })
-          .userAgentData?.platform ?? navigator.platform)
+  const platform = platformName()
   return /mac|iphone|ipad/i.test(platform) ? "⌘K" : "Ctrl K"
 }
 

@@ -1,42 +1,29 @@
 import { Text } from "@/components/shared/brand/typography"
 import { HeroCount } from "@/components/shared/layout/page-hero"
+import { PageShell } from "@/components/shared/layout/page-shell"
 import { ResourceOverview } from "@/components/shared/resource/resource-overview"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { pendingSlugOf } from "@/features/content-repositories/manage"
 import { GitCredentialsSection } from "@/features/profile/repositories/components/git-credentials-section"
-import { OwnRepositoryCard } from "@/features/profile/repositories/components/own-repository-card"
-import { OwnRepositoryFormDialog } from "@/features/profile/repositories/components/own-repository-form-dialog"
+import { MyRepositoryCard } from "@/features/profile/repositories/components/my-repository-card"
+import { MyRepositoryFormDialog } from "@/features/profile/repositories/components/my-repository-form-dialog"
 import { SharedRepositoriesSection } from "@/features/profile/repositories/components/shared-repositories-section"
-import type { OwnRepositoryCardContext } from "@/features/profile/repositories/definitions/own-repository-actions.definition"
+import type { MyRepositoryCardContext } from "@/features/profile/repositories/definitions/my-repository-actions.definition"
 import {
-  useOwnRepositoriesList,
-  useOwnRepositoryDelete,
-  useOwnRepositorySync,
-} from "@/features/profile/repositories/hooks/use-own-repositories"
-import type { OwnRepository } from "@/features/profile/repositories/model/types"
+  useMyRepositoriesList,
+  useMyRepositoryDelete,
+  useMyRepositorySync,
+} from "@/features/profile/repositories/hooks/use-my-repositories"
+import type { MyRepository } from "@/features/profile/repositories/model/types"
 import { useEditDialog } from "@/hooks/use-edit-dialog"
 import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
 import { getIcon } from "@/lib/icon-registry"
 
-const FolderGit = getIcon("entities", "contentRepository")
-const Plus = getIcon("actions", "add")
+const ContentRepositoryIcon = getIcon("entities", "contentRepository")
+const AddIcon = getIcon("actions", "add")
 
-type SlugMutation = {
-  isPending: boolean
-  variables?: { slug: string } | undefined
-}
-
-/** Slug of the repository a pending mutation acts on, or `null`. */
-function pendingSlugOf(...mutations: SlugMutation[]): string | null {
-  for (const mutation of mutations) {
-    if (mutation.isPending && mutation.variables !== undefined) {
-      return mutation.variables.slug
-    }
-  }
-  return null
-}
-
-function deleteDescription(repository: OwnRepository): string {
+function deleteDescription(repository: MyRepository): string {
   if (repository.hosted) {
     return `Se borra "${repository.name}" de la plataforma con todo su historial git. Si no tienes una copia, se pierde.`
   }
@@ -44,12 +31,12 @@ function deleteDescription(repository: OwnRepository): string {
 }
 
 export function ProfileRepositoriesContent() {
-  const list = useOwnRepositoriesList()
-  const deleteRepository = useOwnRepositoryDelete()
-  const syncRepository = useOwnRepositorySync()
+  const list = useMyRepositoriesList()
+  const deleteRepository = useMyRepositoryDelete()
+  const syncRepository = useMyRepositorySync()
 
-  const editDialog = useEditDialog<OwnRepository>()
-  const deleteDialog = useTargetConfirmDialog<OwnRepository>({
+  const editDialog = useEditDialog<MyRepository>()
+  const deleteDialog = useTargetConfirmDialog<MyRepository>({
     title: "Eliminar repositorio",
     description: deleteDescription,
     confirmLabel: "Eliminar",
@@ -60,16 +47,15 @@ export function ProfileRepositoriesContent() {
   const repositories = list.data ?? []
   const syncingSlug = pendingSlugOf(syncRepository)
   const busySlug = pendingSlugOf(deleteRepository, syncRepository)
-  const cardContext: OwnRepositoryCardContext = {
+  const cardContext: MyRepositoryCardContext = {
     onEdit: editDialog.openEdit,
     onDelete: deleteDialog.open,
   }
 
   return (
-    <>
+    <PageShell>
       <ResourceOverview
-        maxWidth="full"
-        padding="none"
+        framed={false}
         surface="profile-repositories"
         heroMeta={
           <HeroCount
@@ -84,7 +70,7 @@ export function ProfileRepositoriesContent() {
         }
         heroAction={
           <Button onClick={editDialog.openCreate}>
-            <Plus className="size-4" />
+            <AddIcon className="size-4" />
             Añadir repositorio
           </Button>
         }
@@ -109,14 +95,14 @@ export function ProfileRepositoriesContent() {
         }}
         loading="Cargando repositorios..."
         error={{
-          icon: <FolderGit className="size-6" />,
+          icon: <ContentRepositoryIcon className="size-6" />,
           title: "No se pudieron cargar tus repositorios",
           description:
             "Comprueba tu conexión; si el problema continúa, inténtalo de nuevo más tarde.",
         }}
         isEmpty={(data) => data.length === 0}
         empty={{
-          icon: <FolderGit className="size-6" />,
+          icon: <ContentRepositoryIcon className="size-6" />,
           title: "Aún no has añadido ninguno",
           description:
             "Conecta un repositorio git con tus apuntes o tu documentación. Solo tú lo leerás aquí, hasta que lo compartas con una organización.",
@@ -133,7 +119,7 @@ export function ProfileRepositoriesContent() {
             >
               {data.map((repository) => (
                 <li key={repository.id} className="flex min-w-0">
-                  <OwnRepositoryCard
+                  <MyRepositoryCard
                     repository={repository}
                     context={cardContext}
                     onSync={(each) =>
@@ -153,12 +139,12 @@ export function ProfileRepositoriesContent() {
 
       <GitCredentialsSection />
 
-      <OwnRepositoryFormDialog
+      <MyRepositoryFormDialog
         repository={editDialog.editing}
         {...editDialog.dialogProps}
       />
 
       <ConfirmDialog {...deleteDialog.confirmDialogProps} />
-    </>
+    </PageShell>
   )
 }

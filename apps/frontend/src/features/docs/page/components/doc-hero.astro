@@ -12,7 +12,7 @@ interface Props {
 const { page } = Astro.props
 const { header } = Astro.props.page
 const Icon = await loadIcon(header.icon)
-const CalendarIcon = getIcon("scheduling", "schedule")
+const ScheduleIcon = getIcon("scheduling", "schedule")
 const date = headerDate(header.updated, header.edited, new Date())
 const trail = [
   { href: `/${page.repository.slug}`, title: page.repository.name },
@@ -20,7 +20,7 @@ const trail = [
 ]
 const eyebrow = textVariants({ role: "label", tone: "muted" })
 
-const LinkIcon = getIcon("actions", "copyLink")
+const CopyLinkIcon = getIcon("actions", "copyLink")
 /** The file the page comes from, as doc-sjd shows it under the date. */
 const sourcePath = page.source === "file" ? page.path : null
 const chip = textVariants({
@@ -93,7 +93,7 @@ const chipLink =
               textVariants({ role: "status", tone: date.tone }),
             ]}
           >
-            <CalendarIcon className="size-3.5" />
+            <ScheduleIcon className="size-3.5" />
             {date.label}
           </p>
         )}
@@ -115,7 +115,7 @@ const chipLink =
           <dd>
             {value.href ? (
               <a href={value.href} class:list={[chip, chipLink]}>
-                <LinkIcon className="size-3 text-primary" />
+                <CopyLinkIcon className="size-3 text-primary" />
                 {value.text}
               </a>
             ) : (

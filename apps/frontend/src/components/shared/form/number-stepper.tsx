@@ -1,8 +1,8 @@
 import { type KeyboardEvent, useState } from "react"
 import { getIcon } from "@/lib/icon-registry"
 
-const ChevronLeft = getIcon("controls", "chevronLeft")
-const ChevronRight = getIcon("controls", "chevronRight")
+const ChevronLeftIcon = getIcon("controls", "chevronLeft")
+const ChevronRightIcon = getIcon("controls", "chevronRight")
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
@@ -84,7 +84,7 @@ export function NumberStepper({
         onClick={() => commit(value - 1)}
         className="flex h-full w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ChevronLeft className="size-3.5" aria-hidden />
+        <ChevronLeftIcon className="size-3.5" aria-hidden />
       </button>
       <input
         type="text"
@@ -111,7 +111,7 @@ export function NumberStepper({
         onClick={() => commit(value + 1)}
         className="flex h-full w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ChevronRight className="size-3.5" aria-hidden />
+        <ChevronRightIcon className="size-3.5" aria-hidden />
       </button>
     </div>
   )

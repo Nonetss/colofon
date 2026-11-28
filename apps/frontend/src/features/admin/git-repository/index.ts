@@ -1,1 +1,1 @@
-export { GitRepositoryPage } from "@/features/admin/git-repository/components/git-repository-page"
+export { AdminGitRepositoryPage } from "@/features/admin/git-repository/components/admin-git-repository-page"

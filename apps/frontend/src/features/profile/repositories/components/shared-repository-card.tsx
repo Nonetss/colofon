@@ -1,4 +1,4 @@
-import { surfaceVariants } from "@/components/shared/brand/surface"
+import { boxVariants } from "@/components/shared/brand/box"
 import { Text } from "@/components/shared/brand/typography"
 import { MetadataCell } from "@/components/shared/data-display/metadata-cell"
 import { Button } from "@/components/ui/button"
@@ -11,8 +11,8 @@ import type { SharedRepository } from "@/features/profile/repositories/model/typ
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const FolderGit = getIcon("entities", "contentRepository")
-const Refresh = getIcon("actions", "refresh")
+const ContentRepositoryIcon = getIcon("entities", "contentRepository")
+const RefreshIcon = getIcon("actions", "refresh")
 
 interface SharedRepositoryCardProps {
   repository: SharedRepository
@@ -38,14 +38,14 @@ export function SharedRepositoryCard({
     <article
       className={cn(
         "dash-enter flex w-full min-w-0 flex-col transition-opacity",
-        surfaceVariants(),
+        boxVariants(),
         busy && "opacity-60"
       )}
       aria-busy={busy}
     >
       <header className="flex min-w-0 items-start gap-3 p-4">
         <span aria-hidden className="mt-0.5 shrink-0 text-primary">
-          <FolderGit className="size-5" />
+          <ContentRepositoryIcon className="size-5" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <Text as="h3" variant="title" className="truncate">
@@ -61,7 +61,7 @@ export function SharedRepositoryCard({
           disabled={busy}
           onClick={() => onSync(repository)}
         >
-          <Refresh className={cn("size-3.5", syncing && "animate-spin")} />
+          <RefreshIcon className={cn("size-3.5", syncing && "animate-spin")} />
           Sincronizar
         </Button>
       </header>

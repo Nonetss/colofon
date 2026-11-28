@@ -11,17 +11,16 @@ export type SurfaceId =
   | "admin"
   | "admin-users"
   | "admin-api-keys"
-  | "admin-content"
+  | "admin-content-repositories"
   | "admin-git"
   | "admin-git-repository"
-  | "config-api-keys"
   | "profile"
   | "profile-api-keys"
   | "profile-secrets"
-  | "profile-mcp"
+  | "profile-mcp-servers"
   | "profile-repositories"
   | "profile-organizations"
-  | "profile-skills"
+  | "profile-agent-skills"
   | "login"
   | "signup"
   | "not-found"
@@ -168,7 +167,7 @@ const appSurfaceDefinitions: Partial<Record<SurfaceId, SurfaceDefinition>> = {
         icon: iconRef("entities", "apiKey"),
         adminOnly: true,
       },
-      "admin-content": {
+      "admin-content-repositories": {
         path: "/admin/content",
         title: "Admin · Contenido",
         label: "Contenido",
@@ -212,7 +211,7 @@ const appSurfaceDefinitions: Partial<Record<SurfaceId, SurfaceDefinition>> = {
           "Guarda las credenciales que el MCP usa para llamar a tus servicios sin que tu IA vea sus valores.",
         icon: iconRef("entities", "secret"),
       },
-      "profile-mcp": {
+      "profile-mcp-servers": {
         path: "/me/mcp",
         title: "Mi perfil · Servidores MCP",
         label: "Servidores MCP",
@@ -237,7 +236,7 @@ const appSurfaceDefinitions: Partial<Record<SurfaceId, SurfaceDefinition>> = {
           "Crea organizaciones e invita a otras personas para compartir con ellas tus repositorios.",
         icon: iconRef("entities", "organization"),
       },
-      "profile-skills": {
+      "profile-agent-skills": {
         path: "/me/skills",
         title: "Mi perfil · Skills para tu IA",
         label: "Skills para tu IA",

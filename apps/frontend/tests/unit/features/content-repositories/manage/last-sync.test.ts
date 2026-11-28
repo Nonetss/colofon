@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { ContentRepository } from "@/features/admin/content/model/types"
+import type { ContentRepository } from "@/features/admin/content-repositories/model/types"
 import {
   lastSyncOf,
   shortCommit,

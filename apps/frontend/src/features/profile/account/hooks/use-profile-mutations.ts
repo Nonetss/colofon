@@ -1,7 +1,7 @@
 import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
 import { authClient, unwrapAuth } from "@/lib/auth-client"
 
-export function useUpdateName() {
+export function useProfileNameUpdate() {
   return useOrpcMutation({
     mutationFn: (input: { name: string }) =>
       unwrapAuth(authClient.updateUser({ name: input.name })),
@@ -10,7 +10,7 @@ export function useUpdateName() {
   })
 }
 
-export function useChangePassword() {
+export function useProfilePasswordChange() {
   return useOrpcMutation({
     mutationFn: (input: {
       currentPassword: string

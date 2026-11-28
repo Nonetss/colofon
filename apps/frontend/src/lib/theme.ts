@@ -30,15 +30,15 @@ export function applyThemeMode(mode: ThemeMode): void {
   )
 }
 
-const Sun = getIcon("theme", "lightTheme")
-const Moon = getIcon("theme", "darkTheme")
-const Monitor = getIcon("theme", "systemTheme")
+const LightThemeIcon = getIcon("theme", "lightTheme")
+const DarkThemeIcon = getIcon("theme", "darkTheme")
+const SystemThemeIcon = getIcon("theme", "systemTheme")
 
 export interface ThemeModeOption {
   value: ThemeMode
   label: string
   description: string
-  icon: typeof Sun
+  icon: typeof LightThemeIcon
 }
 
 export const themeModeOptions: ThemeModeOption[] = [
@@ -46,18 +46,18 @@ export const themeModeOptions: ThemeModeOption[] = [
     value: "system",
     label: "Sistema",
     description: "Sigue el ajuste de tu dispositivo.",
-    icon: Monitor,
+    icon: SystemThemeIcon,
   },
   {
     value: "light",
     label: "Claro",
     description: "Usa siempre el tema claro.",
-    icon: Sun,
+    icon: LightThemeIcon,
   },
   {
     value: "dark",
     label: "Oscuro",
     description: "Usa siempre el tema oscuro.",
-    icon: Moon,
+    icon: DarkThemeIcon,
   },
 ]

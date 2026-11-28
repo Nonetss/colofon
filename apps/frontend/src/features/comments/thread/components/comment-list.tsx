@@ -8,7 +8,7 @@ import type {
 } from "@/features/comments/thread/model/types"
 import { getIcon } from "@/lib/icon-registry"
 
-const MessageCircle = getIcon("communication", "conversation")
+const ConversationIcon = getIcon("communication", "conversation")
 
 interface CommentListProps {
   comments: Comment[]
@@ -28,7 +28,7 @@ export function CommentList({
   if (isError) {
     return (
       <StateCard
-        icon={<MessageCircle className="size-6" />}
+        icon={<ConversationIcon className="size-6" />}
         title="No se pudieron cargar los comentarios"
         tone="destructive"
         action={

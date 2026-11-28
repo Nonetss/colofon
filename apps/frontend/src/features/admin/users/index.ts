@@ -1,1 +1,1 @@
-export { UsersPage } from "@/features/admin/users/components/users-page"
+export { AdminUsersPage } from "@/features/admin/users/components/admin-users-page"

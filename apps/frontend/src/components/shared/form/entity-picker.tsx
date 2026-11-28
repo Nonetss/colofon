@@ -4,7 +4,7 @@ import { SearchSuggestionsList } from "@/components/shared/form/search-suggestio
 import { Button } from "@/components/ui/button"
 import { getIcon } from "@/lib/icon-registry"
 
-const X = getIcon("controls", "x")
+const XIcon = getIcon("controls", "x")
 
 export interface EntityPickerProps<TItem> {
   id?: string
@@ -64,7 +64,7 @@ export function EntityPicker<TItem>({
           className="shrink-0 text-muted-foreground"
           onClick={onClear}
         >
-          <X className="size-3.5" />
+          <XIcon className="size-3.5" />
         </Button>
       </div>
     )

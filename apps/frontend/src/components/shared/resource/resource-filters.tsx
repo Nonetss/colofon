@@ -43,7 +43,7 @@ import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
 const ExcludeIcon = getIcon("controls", "exclude")
-const ChevronDown = getIcon("controls", "chevronDown")
+const ChevronDownIcon = getIcon("controls", "chevronDown")
 
 export interface ResourceFilterOption {
   value: string
@@ -379,7 +379,7 @@ function FacetFilterPopover({
         >
           {summary ?? "Todos"}
         </span>
-        <ChevronDown className="size-4 shrink-0 opacity-50" />
+        <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--anchor-width) min-w-72 p-2">
         <FacetOptionsList filter={filter} />

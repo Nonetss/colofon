@@ -22,9 +22,9 @@ import {
 import type { McpServerItem } from "@/features/profile/mcp-servers/model/types"
 import { getIcon } from "@/lib/icon-registry"
 
-const Plug = getIcon("entities", "mcpServer")
-const Restart = getIcon("actions", "refresh")
-const Share = getIcon("entities", "organization")
+const McpServerIcon = getIcon("entities", "mcpServer")
+const RefreshIcon = getIcon("actions", "refresh")
+const OrganizationIcon = getIcon("entities", "organization")
 
 function stderrToggleLabel(open: boolean): string {
   if (open) return "Ocultar la salida de error"
@@ -43,7 +43,10 @@ export function McpServerCard({ server }: { server: McpServerItem }) {
     <Card className="w-full gap-4 py-4">
       <CardHeader className="px-4">
         <CardTitle className="flex min-w-0 items-center gap-2">
-          <Plug aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          <McpServerIcon
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground"
+          />
           <Text variant="title" className="truncate font-mono">
             {server.name}
           </Text>
@@ -56,7 +59,7 @@ export function McpServerCard({ server }: { server: McpServerItem }) {
               aria-label={`Compartir ${server.name}`}
               onClick={() => setShareOpen(true)}
             >
-              <Share className="size-3.5" />
+              <OrganizationIcon className="size-3.5" />
             </Button>
           </Hint>
           <Hint label="Reiniciar">
@@ -67,7 +70,7 @@ export function McpServerCard({ server }: { server: McpServerItem }) {
               disabled={restart.isPending}
               onClick={() => restart.mutate(server.id)}
             >
-              <Restart className="size-3.5" />
+              <RefreshIcon className="size-3.5" />
             </Button>
           </Hint>
         </CardAction>

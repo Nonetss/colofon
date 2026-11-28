@@ -24,22 +24,22 @@ interface SoftCardListUlProps extends UlProps {
 export function SoftCardList(
   props: SoftCardListDivProps | SoftCardListUlProps
 ) {
-  const { as = "div", className, children, ...rest } = props
-  const classes = cn(
-    "overflow-hidden rounded-xl border bg-card/40 divide-y",
-    className
-  )
-
-  if (as === "ul") {
+  if (props.as === "ul") {
+    const { as, className, children, ...rest } = props
     return (
-      <ul className={classes} {...(rest as UlProps)}>
+      <ul className={listClass(className)} {...rest}>
         {children}
       </ul>
     )
   }
+  const { as, className, children, ...rest } = props
   return (
-    <div className={classes} {...(rest as DivProps)}>
+    <div className={listClass(className)} {...rest}>
       {children}
     </div>
   )
+}
+
+function listClass(className: string | undefined): string {
+  return cn("overflow-hidden rounded-xl border bg-card/40 divide-y", className)
 }

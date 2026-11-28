@@ -199,7 +199,7 @@ export function getIcon<G extends IconGroup, K extends IconKey<G>>(
   group: G,
   key: K
 ): (typeof iconRegistry)[G][K] {
-  return iconRegistry[group][key] as (typeof iconRegistry)[G][K]
+  return iconRegistry[group][key]
 }
 
 /**
@@ -234,9 +234,9 @@ export function iconRef<G extends IconGroup, K extends IconKey<G>>(
 export function resolveIconRef(
   ref: IconRef
 ): ComponentType<{ className?: string }> {
-  const group = iconRegistry[ref.group] as Record<
+  const group: Record<
     string,
     ComponentType<{ className?: string }>
-  >
-  return group[ref.key as string]
+  > = iconRegistry[ref.group]
+  return group[ref.key]
 }

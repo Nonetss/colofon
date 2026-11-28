@@ -21,7 +21,7 @@ const CopyIcon = getIcon("actions", "copy")
 const CheckIcon = getIcon("controls", "check")
 const FullWidthIcon = getIcon("views", "fullWidth")
 const ReadingWidthIcon = getIcon("views", "readingWidth")
-const SyncIcon = getIcon("actions", "refresh")
+const RefreshIcon = getIcon("actions", "refresh")
 const tool = textVariants({ role: "compact", tone: "muted" })
 const toolButton =
   "group/tool inline-flex h-8 w-full items-center gap-2 rounded-md border border-input bg-background px-2.5 outline-none transition-colors hover:border-foreground/15 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -77,7 +77,7 @@ const link =
       "mb-6 disabled:opacity-60 data-done:border-primary/40 data-done:text-primary data-failed:border-destructive/40 data-failed:text-destructive",
     ]}
   >
-    <SyncIcon
+    <RefreshIcon
       aria-hidden
       className="size-3.5 shrink-0 group-disabled/tool:animate-spin"
     />

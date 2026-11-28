@@ -4,6 +4,7 @@ import {
   NO_VALUES,
   type QueryParamCodec,
   useQueryParam,
+  useTextQueryParam,
   valueListCodec,
 } from "@/hooks/use-query-param"
 
@@ -26,7 +27,7 @@ afterEach(() => {
 
 describe("useQueryParam", () => {
   test("starts from the default when the param is absent", () => {
-    const { result } = renderHook(() => useQueryParam("q", ""))
+    const { result } = renderHook(() => useTextQueryParam("q", ""))
     expect(result.current[0]).toBe("")
   })
 
@@ -42,7 +43,7 @@ describe("useQueryParam", () => {
   })
 
   test("drops the param once the value is back to the default", () => {
-    const { result } = renderHook(() => useQueryParam("q", ""))
+    const { result } = renderHook(() => useTextQueryParam("q", ""))
     act(() => result.current[1]("cron"))
     expect(searchParam("q")).toBe("cron")
 
@@ -51,7 +52,7 @@ describe("useQueryParam", () => {
   })
 
   test("resyncs on back/forward navigation", () => {
-    const { result } = renderHook(() => useQueryParam("q", ""))
+    const { result } = renderHook(() => useTextQueryParam("q", ""))
     act(() => {
       window.history.replaceState(null, "", "/crons?q=nightly")
       window.dispatchEvent(new window.Event("popstate"))

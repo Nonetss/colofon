@@ -13,10 +13,10 @@ import { foldText } from "@/lib/fold-text"
 import { getIcon } from "@/lib/icon-registry"
 import { cn } from "@/lib/utils"
 
-const FilterIcon = getIcon("views", "filterByValue")
+const FilterByValueIcon = getIcon("views", "filterByValue")
 const SortAscendingIcon = getIcon("views", "sortAscending")
 const SortDescendingIcon = getIcon("views", "sortDescending")
-const ChevronDown = getIcon("controls", "expand")
+const ExpandIcon = getIcon("controls", "expand")
 
 export interface DataTableFilterOption {
   value: string
@@ -235,7 +235,7 @@ export function DataTableColumnFilter({
           />
         }
       >
-        <FilterIcon className="size-3.5" />
+        <FilterByValueIcon className="size-3.5" />
       </PopoverTrigger>
     ) : (
       <PopoverTrigger
@@ -257,7 +257,7 @@ export function DataTableColumnFilter({
           {active ? (
             <span className="tabular-nums">{filter.selected.length}</span>
           ) : null}
-          <ChevronDown className="size-4 opacity-60" />
+          <ExpandIcon className="size-4 opacity-60" />
         </span>
       </PopoverTrigger>
     )

@@ -1,8 +1,8 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { Text } from "@/components/shared/brand/typography"
 import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
-import { UserAvatar } from "@/components/shared/user/avatar"
-import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options"
+import { UserAvatar } from "@/components/shared/user/user-avatar"
+import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options.definition"
 import type {
   OrganizationInvitation,
   OrganizationMember,

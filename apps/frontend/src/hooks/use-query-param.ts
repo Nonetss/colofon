@@ -49,18 +49,17 @@ function writeParam(key: string, raw: string | null) {
  * changes don't spam the back-button stack, and the param is dropped from the
  * URL entirely once the value equals `defaultValue` — "no filter" means no
  * query param rather than `?q=`. Real back/forward navigation and full Astro
- * page loads resync the value from the URL. Pass a `codec` to store
- * non-string values (numbers, booleans, ...); it defaults to storing the
- * string as-is.
+ * page loads resync the value from the URL. `codec` turns the value into the
+ * param's text and back; `useTextQueryParam` stores a string as-is.
  *
  * Only safe in `client:only` islands (assumes `window` is present on first
  * render) — matches this repo's rule that React components never render
  * server-side.
  */
-export function useQueryParam<T = string>(
+export function useQueryParam<T>(
   key: string,
   defaultValue: T,
-  codec: QueryParamCodec<T> = stringCodec as unknown as QueryParamCodec<T>
+  codec: QueryParamCodec<T>
 ): [T, (value: T) => void] {
   const [value, setValue] = useState<T>(() => {
     const raw = readParam(key)
@@ -92,4 +91,12 @@ export function useQueryParam<T = string>(
   )
 
   return [value, set]
+}
+
+/** `useQueryParam` for a text, stored as typed. */
+export function useTextQueryParam(
+  key: string,
+  defaultValue: string
+): [string, (value: string) => void] {
+  return useQueryParam(key, defaultValue, stringCodec)
 }

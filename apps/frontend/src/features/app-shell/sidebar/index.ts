@@ -1,4 +1,4 @@
 export {
   SECTION_SIDEBAR_ID,
-  SectionSidebarChrome,
+  SectionSidebar,
 } from "@/features/app-shell/sidebar/components/section-sidebar"

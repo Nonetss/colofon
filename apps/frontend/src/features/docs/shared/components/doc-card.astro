@@ -1,5 +1,5 @@
 ---
-import { surfaceVariants } from "@/components/shared/brand/surface"
+import { boxVariants } from "@/components/shared/brand/box"
 import { textVariants } from "@/components/shared/brand/typography"
 import { loadIcon } from "@/features/docs/shared/model/icon"
 import { getIcon } from "@/lib/icon-registry"
@@ -20,7 +20,7 @@ interface Props {
 // description, and a fact under a rule. The home and a section's pages use it.
 const { href, title, description, icon = null, meta, delay = 0 } = Astro.props
 const Icon = await loadIcon(icon)
-const ChevronRight = getIcon("controls", "chevronRight")
+const ChevronRightIcon = getIcon("controls", "chevronRight")
 ---
 
 <a
@@ -28,7 +28,7 @@ const ChevronRight = getIcon("controls", "chevronRight")
   style={`--dash-delay:${delay}ms`}
   class:list={[
     "group dash-enter flex min-w-0 flex-1 items-start gap-2.5 p-4",
-    surfaceVariants({ interactive: true }),
+    boxVariants({ interactive: true }),
   ]}
 >
   {Icon && <Icon aria-hidden className="size-5 shrink-0 text-primary" />}
@@ -57,7 +57,7 @@ const ChevronRight = getIcon("controls", "chevronRight")
       </span>
     )}
   </span>
-  <ChevronRight
+  <ChevronRightIcon
     aria-hidden
     className="size-4 shrink-0 text-muted-foreground transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-foreground"
   />

@@ -2,21 +2,21 @@ import type { AppRouterClient } from "@nonete/api/router"
 
 type ContentClient = AppRouterClient["v1"]["content"]
 
-export type OwnRepositories = Awaited<
+export type MyRepositories = Awaited<
   ReturnType<ContentClient["listMyRepositories"]>
 >
 
-export type OwnRepository = OwnRepositories[number]
+export type MyRepository = MyRepositories[number]
 
-export type CreateOwnRepositoryInput = Parameters<
+export type CreateMyRepositoryInput = Parameters<
   ContentClient["createMyRepository"]
 >[0]
 
-export type UpdateOwnRepositoryInput = Parameters<
+export type UpdateMyRepositoryInput = Parameters<
   ContentClient["updateMyRepository"]
 >[0]
 
-export type ShareOwnRepositoryInput = Parameters<
+export type ShareMyRepositoryInput = Parameters<
   ContentClient["shareMyRepository"]
 >[0]
 

@@ -1,5 +1,5 @@
 export { ApiKeyCreatedDialog } from "@/features/api-keys/manage/components/api-key-created-dialog"
-export { ApiKeyFormModal } from "@/features/api-keys/manage/components/api-key-form-modal"
+export { ApiKeyFormDialog } from "@/features/api-keys/manage/components/api-key-form-dialog"
 export { ApiKeyRenameDialog } from "@/features/api-keys/manage/components/api-key-rename-dialog"
 export {
   useApiKeyCreate,
@@ -7,6 +7,7 @@ export {
   useApiKeysList,
   useApiKeyUpdate,
 } from "@/features/api-keys/manage/hooks/use-api-keys"
+export { apiKeyName } from "@/features/api-keys/manage/model/key-name"
 export {
   KEY_PLACEHOLDER,
   skillsPrompt,

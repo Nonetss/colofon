@@ -25,7 +25,7 @@ import {
   visibleSidebarLinks,
 } from "@/lib/site-nav"
 
-const PanelLeftIcon = getIcon("views", "sidebar")
+const SidebarIcon = getIcon("views", "sidebar")
 const BackIcon = getIcon("navigation", "back")
 
 /** The element id `WithSidebar.astro` marks <body> with for the navbar. */
@@ -49,7 +49,7 @@ function collapseLabel(state: "expanded" | "collapsed"): string {
   return "Contraer menú"
 }
 
-interface SectionSidebarProps {
+interface SectionSidebarBodyProps {
   section: SidebarSection
   /** Shows the section's admin-only rows. */
   isAdmin: boolean
@@ -61,7 +61,7 @@ interface SectionSidebarProps {
  * from here). The island is persisted, so the current row is read from the
  * URL rather than from a prop frozen on the first page.
  */
-function SectionSidebarBody({ section, isAdmin }: SectionSidebarProps) {
+function SectionSidebarBody({ section, isAdmin }: SectionSidebarBodyProps) {
   const pathname = usePathname()
   const { state, toggleSidebar } = useSidebar()
   useMobileSheet(pathname)
@@ -142,7 +142,7 @@ function SectionSidebarBody({ section, isAdmin }: SectionSidebarProps) {
               className="text-muted-foreground"
               onClick={toggleSidebar}
             >
-              <PanelLeftIcon />
+              <SidebarIcon />
               <span>{collapseLabel(state)}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -153,7 +153,7 @@ function SectionSidebarBody({ section, isAdmin }: SectionSidebarProps) {
   )
 }
 
-interface SectionSidebarChromeProps extends SectionSidebarProps {
+interface SectionSidebarProps extends SectionSidebarBodyProps {
   /** Expanded or collapsed, from the `sidebar_state` cookie. */
   defaultOpen?: boolean
 }
@@ -162,11 +162,11 @@ interface SectionSidebarChromeProps extends SectionSidebarProps {
  * Persist island of `WithSidebar.astro`: provider and sidebar. The page is a
  * sibling slot so it fades on navigation without remounting this chrome.
  */
-export function SectionSidebarChrome({
+export function SectionSidebar({
   section,
   isAdmin,
   defaultOpen = true,
-}: SectionSidebarChromeProps) {
+}: SectionSidebarProps) {
   return (
     <SidebarProvider
       defaultOpen={defaultOpen}

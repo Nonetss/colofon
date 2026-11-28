@@ -4,7 +4,7 @@ import Layout from "@/layouts/Layout.astro"
 import { appSurfaces } from "@/lib/app-surfaces"
 import { getIcon } from "@/lib/icon-registry"
 
-const ArrowLeft = getIcon("navigation", "back")
+const BackIcon = getIcon("navigation", "back")
 ---
 
 <Layout title={appSurfaces["not-found"].title}>
@@ -29,7 +29,7 @@ const ArrowLeft = getIcon("navigation", "back")
         textVariants({ role: "status", tone: "muted" }),
       ]}
     >
-      <ArrowLeft className="size-3" aria-hidden="true" />
+      <BackIcon className="size-3" aria-hidden="true" />
       Volver al inicio
     </a>
   </main>

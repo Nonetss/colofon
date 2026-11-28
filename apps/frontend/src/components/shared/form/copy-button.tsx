@@ -5,8 +5,8 @@ import { getIcon } from "@/lib/icon-registry"
 import { notifySuccess } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
-const Check = getIcon("controls", "check")
-const Copy = getIcon("actions", "copy")
+const CheckIcon = getIcon("controls", "check")
+const CopyIcon = getIcon("actions", "copy")
 
 export type CopyButtonSize = "icon-xs" | "icon" | "icon-sm"
 
@@ -26,6 +26,16 @@ interface CopyButtonProps {
   /** Visual treatment. Defaults to `"ghost"`. */
   variant?: "ghost" | "outline"
   className?: string
+}
+
+function labelOf(
+  copied: boolean,
+  label: string,
+  copiedLabel: string | undefined
+): string {
+  if (!copied) return label
+  if (copiedLabel !== undefined) return copiedLabel
+  return `${label} (copiado)`
 }
 
 /**
@@ -52,8 +62,8 @@ export function CopyButton({
     }
   }
 
-  const Icon = copied ? Check : Copy
-  const displayedLabel = copied ? (copiedLabel ?? `${label} (copiado)`) : label
+  const Icon = copied ? CheckIcon : CopyIcon
+  const displayedLabel = labelOf(copied, label, copiedLabel)
 
   return (
     <Hint label={displayedLabel}>

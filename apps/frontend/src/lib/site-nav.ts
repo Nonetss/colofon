@@ -152,6 +152,22 @@ function isSearchableSurface(surface: AppSurface, isAdmin: boolean) {
   return !surface.adminOnly || isAdmin
 }
 
+/** A child surface belongs to its parent's section, a top one to its own. */
+function sectionIdOf(surface: AppSurface): SurfaceId {
+  if (surface.parentId !== undefined) return surface.parentId
+  return surface.id
+}
+
+function groupOf(
+  groups: Map<string, SiteNavSearchGroup>,
+  id: string,
+  label: string
+): SiteNavSearchGroup {
+  const group = groups.get(id)
+  if (group !== undefined) return group
+  return { label, items: [] }
+}
+
 /**
  * Destinations for the navbar surface search, projected from `app-surfaces`:
  * every concrete-path surface the user may see (no dynamic `[param]` routes,
@@ -165,13 +181,13 @@ export function getSearchableSurfaces(isAdmin: boolean): SiteNavSearchGroup[] {
 
   for (const surface of appSurfaceList) {
     if (!isSearchableSurface(surface, isAdmin)) continue
-    const sectionId = surface.parentId ?? surface.id
+    const sectionId = sectionIdOf(surface)
     const hasGroup =
       surface.parentId != null || getChildSurfaces(surface.id).length > 0
     let group = general
     if (hasGroup) {
       const label = appSurfaces[sectionId].label
-      group = sections.get(sectionId) ?? { label, items: [] }
+      group = groupOf(sections, sectionId, label)
       sections.set(sectionId, group)
     }
     group.items.push({

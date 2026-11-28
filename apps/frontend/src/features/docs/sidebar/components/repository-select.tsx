@@ -6,7 +6,13 @@ import {
   scopeValue,
 } from "@/features/docs/shared/public"
 
-export interface RepositorySelectProps {
+export /** The combobox clears to nothing, which means every repository. */
+function scopeOf(picked: string | undefined | null): string {
+  if (picked === undefined || picked === null) return ALL_SCOPE
+  return picked
+}
+
+interface RepositorySelectProps {
   repositories: readonly DocsRepository[]
   scope: DocsScope
   onChange: (value: string) => void
@@ -31,7 +37,7 @@ export function RepositorySelect({
     <SearchableCombobox
       options={options}
       value={value === ALL_SCOPE ? undefined : value}
-      onChange={(next) => onChange(next ?? ALL_SCOPE)}
+      onChange={(next) => onChange(scopeOf(next))}
       placeholder="Todos"
       searchPlaceholder="Buscar repositorio…"
       allLabel="Todos"

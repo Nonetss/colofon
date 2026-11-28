@@ -2,7 +2,7 @@ import { Fragment } from "react"
 import { textVariants } from "@/components/shared/brand/typography"
 import { getIcon } from "@/lib/icon-registry"
 
-const ChevronRight = getIcon("controls", "chevronRight")
+const ChevronRightIcon = getIcon("controls", "chevronRight")
 
 export interface SurfaceSearchLabelProps {
   label: string
@@ -31,7 +31,7 @@ export function SurfaceSearchLabel({ label, trail }: SurfaceSearchLabelProps) {
           >
             {crumb}
           </span>
-          <ChevronRight
+          <ChevronRightIcon
             aria-hidden
             className="size-3 shrink-0 text-muted-foreground"
           />

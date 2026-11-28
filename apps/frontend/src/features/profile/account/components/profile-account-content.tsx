@@ -4,27 +4,40 @@ import { Text } from "@/components/shared/brand/typography"
 import { MetadataDefinitionList } from "@/components/shared/data-display/metadata-cell"
 import { StatusTag } from "@/components/shared/data-display/status-dot"
 import { Hint } from "@/components/shared/feedback/hint"
-import { UserAvatar } from "@/components/shared/user/avatar"
+import { PageShell } from "@/components/shared/layout/page-shell"
+import { UserAvatar } from "@/components/shared/user/user-avatar"
 import { Button } from "@/components/ui/button"
-import { ChangePasswordDialog } from "@/features/profile/account/components/change-password-dialog"
-import { EditNameDialog } from "@/features/profile/account/components/edit-name-dialog"
+import { ProfileNameDialog } from "@/features/profile/account/components/profile-name-dialog"
+import { ProfilePasswordDialog } from "@/features/profile/account/components/profile-password-dialog"
 import { authClient } from "@/lib/auth-client"
 import { formatDate } from "@/lib/format"
 import { getIcon } from "@/lib/icon-registry"
 import { userDisplayName } from "@/lib/user-display"
 
-const Pencil = getIcon("actions", "edit")
+const EditIcon = getIcon("actions", "edit")
 
 export type ProfileAccountPageProps = {
   user: User
   session: Session
 }
 
+/** The role the admin plugin attaches to a user; `user` without one. */
+function roleOf(user: object): string {
+  if ("role" in user && typeof user.role === "string") return user.role
+  return "user"
+}
+
+/** The live session's user once it loads, else the server's. */
+function currentUser(session: { user: User } | null, initial: User): User {
+  if (session === null) return initial
+  return session.user
+}
+
 export function ProfileAccountContent({
   user: initialUser,
 }: ProfileAccountPageProps) {
   const { data: session } = authClient.useSession()
-  const user = session?.user ?? initialUser
+  const user = currentUser(session, initialUser)
 
   const [editNameOpen, setEditNameOpen] = useState(false)
   const [changePasswordOpen, setChangePasswordOpen] = useState(false)
@@ -33,9 +46,8 @@ export function ProfileAccountContent({
 
   const displayName = userDisplayName(user)
 
-  const role = (user as { role?: string }).role ?? "user"
-  const createdAt = (user as { createdAt?: string | Date }).createdAt
-  const emailVerified = (user as { emailVerified?: boolean }).emailVerified
+  const role = roleOf(user)
+  const { createdAt, emailVerified } = user
 
   const roleLabel =
     role === "admin"
@@ -45,112 +57,114 @@ export function ProfileAccountContent({
         : "Usuario"
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-8">
-      <div className="flex items-center gap-4">
-        <UserAvatar displayName={displayName} email={user.email} size="lg" />
-        <div className="min-w-0">
-          <Text as="h1" variant="display" className="truncate">
-            {displayName}
-          </Text>
-          <Text as="p" tone="muted" className="truncate">
-            {user.email}
-          </Text>
-          <Text
-            as="p"
-            variant="status"
-            tone="muted"
-            className="mt-1.5 flex items-center gap-2"
-          >
-            <StatusTag dotTone="primary">{roleLabel}</StatusTag>
-            {emailVerified ? (
-              <>
-                <span className="text-border">·</span>
-                Verificado
-              </>
-            ) : null}
-          </Text>
+    <PageShell>
+      <div className="flex min-h-0 flex-1 flex-col gap-8">
+        <div className="flex items-center gap-4">
+          <UserAvatar displayName={displayName} email={user.email} size="lg" />
+          <div className="min-w-0">
+            <Text as="h1" variant="display" className="truncate">
+              {displayName}
+            </Text>
+            <Text as="p" tone="muted" className="truncate">
+              {user.email}
+            </Text>
+            <Text
+              as="p"
+              variant="status"
+              tone="muted"
+              className="mt-1.5 flex items-center gap-2"
+            >
+              <StatusTag dotTone="primary">{roleLabel}</StatusTag>
+              {emailVerified ? (
+                <>
+                  <span className="text-border">·</span>
+                  Verificado
+                </>
+              ) : null}
+            </Text>
+          </div>
         </div>
+
+        <MetadataDefinitionList
+          columns={2}
+          context={{ displayName, user, createdAt }}
+          fields={[
+            {
+              key: "name",
+              label: "Nombre",
+              value: ({ displayName }) => displayName,
+              action: (
+                <Hint label="Editar nombre">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Editar nombre"
+                    onClick={() => setEditNameOpen(true)}
+                  >
+                    <EditIcon className="size-3.5" />
+                  </Button>
+                </Hint>
+              ),
+            },
+            {
+              key: "email",
+              label: "Email",
+              value: ({ user }) => user.email,
+            },
+            {
+              key: "password",
+              label: "Contraseña",
+              value: () => (
+                <>
+                  <span aria-hidden="true">••••••••</span>
+                  <span className="sr-only">Oculta</span>
+                </>
+              ),
+              action: (
+                <Hint label="Cambiar contraseña">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Cambiar contraseña"
+                    onClick={() => setChangePasswordOpen(true)}
+                  >
+                    <EditIcon className="size-3.5" />
+                  </Button>
+                </Hint>
+              ),
+            },
+            {
+              key: "id",
+              label: "ID de cuenta",
+              value: ({ user }) => (
+                <Text variant="data" className="select-all">
+                  {user.id}
+                </Text>
+              ),
+            },
+            {
+              key: "createdAt",
+              label: "Miembro desde",
+              hidden: ({ createdAt }) => !createdAt,
+              value: ({ createdAt }) => (
+                <span className="tabular-nums">
+                  {createdAt ? formatDate(createdAt) : null}
+                </span>
+              ),
+            },
+          ]}
+        />
+
+        <ProfileNameDialog
+          open={editNameOpen}
+          currentName={user.name ?? ""}
+          onOpenChange={setEditNameOpen}
+        />
+        <ProfilePasswordDialog
+          open={changePasswordOpen}
+          onOpenChange={setChangePasswordOpen}
+        />
       </div>
-
-      <MetadataDefinitionList
-        columns={2}
-        context={{ displayName, user, createdAt }}
-        fields={[
-          {
-            key: "name",
-            label: "Nombre",
-            value: ({ displayName }) => displayName,
-            action: (
-              <Hint label="Editar nombre">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Editar nombre"
-                  onClick={() => setEditNameOpen(true)}
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
-              </Hint>
-            ),
-          },
-          {
-            key: "email",
-            label: "Email",
-            value: ({ user }) => user.email,
-          },
-          {
-            key: "password",
-            label: "Contraseña",
-            value: () => (
-              <>
-                <span aria-hidden="true">••••••••</span>
-                <span className="sr-only">Oculta</span>
-              </>
-            ),
-            action: (
-              <Hint label="Cambiar contraseña">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Cambiar contraseña"
-                  onClick={() => setChangePasswordOpen(true)}
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
-              </Hint>
-            ),
-          },
-          {
-            key: "id",
-            label: "ID de cuenta",
-            value: ({ user }) => (
-              <Text variant="data" className="select-all">
-                {user.id}
-              </Text>
-            ),
-          },
-          {
-            key: "createdAt",
-            label: "Miembro desde",
-            hidden: ({ createdAt }) => !createdAt,
-            value: ({ createdAt }) => (
-              <span className="tabular-nums">
-                {createdAt ? formatDate(createdAt) : null}
-              </span>
-            ),
-          },
-        ]}
-      />
-
-      <EditNameDialog
-        open={editNameOpen}
-        currentName={user.name ?? ""}
-        onOpenChange={setEditNameOpen}
-      />
-      <ChangePasswordDialog
-        open={changePasswordOpen}
-        onOpenChange={setChangePasswordOpen}
-      />
-    </div>
+    </PageShell>
   )
 }

@@ -26,6 +26,15 @@ export type PreparedAccess = {
   credentialId: string | null | undefined
 }
 
+/** What the user picked, or the choice the form starts with. */
+function chosenOr(
+  picked: CredentialChoice | null,
+  starting: CredentialChoice
+): CredentialChoice {
+  if (picked !== null) return picked
+  return starting
+}
+
 /**
  * The login of a repository form: which saved credential it clones with.
  * Without a server that can store credentials, a username and token go
@@ -53,7 +62,7 @@ export function useRepositoryAccess({
   const hostUrl = url.trim() === "" ? (repository?.url ?? "") : url.trim()
   const matching = credentialsForUrl(credentials?.credentials ?? [], hostUrl)
   const current = repository?.credentialId ?? null
-  const choice = picked ?? defaultChoice(matching, current)
+  const choice = chosenOr(picked, defaultChoice(matching, current))
 
   /** The URL as the branches and folders reads take it. */
   const readUrl = saving

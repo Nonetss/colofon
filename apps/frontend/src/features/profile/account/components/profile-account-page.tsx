@@ -1,4 +1,3 @@
-import { PageShell } from "@/components/shared/layout/page-shell"
 import {
   ProfileAccountContent,
   type ProfileAccountPageProps,
@@ -8,9 +7,7 @@ import { QueryProvider } from "@/providers/query-provider"
 export function ProfileAccountPage(props: ProfileAccountPageProps) {
   return (
     <QueryProvider>
-      <PageShell>
-        <ProfileAccountContent {...props} />
-      </PageShell>
+      <ProfileAccountContent {...props} />
     </QueryProvider>
   )
 }

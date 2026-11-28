@@ -67,6 +67,12 @@ function asFieldValue<TValue>(value: unknown): TValue {
   return value as TValue
 }
 
+/** A text field's value; its descriptor only binds string keys. */
+function textOf(value: unknown): string {
+  if (typeof value === "string") return value
+  return ""
+}
+
 function DialogField<TValues extends object>({
   descriptor,
   form,
@@ -84,7 +90,7 @@ function DialogField<TValues extends object>({
         <div className="flex items-center gap-2">
           <Checkbox
             id={id}
-            checked={value as boolean}
+            checked={value === true}
             onCheckedChange={(checked) =>
               onChange(
                 asFieldValue<TValues[FieldKey<TValues, boolean>]>(
@@ -112,7 +118,7 @@ function DialogField<TValues extends object>({
       {descriptor.kind === "textarea" ? (
         <Textarea
           id={id}
-          value={value as string}
+          value={textOf(value)}
           onChange={(event) =>
             onChange(
               asFieldValue<TValues[FieldKey<TValues, string>]>(
@@ -130,7 +136,7 @@ function DialogField<TValues extends object>({
       ) : descriptor.kind === "select" ? (
         <Select
           items={descriptor.options}
-          value={value as string}
+          value={textOf(value)}
           onValueChange={(next) =>
             onChange(
               asFieldValue<TValues[FieldKey<TValues, string>]>(next ?? "")
@@ -152,7 +158,7 @@ function DialogField<TValues extends object>({
         <Input
           id={id}
           type={descriptor.kind}
-          value={value as string}
+          value={textOf(value)}
           onChange={(event) =>
             onChange(
               asFieldValue<TValues[FieldKey<TValues, string>]>(

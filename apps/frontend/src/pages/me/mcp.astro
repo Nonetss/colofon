@@ -10,6 +10,6 @@ if (Astro.locals.user !== null && !isAdminUser(Astro.locals.user)) {
 }
 ---
 
-<WithSidebar title={appSurfaces["profile-mcp"].title} section="profile">
+<WithSidebar title={appSurfaces["profile-mcp-servers"].title} section="profile">
   <ProfileMcpServersPage client:only="react" />
 </WithSidebar>
