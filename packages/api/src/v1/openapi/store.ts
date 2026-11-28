@@ -1,0 +1,653 @@
+import { db } from "@nonete/db"
+import {
+  type OpenApi,
+  type OpenApiCredential,
+  openApi,
+  openApiCredential,
+} from "@nonete/db/schema"
+import { and, eq } from "drizzle-orm"
+import type { z } from "zod"
+import { errors } from "#errors"
+import { toIso, toIsoOrNull } from "#shared/dates"
+import { assertFound } from "#shared/not-found"
+import {
+  organizationsOf,
+  type SharedOrganization,
+} from "#shared/organization-shares"
+import {
+  apiStatusOf,
+  assertSharedApiNameFree,
+  credentialOf,
+  type SharedApi,
+  sharedApiAddress,
+} from "#v1/openapi/access"
+import {
+  type ApiCredentialSecret,
+  applicationOf,
+  type CredentialApplication,
+  type CredentialKind,
+  columnsOf,
+  decryptApiCredential,
+  encryptApiCredential,
+  isCredentialKind,
+} from "#v1/openapi/credential"
+import {
+  DEFAULT_DOWNLOAD_OPTIONS,
+  type DownloadOptions,
+  downloadDocument,
+  effectiveBaseUrl,
+  type ReadDocument,
+  readDocument,
+  sameOrigin,
+} from "#v1/openapi/document"
+import type { openApiInput } from "#v1/openapi/input"
+import type { openApiOutput } from "#v1/openapi/output"
+
+// Writing the caller's own APIs, each with its own credential, for the
+// procedures (`handler.ts`) and the MCP's `api_save` and `api_delete`
+// (`executor.ts`) alike: every write filters
+// by owner, so another user's API reads as not found, and a member of an
+// organization one is shared with only lists it, reads its operations and
+// calls it from the MCP. Saving an API downloads its document first, so a
+// URL that doesn't hold one is refused before anything is stored;
+// refreshing it keeps the stored document when the download fails. The
+// credential's token, value or password goes in encrypted and never comes
+// out.
+
+type ApiOutput = z.infer<typeof openApiOutput.api>
+type SharedApiOutput = z.infer<typeof openApiOutput.sharedApi>
+export type UpdateInput = z.infer<typeof openApiInput.update>
+type CredentialUpdate = NonNullable<UpdateInput["credential"]>
+
+const NOT_FOUND = "API no encontrada"
+const DUPLICATE_NAME = "Ya tienes una API con ese nombre"
+const NO_BASE_URL =
+  "El documento no declara ningún servidor: escribe la URL base de la API"
+
+function kindOf(kind: string): CredentialKind {
+  if (isCredentialKind(kind)) return kind
+  return "bearer"
+}
+
+/** What both lists show of an API. */
+function apiFields(row: OpenApi, credential: OpenApiCredential | null) {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    effectiveBaseUrl: effectiveBaseUrl(row),
+    title: row.title,
+    version: row.version,
+    operationCount: row.operationCount,
+    fetchedAt: toIso(row.fetchedAt),
+    hasCredential: credential !== null,
+    allowWrite: row.allowWrite,
+    status: apiStatusOf(credential),
+    lastUsedAt: toIsoOrNull(row.lastUsedAt),
+  }
+}
+
+/** Where a credential goes: never its secret part. */
+function credentialPlace(credential: OpenApiCredential | null) {
+  if (credential === null) return null
+  return {
+    kind: kindOf(credential.kind),
+    headerName: credential.headerName,
+    paramName: credential.paramName,
+    username: credential.username,
+  }
+}
+
+export function toApi(
+  row: OpenApi,
+  credential: OpenApiCredential | null,
+  organizations: SharedOrganization[]
+): ApiOutput {
+  return {
+    ...apiFields(row, credential),
+    specUrl: row.specUrl,
+    baseUrl: row.baseUrl,
+    fetchError: row.fetchError,
+    fetchErrorAt: toIsoOrNull(row.fetchErrorAt),
+    credential: credentialPlace(credential),
+    organizations,
+    createdAt: toIso(row.createdAt),
+    updatedAt: toIso(row.updatedAt),
+  }
+}
+
+export function toSharedApi(
+  shared: SharedApi,
+  byApi: Map<string, OpenApiCredential>
+): SharedApiOutput {
+  return {
+    ...apiFields(shared.api, credentialOf(byApi, shared.api.id)),
+    organization: shared.organization,
+    ownerName: shared.ownerName,
+    address: sharedApiAddress(shared),
+  }
+}
+
+/** One of `userId`'s APIs, with its credential and its shares. */
+export async function findOwned(userId: string, id: string) {
+  const row = await db.query.openApi.findFirst({
+    where: { id, userId },
+    with: { credential: true, shares: { with: { organization: true } } },
+  })
+  return assertFound(row, NOT_FOUND)
+}
+
+async function assertNameFree(
+  userId: string,
+  name: string,
+  exceptId: string | null
+): Promise<void> {
+  const [existing] = await db
+    .select({ id: openApi.id })
+    .from(openApi)
+    .where(and(eq(openApi.userId, userId), eq(openApi.name, name)))
+  if (existing && existing.id !== exceptId) {
+    throw errors.CONFLICT({ message: DUPLICATE_NAME })
+  }
+}
+
+function storedSecret(
+  credential: OpenApiCredential | null
+): ApiCredentialSecret | null {
+  if (credential === null) return null
+  return decryptApiCredential(credential)
+}
+
+/** The update's part, else the stored one, else a refusal saying which. */
+function partOf(
+  written: string | undefined,
+  stored: string | null,
+  message: string
+): string {
+  if (written !== undefined) return written
+  if (stored !== null) return stored
+  throw errors.BAD_REQUEST({ message })
+}
+
+/** The stored secret part of a credential of `kind`, if it is one. */
+function storedSecretText(
+  stored: ApiCredentialSecret | null,
+  kind: CredentialKind
+): string | null {
+  if (stored === null || stored.kind !== kind) return null
+  if (stored.kind === "bearer") return stored.token
+  if (stored.kind === "basic") return stored.password
+  return stored.value
+}
+
+/** A plain column of the stored credential, kept only within its kind. */
+function storedColumn(
+  current: OpenApiCredential | null,
+  kind: CredentialKind,
+  column: "headerName" | "paramName" | "username"
+): string | null {
+  if (current === null || current.kind !== kind) return null
+  return current[column]
+}
+
+/**
+ * The credential after an update: what the update writes replaces the
+ * stored part, what it leaves out keeps it, and a new or changed kind needs
+ * it all.
+ */
+function mergedSecret(
+  update: CredentialUpdate,
+  current: OpenApiCredential | null
+): ApiCredentialSecret {
+  const stored = storedSecretText(storedSecret(current), update.kind)
+  if (update.kind === "bearer") {
+    return {
+      kind: "bearer",
+      token: partOf(
+        update.token,
+        stored,
+        "Escribe el token: no hay uno guardado"
+      ),
+    }
+  }
+  if (update.kind === "basic") {
+    return {
+      kind: "basic",
+      username: partOf(
+        update.username,
+        storedColumn(current, "basic", "username"),
+        "Escribe el usuario"
+      ),
+      password: partOf(
+        update.password,
+        stored,
+        "Escribe la contraseña: no hay una guardada"
+      ),
+    }
+  }
+  const value = partOf(
+    update.value,
+    stored,
+    "Escribe el valor: no hay uno guardado"
+  )
+  if (update.kind === "header") {
+    return {
+      kind: "header",
+      headerName: partOf(
+        update.headerName,
+        storedColumn(current, "header", "headerName"),
+        "Escribe el nombre de la cabecera"
+      ),
+      value,
+    }
+  }
+  return {
+    kind: "query",
+    paramName: partOf(
+      update.paramName,
+      storedColumn(current, "query", "paramName"),
+      "Escribe el nombre del parámetro"
+    ),
+    value,
+  }
+}
+
+/**
+ * How the download carries `secret`: only to the API's own origin, and only
+ * when that origin is known before reading the document.
+ */
+function downloadCredential(
+  specUrl: string,
+  knownBaseUrl: string | null,
+  secret: ApiCredentialSecret | null,
+  label: string
+): CredentialApplication | null {
+  if (secret === null || knownBaseUrl === null) return null
+  if (!sameOrigin(specUrl, knownBaseUrl)) return null
+  return applicationOf(secret, label)
+}
+
+type Fetched = { ok: true; read: ReadDocument } | { ok: false; message: string }
+
+/** Why a download was refused, with a hint when the credential stayed home. */
+function refusalOf(
+  message: string,
+  status: number | null,
+  credentialHeld: boolean
+): string {
+  if (!credentialHeld || (status !== 401 && status !== 403)) return message
+  return `${message}. Si el documento necesita la credencial, escribe la URL base de la API: la credencial solo se envía a su mismo origen`
+}
+
+type DocumentSource = {
+  specUrl: string
+  knownBaseUrl: string | null
+  secret: ApiCredentialSecret | null
+  name: string
+}
+
+/** Downloads and reads the document at `source.specUrl`. */
+async function fetchDocument(
+  source: DocumentSource,
+  options: DownloadOptions
+): Promise<Fetched> {
+  const application = downloadCredential(
+    source.specUrl,
+    source.knownBaseUrl,
+    source.secret,
+    source.name
+  )
+  const downloaded = await downloadDocument(
+    source.specUrl,
+    application,
+    options
+  )
+  if (!downloaded.ok) {
+    const held = source.secret !== null && application === null
+    return {
+      ok: false,
+      message: refusalOf(downloaded.message, downloaded.status, held),
+    }
+  }
+  return readDocument(downloaded.text, source.specUrl)
+}
+
+/** The read document, or a refusal saying why it couldn't be stored. */
+function storedDocument(fetched: Fetched, baseUrl: string | null) {
+  if (!fetched.ok) throw errors.BAD_REQUEST({ message: fetched.message })
+  if (baseUrl === null && fetched.read.serverUrl === null) {
+    throw errors.BAD_REQUEST({ message: NO_BASE_URL })
+  }
+  return fetched.read
+}
+
+function documentColumns(read: ReadDocument) {
+  return {
+    document: read.document,
+    title: read.title,
+    version: read.version,
+    serverUrl: read.serverUrl,
+    operationCount: read.operationCount,
+    fetchedAt: new Date(),
+    fetchError: null,
+    fetchErrorAt: null,
+  }
+}
+
+/** The base URL an update leaves. */
+function baseUrlAfter(
+  update: string | null | undefined,
+  current: OpenApi
+): string | null {
+  if (update !== undefined) return update
+  return current.baseUrl
+}
+
+/** What an update does with the credential, decided before writing. */
+type CredentialChange =
+  | { kind: "keep"; secret: ApiCredentialSecret | null }
+  | { kind: "remove" }
+  | { kind: "write"; secret: ApiCredentialSecret }
+
+function credentialChangeOf(
+  update: CredentialUpdate | null | undefined,
+  current: OpenApiCredential | null
+): CredentialChange {
+  if (update === undefined) {
+    return { kind: "keep", secret: storedSecret(current) }
+  }
+  if (update === null) return { kind: "remove" }
+  return { kind: "write", secret: mergedSecret(update, current) }
+}
+
+function secretAfter(change: CredentialChange): ApiCredentialSecret | null {
+  if (change.kind === "remove") return null
+  return change.secret
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+function writtenCredential(
+  row: OpenApiCredential | undefined
+): OpenApiCredential {
+  if (row) return row
+  throw errors.INTERNAL_SERVER_ERROR({
+    message: "API credential write returned no row",
+  })
+}
+
+function writtenRow(row: OpenApi | undefined): OpenApi {
+  if (row) return row
+  throw errors.INTERNAL_SERVER_ERROR({ message: "API write returned no row" })
+}
+
+async function insertCredential(
+  tx: Tx,
+  api: OpenApi,
+  secret: ApiCredentialSecret
+): Promise<OpenApiCredential> {
+  // Generated here so the ciphertext can be bound to the row's id.
+  const id = crypto.randomUUID()
+  const [row] = await tx
+    .insert(openApiCredential)
+    .values({
+      id,
+      apiId: api.id,
+      userId: api.userId,
+      ...columnsOf(secret),
+      ciphertext: encryptApiCredential(secret, { id, userId: api.userId }),
+    })
+    .returning()
+  return writtenCredential(row)
+}
+
+/** Writes `change` for the API `api` inside `tx`. */
+async function writeCredential(
+  tx: Tx,
+  api: OpenApi,
+  current: OpenApiCredential | null,
+  change: CredentialChange
+): Promise<OpenApiCredential | null> {
+  if (change.kind === "keep") return current
+  if (change.kind === "remove") {
+    await tx
+      .delete(openApiCredential)
+      .where(eq(openApiCredential.apiId, api.id))
+    return null
+  }
+  if (current === null) return insertCredential(tx, api, change.secret)
+  const [row] = await tx
+    .update(openApiCredential)
+    .set({
+      ...columnsOf(change.secret),
+      ciphertext: encryptApiCredential(change.secret, current),
+    })
+    .where(eq(openApiCredential.id, current.id))
+    .returning()
+  return writtenCredential(row)
+}
+
+/**
+ * The document columns an update writes: a new document when the spec URL
+ * changed, else none, after checking the API still has a base URL.
+ */
+async function documentAfter(
+  input: UpdateInput,
+  current: OpenApi,
+  secret: ApiCredentialSecret | null,
+  options: DownloadOptions
+) {
+  const baseUrl = baseUrlAfter(input.baseUrl, current)
+  const specUrl = input.specUrl
+  if (specUrl === undefined || specUrl === current.specUrl) {
+    if (baseUrl === null && current.serverUrl === null) {
+      throw errors.BAD_REQUEST({ message: NO_BASE_URL })
+    }
+    return {}
+  }
+  const fetched = await fetchDocument(
+    {
+      specUrl,
+      knownBaseUrl: effectiveBaseUrl({ baseUrl, serverUrl: current.serverUrl }),
+      secret,
+      name: current.name,
+    },
+    options
+  )
+  return documentColumns(storedDocument(fetched, baseUrl))
+}
+
+/** What a refresh writes: the new document, or the failure beside the old. */
+function refreshedColumns(fetched: Fetched, baseUrl: string | null) {
+  if (!fetched.ok) {
+    return { fetchError: fetched.message, fetchErrorAt: new Date() }
+  }
+  if (baseUrl === null && fetched.read.serverUrl === null) {
+    return { fetchError: NO_BASE_URL, fetchErrorAt: new Date() }
+  }
+  return documentColumns(fetched.read)
+}
+
+export async function createApi(
+  userId: string,
+  input: z.infer<typeof openApiInput.create>,
+  options: DownloadOptions = DEFAULT_DOWNLOAD_OPTIONS
+) {
+  await assertNameFree(userId, input.name, null)
+  const secret = input.credential
+  const read = storedDocument(
+    await fetchDocument(
+      {
+        specUrl: input.specUrl,
+        knownBaseUrl: input.baseUrl,
+        secret,
+        name: input.name,
+      },
+      options
+    ),
+    input.baseUrl
+  )
+  return await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(openApi)
+      .values({
+        userId,
+        name: input.name,
+        description: input.description,
+        specUrl: input.specUrl,
+        baseUrl: input.baseUrl,
+        allowWrite: input.allowWrite,
+        ...documentColumns(read),
+      })
+      .returning()
+    const api = writtenRow(row)
+    if (secret === null) return toApi(api, null, [])
+    return toApi(api, await insertCredential(tx, api, secret), [])
+  })
+}
+
+export async function updateApi(
+  userId: string,
+  input: UpdateInput,
+  options: DownloadOptions = DEFAULT_DOWNLOAD_OPTIONS
+) {
+  const current = await findOwned(userId, input.id)
+  const organizations = organizationsOf(current.shares)
+  if (input.name !== undefined && input.name !== current.name) {
+    await assertNameFree(userId, input.name, current.id)
+    await assertSharedApiNameFree(
+      input.name,
+      organizations.map((each) => each.id),
+      current.id
+    )
+  }
+  const change = credentialChangeOf(input.credential, current.credential)
+  const fetched = await documentAfter(
+    input,
+    current,
+    secretAfter(change),
+    options
+  )
+  return await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(openApi)
+      .set({
+        ...(input.name !== undefined && { name: input.name }),
+        ...(input.description !== undefined && {
+          description: input.description,
+        }),
+        ...(input.specUrl !== undefined && { specUrl: input.specUrl }),
+        ...(input.baseUrl !== undefined && { baseUrl: input.baseUrl }),
+        ...(input.allowWrite !== undefined && {
+          allowWrite: input.allowWrite,
+        }),
+        ...fetched,
+      })
+      .where(and(eq(openApi.id, current.id), eq(openApi.userId, userId)))
+      .returning()
+    const api = writtenRow(row)
+    const credential = await writeCredential(
+      tx,
+      api,
+      current.credential,
+      change
+    )
+    return toApi(api, credential, organizations)
+  })
+}
+
+export async function refreshApi(
+  userId: string,
+  input: z.infer<typeof openApiInput.refresh>,
+  options: DownloadOptions = DEFAULT_DOWNLOAD_OPTIONS
+) {
+  const current = await findOwned(userId, input.id)
+  const fetched = await fetchDocument(
+    {
+      specUrl: current.specUrl,
+      knownBaseUrl: effectiveBaseUrl(current),
+      secret: storedSecret(current.credential),
+      name: current.name,
+    },
+    options
+  )
+  const [row] = await db
+    .update(openApi)
+    .set(refreshedColumns(fetched, current.baseUrl))
+    .where(and(eq(openApi.id, current.id), eq(openApi.userId, userId)))
+    .returning()
+  return toApi(
+    writtenRow(row),
+    current.credential,
+    organizationsOf(current.shares)
+  )
+}
+
+export async function deleteApi(
+  userId: string,
+  input: z.infer<typeof openApiInput.delete>
+) {
+  const [row] = await db
+    .delete(openApi)
+    .where(and(eq(openApi.id, input.id), eq(openApi.userId, userId)))
+    .returning({ id: openApi.id })
+  const deleted = assertFound(row, NOT_FOUND)
+  return { id: deleted.id, success: true }
+}
+
+/** A new API's whole credential: every part of its kind must be given. */
+function newCredentialOf(
+  credential: CredentialUpdate | null | undefined
+): ApiCredentialSecret | null {
+  if (credential === undefined || credential === null) return null
+  return mergedSecret(credential, null)
+}
+
+/** The fields `api_save` may write; `specUrl` is needed to create. */
+export type SaveApiInput = Omit<UpdateInput, "id" | "name"> & { name: string }
+
+/**
+ * Creates the caller's API `name`, or updates it when they already have
+ * one: what `input` leaves out is kept, as `updateApi` does.
+ */
+export async function saveApiByName(
+  userId: string,
+  input: SaveApiInput,
+  options: DownloadOptions = DEFAULT_DOWNLOAD_OPTIONS
+) {
+  const existing = await db.query.openApi.findFirst({
+    where: { userId, name: input.name },
+  })
+  if (existing !== undefined) {
+    const { name: _name, ...changes } = input
+    return {
+      created: false,
+      api: await updateApi(userId, { ...changes, id: existing.id }, options),
+    }
+  }
+  if (input.specUrl === undefined) {
+    throw errors.BAD_REQUEST({
+      message: `No tienes ninguna API llamada ${input.name}: para crearla, da la URL de su documento OpenAPI (specUrl)`,
+    })
+  }
+  const api = await createApi(
+    userId,
+    {
+      name: input.name,
+      description: input.description ?? null,
+      specUrl: input.specUrl,
+      baseUrl: input.baseUrl ?? null,
+      credential: newCredentialOf(input.credential),
+      allowWrite: input.allowWrite ?? false,
+    },
+    options
+  )
+  return { created: true, api }
+}
+
+/** Deletes the caller's API `name`, with its credential and shares. */
+export async function deleteApiByName(userId: string, name: string) {
+  const existing = await db.query.openApi.findFirst({ where: { userId, name } })
+  const found = assertFound(existing, `No tienes ninguna API llamada ${name}`)
+  return await deleteApi(userId, { id: found.id })
+}

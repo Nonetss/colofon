@@ -34,6 +34,7 @@
     "@orpc/publisher": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
+    "@scalar/openapi-parser": "0.29.21",
     "@types/hast": "catalog:",
     "dotenv": "catalog:",
     "drizzle-orm": "catalog:",
@@ -42,6 +43,7 @@
     "mdast-util-to-markdown": "^2.2.0",
     "pino": "catalog:",
     "ssh2": "1.16.0",
+    "yaml": "^2.9.1",
     "zod": "catalog:"
   },
   "devDependencies": {

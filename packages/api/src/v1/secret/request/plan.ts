@@ -38,7 +38,7 @@ export type RequestMethod = (typeof REQUEST_METHODS)[number]
 const READ_METHODS: readonly RequestMethod[] = ["GET", "HEAD", "OPTIONS"]
 
 /** Headers that would let a request reach another host than its URL's. */
-const FORBIDDEN_HEADERS = [
+export const FORBIDDEN_HEADERS = [
   "host",
   "connection",
   "content-length",
@@ -123,7 +123,7 @@ function isReadMethod(method: RequestMethod): boolean {
   return READ_METHODS.includes(method)
 }
 
-function isForbiddenHeader(name: string): boolean {
+export function isForbiddenHeader(name: string): boolean {
   const lower = name.toLowerCase()
   return FORBIDDEN_HEADERS.some((header) => header === lower)
 }

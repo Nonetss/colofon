@@ -1,0 +1,253 @@
+import { describe, expect, test } from "bun:test"
+import { applicationOf } from "#v1/openapi/credential"
+import {
+  type DownloadOptions,
+  downloadDocument,
+  effectiveBaseUrl,
+  readDocument,
+  serverUrlOf,
+} from "#v1/openapi/document"
+
+const SPEC_URL = "https://api.tiempo.example/openapi.json"
+
+type Sent = { url: string; headers: Headers; redirect: string | undefined }
+
+/** Download options whose fetch answers `responses` in order. */
+function fakeFetch(...responses: Response[]) {
+  const sent: Sent[] = []
+  const options: DownloadOptions = {
+    fetch: async (url, init) => {
+      sent.push({
+        url,
+        headers: new Headers(init.headers),
+        redirect: init.redirect,
+      })
+      const next = responses.shift()
+      if (next === undefined) throw new Error("no response queued")
+      return next
+    },
+    timeoutMs: 1000,
+    maxBytes: 1024,
+    maxRedirects: 2,
+  }
+  return { options, sent }
+}
+
+function redirectTo(location: string): Response {
+  return new Response(null, { status: 302, headers: { location } })
+}
+
+const bearer = applicationOf({ kind: "bearer", token: "token-largo" }, "g")
+
+describe("downloadDocument", () => {
+  test("returns the body of a 2xx answer", async () => {
+    const { options, sent } = fakeFetch(new Response('{"openapi":"3.1.0"}'))
+
+    expect(await downloadDocument(SPEC_URL, null, options)).toEqual({
+      ok: true,
+      text: '{"openapi":"3.1.0"}',
+    })
+    expect(sent[0]?.redirect).toBe("manual")
+    expect(sent[0]?.headers.get("authorization")).toBeNull()
+  })
+
+  test("follows redirects without a credential, up to the limit", async () => {
+    const { options, sent } = fakeFetch(
+      redirectTo("/v2/openapi.json"),
+      new Response("{}")
+    )
+
+    expect((await downloadDocument(SPEC_URL, null, options)).ok).toBe(true)
+    expect(sent[1]?.url).toBe("https://api.tiempo.example/v2/openapi.json")
+
+    const looping = fakeFetch(
+      redirectTo("/a"),
+      redirectTo("/b"),
+      redirectTo("/c")
+    )
+    const result = await downloadDocument(SPEC_URL, null, looping.options)
+    expect(result).toEqual({
+      ok: false,
+      message: "La dirección del documento redirige más de 2 veces",
+      status: 302,
+    })
+  })
+
+  test("with a credential, sends it and follows no redirect", async () => {
+    const { options, sent } = fakeFetch(redirectTo("https://otro.example/x"))
+
+    const result = await downloadDocument(SPEC_URL, bearer, options)
+
+    expect(result.ok).toBe(false)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.headers.get("authorization")).toBe("Bearer token-largo")
+  })
+
+  test("a query credential goes in the URL", async () => {
+    const { options, sent } = fakeFetch(new Response("{}"))
+    const query = applicationOf(
+      { kind: "query", paramName: "api_key", value: "valor-largo" },
+      "t"
+    )
+
+    await downloadDocument(SPEC_URL, query, options)
+
+    expect(sent[0]?.url).toBe(`${SPEC_URL}?api_key=valor-largo`)
+  })
+
+  test("an error status says which", async () => {
+    const { options } = fakeFetch(new Response("no", { status: 503 }))
+
+    expect(await downloadDocument(SPEC_URL, null, options)).toEqual({
+      ok: false,
+      message: "La dirección del documento respondió 503",
+      status: 503,
+    })
+  })
+
+  test("a body over the cap is refused", async () => {
+    const { options } = fakeFetch(new Response("x".repeat(2048)))
+
+    const result = await downloadDocument(SPEC_URL, null, options)
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.message).toContain("ocupa más de")
+  })
+
+  test("a failure to connect is described with the credential masked", async () => {
+    const options: DownloadOptions = {
+      fetch: async () => {
+        throw new Error("refused token-largo")
+      },
+      timeoutMs: 1000,
+      maxBytes: 1024,
+      maxRedirects: 0,
+    }
+
+    const result = await downloadDocument(SPEC_URL, bearer, options)
+
+    expect(result).toEqual({
+      ok: false,
+      message: "No se pudo descargar el documento: refused [credential:g]",
+      status: null,
+    })
+  })
+})
+
+describe("readDocument", () => {
+  test("reads a JSON OpenAPI 3.1 document with its title, version and server", () => {
+    const text = JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Tiempo", version: "2.0" },
+      servers: [{ url: "https://api.tiempo.example/v2" }],
+      paths: { "/forecast": { get: {} }, "/stations": { get: {}, post: {} } },
+    })
+
+    const result = readDocument(text, SPEC_URL)
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.read).toMatchObject({
+      title: "Tiempo",
+      version: "2.0",
+      serverUrl: "https://api.tiempo.example/v2",
+      operationCount: 3,
+    })
+  })
+
+  test("reads YAML", () => {
+    const text = [
+      "openapi: 3.0.3",
+      "info: { title: Tiempo, version: '1' }",
+      "paths:",
+      "  /forecast:",
+      "    get: {}",
+    ].join("\n")
+
+    const result = readDocument(text, SPEC_URL)
+
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.read.operationCount).toBe(1)
+  })
+
+  test("upgrades Swagger 2.0 and takes its server from host, basePath and schemes", () => {
+    const text = JSON.stringify({
+      swagger: "2.0",
+      info: { title: "Viejo", version: "1" },
+      host: "legacy.example",
+      basePath: "/api",
+      schemes: ["https"],
+      paths: {
+        "/users/{id}": {
+          get: {
+            parameters: [
+              { name: "id", in: "path", required: true, type: "string" },
+            ],
+            responses: { 200: { description: "ok" } },
+          },
+        },
+      },
+    })
+
+    const result = readDocument(text, SPEC_URL)
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.read.serverUrl).toBe("https://legacy.example/api")
+    expect(result.read.document.openapi).toStartWith("3.1")
+    expect(result.read.operationCount).toBe(1)
+  })
+
+  test("refuses an HTML page and an unsupported version", () => {
+    const html = readDocument("<html><body>Hola</body></html>", SPEC_URL)
+    expect(html.ok).toBe(false)
+    if (!html.ok)
+      expect(html.message).toContain("no tiene un documento OpenAPI")
+
+    const old = readDocument('{"swagger":"1.2"}', SPEC_URL)
+    expect(old.ok).toBe(false)
+    if (!old.ok) expect(old.message).toContain("1.2")
+
+    const future = readDocument('{"openapi":"4.0.0"}', SPEC_URL)
+    expect(future.ok).toBe(false)
+    if (!future.ok) expect(future.message).toContain("4.0.0")
+  })
+})
+
+describe("base URLs", () => {
+  test("a relative server resolves against the spec URL and takes its variables' defaults", () => {
+    expect(serverUrlOf({ servers: [{ url: "/v2" }] }, SPEC_URL)).toBe(
+      "https://api.tiempo.example/v2"
+    )
+    expect(
+      serverUrlOf(
+        {
+          servers: [
+            {
+              url: "https://{region}.tiempo.example/{version}",
+              variables: {
+                region: { default: "eu" },
+                version: { default: "v3" },
+              },
+            },
+          ],
+        },
+        SPEC_URL
+      )
+    ).toBe("https://eu.tiempo.example/v3")
+  })
+
+  test("no server, or one that isn't http(s), is none", () => {
+    expect(serverUrlOf({}, SPEC_URL)).toBeNull()
+    expect(serverUrlOf({ servers: [{ url: "ftp://x/" }] }, SPEC_URL)).toBeNull()
+  })
+
+  test("the API's own base URL wins over the document's", () => {
+    expect(
+      effectiveBaseUrl({ baseUrl: "https://a.example", serverUrl: "https://b" })
+    ).toBe("https://a.example")
+    expect(effectiveBaseUrl({ baseUrl: null, serverUrl: "https://b" })).toBe(
+      "https://b"
+    )
+  })
+})

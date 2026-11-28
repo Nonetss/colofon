@@ -1,0 +1,168 @@
+import { db } from "@nonete/db"
+import { openApiShare } from "@nonete/db/schema"
+import { eq } from "drizzle-orm"
+import type { z } from "zod"
+import type { Context } from "#context"
+import { errors } from "#errors"
+import { secretsEnabled } from "#lib/cipher"
+import { assertFound } from "#shared/not-found"
+import {
+  organizationsOf,
+  ownersOrganizations,
+} from "#shared/organization-shares"
+import { requireUserId } from "#shared/session"
+import {
+  assertOpenApiEnabled,
+  assertSharedApiNameFree,
+  credentialsOfApis,
+  sharedApisOf,
+  usableApiById,
+} from "#v1/openapi/access"
+import {
+  DEFAULT_DOWNLOAD_OPTIONS,
+  type DownloadOptions,
+} from "#v1/openapi/document"
+import type { openApiInput } from "#v1/openapi/input"
+import { operationsOf } from "#v1/openapi/operations"
+import {
+  createApi,
+  deleteApi,
+  findOwned,
+  refreshApi,
+  toApi,
+  toSharedApi,
+  type UpdateInput,
+  updateApi,
+} from "#v1/openapi/store"
+
+// The `v1.openApi` procedures: the caller's lists, and their writes through
+// `store.ts`, which the MCP's `api_save` and `api_delete` share.
+
+const NOT_FOUND = "API no encontrada"
+
+export const openApiHandler = {
+  async list({ context }: { context: Context }) {
+    const userId = requireUserId(context)
+    if (!secretsEnabled()) return { enabled: false, apis: [], shared: [] }
+    const [rows, shared] = await Promise.all([
+      db.query.openApi.findMany({
+        where: { userId },
+        with: { credential: true, shares: { with: { organization: true } } },
+        orderBy: { name: "asc" },
+      }),
+      sharedApisOf(userId),
+    ])
+    const byApi = await credentialsOfApis(shared.map((each) => each.api.id))
+    return {
+      enabled: true,
+      apis: rows.map((row) =>
+        toApi(row, row.credential, organizationsOf(row.shares))
+      ),
+      shared: shared.map((each) => toSharedApi(each, byApi)),
+    }
+  },
+
+  async create({
+    context,
+    input,
+    options = DEFAULT_DOWNLOAD_OPTIONS,
+  }: {
+    context: Context
+    input: z.infer<typeof openApiInput.create>
+    options?: DownloadOptions
+  }) {
+    assertOpenApiEnabled()
+    const userId = requireUserId(context)
+    return await createApi(userId, input, options)
+  },
+
+  async update({
+    context,
+    input,
+    options = DEFAULT_DOWNLOAD_OPTIONS,
+  }: {
+    context: Context
+    input: UpdateInput
+    options?: DownloadOptions
+  }) {
+    assertOpenApiEnabled()
+    const userId = requireUserId(context)
+    return await updateApi(userId, input, options)
+  },
+
+  async refresh({
+    context,
+    input,
+    options = DEFAULT_DOWNLOAD_OPTIONS,
+  }: {
+    context: Context
+    input: z.infer<typeof openApiInput.refresh>
+    options?: DownloadOptions
+  }) {
+    assertOpenApiEnabled()
+    const userId = requireUserId(context)
+    return await refreshApi(userId, input, options)
+  },
+
+  async delete({
+    context,
+    input,
+  }: {
+    context: Context
+    input: z.infer<typeof openApiInput.delete>
+  }) {
+    assertOpenApiEnabled()
+    const userId = requireUserId(context)
+    return await deleteApi(userId, input)
+  },
+
+  async operations({
+    context,
+    input,
+  }: {
+    context: Context
+    input: z.infer<typeof openApiInput.operations>
+  }) {
+    assertOpenApiEnabled()
+    const userId = requireUserId(context)
+    const api = assertFound(await usableApiById(userId, input.id), NOT_FOUND)
+    return {
+      operations: operationsOf(api.document).map((operation) => ({
+        id: operation.id,
+        method: operation.method,
+        path: operation.path,
+        summary: operation.summary,
+        tags: operation.tags,
+        deprecated: operation.deprecated,
+      })),
+    }
+  },
+
+  async share({
+    context,
+    input,
+  }: {
+    context: Context
+    input: z.infer<typeof openApiInput.share>
+  }) {
+    assertOpenApiEnabled()
+    const userId = requireUserId(context)
+    const current = await findOwned(userId, input.id)
+    const wanted = [...new Set(input.organizationIds)]
+    const memberships = await ownersOrganizations(userId, wanted)
+    if (memberships.length !== wanted.length)
+      throw errors.NOT_FOUND({ message: "Organización no encontrada" })
+    await assertSharedApiNameFree(current.name, wanted, current.id)
+    await db.transaction(async (tx) => {
+      await tx.delete(openApiShare).where(eq(openApiShare.apiId, current.id))
+      if (wanted.length === 0) return
+      await tx.insert(openApiShare).values(
+        wanted.map((organizationId) => ({
+          apiId: current.id,
+          organizationId,
+        }))
+      )
+    })
+    return toApi(current, current.credential, organizationsOf(memberships))
+  },
+}
