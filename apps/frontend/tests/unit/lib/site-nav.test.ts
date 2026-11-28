@@ -81,6 +81,7 @@ describe("sectionSidebarLinks", () => {
       "/me",
       "/me/api-keys",
       "/me/secrets",
+      "/me/ssh",
       "/me/mcp",
       "/me/repositories",
       "/me/organizations",

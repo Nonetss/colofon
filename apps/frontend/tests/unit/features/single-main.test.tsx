@@ -32,6 +32,7 @@ const { ProfileRepositoriesPage } = await import(
   "@/features/profile/repositories"
 )
 const { ProfileSecretsPage } = await import("@/features/profile/secrets")
+const { ProfileSshPage } = await import("@/features/profile/ssh")
 
 function HostedRepositoryPage() {
   return <AdminGitRepositoryPage slug="docs" />
@@ -75,6 +76,7 @@ describe("one <main> per route", () => {
     ["/me/organizations", ProfileOrganizationsPage],
     ["/me/repositories", ProfileRepositoriesPage],
     ["/me/secrets", ProfileSecretsPage],
+    ["/me/ssh", ProfileSshPage],
   ]
 
   test.each(pages)("%s renders exactly one", (_route, Page) => {

@@ -1,0 +1,9 @@
+---
+import { ProfileSshPage } from "@/features/profile/ssh"
+import WithSidebar from "@/layouts/WithSidebar.astro"
+import { appSurfaces } from "@/lib/app-surfaces"
+---
+
+<WithSidebar title={appSurfaces["profile-ssh"].title} section="profile">
+  <ProfileSshPage client:only="react" />
+</WithSidebar>
