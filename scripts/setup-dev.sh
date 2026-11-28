@@ -63,13 +63,14 @@ fi
 
 BETTER_AUTH_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
 SECRETS_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr -d '\n')"
+MCP_RUNNER_TOKEN="$(openssl rand -hex 32)"
 # Must be a valid address for zod's z.email() in packages/env: "admin@localhost"
 # has no TLD and fails validation, which crashes the backend on boot.
 ADMIN_EMAIL="admin@colofon.local"
 ADMIN_NAME="Admin"
 ADMIN_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
 
-echo "→ Generating Better Auth, secrets and admin keys with openssl..."
+echo "→ Generating Better Auth, secrets, MCP runner and admin keys with openssl..."
 
 # Copy .env.example, setting each listed variable on its `KEY=` or `# KEY=`
 # line. Values go through the environment so awk never interprets them.
@@ -77,11 +78,12 @@ echo "→ Generating Better Auth, secrets and admin keys with openssl..."
 umask 077
 BETTER_AUTH_SECRET="$BETTER_AUTH_SECRET" \
   SECRETS_ENCRYPTION_KEY="$SECRETS_ENCRYPTION_KEY" \
+  MCP_RUNNER_URL="http://localhost:3100" MCP_RUNNER_TOKEN="$MCP_RUNNER_TOKEN" \
   ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_NAME="$ADMIN_NAME" \
   ADMIN_PASSWORD="$ADMIN_PASSWORD" \
   awk '
     BEGIN {
-      split("BETTER_AUTH_SECRET SECRETS_ENCRYPTION_KEY ADMIN_EMAIL ADMIN_NAME ADMIN_PASSWORD", keys, " ")
+      split("BETTER_AUTH_SECRET SECRETS_ENCRYPTION_KEY MCP_RUNNER_URL MCP_RUNNER_TOKEN ADMIN_EMAIL ADMIN_NAME ADMIN_PASSWORD", keys, " ")
       for (i in keys) wanted[keys[i]] = 1
     }
     {

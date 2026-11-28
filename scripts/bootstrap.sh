@@ -243,7 +243,8 @@ log "Generating secrets with openssl..."
 POSTGRES_PASSWORD=$(gen_password)
 BETTER_AUTH_SECRET=$(gen_secret)
 SECRETS_ENCRYPTION_KEY=$(openssl rand -base64 32 | tr -d '\n')
-ok "Secrets generated (POSTGRES_PASSWORD, BETTER_AUTH_SECRET, SECRETS_ENCRYPTION_KEY)"
+MCP_RUNNER_TOKEN=$(gen_password)
+ok "Secrets generated (POSTGRES_PASSWORD, BETTER_AUTH_SECRET, SECRETS_ENCRYPTION_KEY, MCP_RUNNER_TOKEN)"
 
 # ── Write .env ───────────────────────────────────────────────────────────────
 # umask 077 so the file is created 600: creating it with the default umask
@@ -276,6 +277,11 @@ BETTER_AUTH_SECRET=$(env_quote "$BETTER_AUTH_SECRET")
 # Encrypts the users' secrets (the MCP's \`request\` tool). Losing or changing
 # it makes every stored secret unreadable.
 SECRETS_ENCRYPTION_KEY=$(env_quote "$SECRETS_ENCRYPTION_KEY")
+
+# Shared by the backend and the MCP runner (the hosted MCP servers of /me/mcp):
+# the runner accepts only requests that carry it. compose.prod.yml passes the
+# runner this variable alone, never the rest of this file.
+MCP_RUNNER_TOKEN=$(env_quote "$MCP_RUNNER_TOKEN")
 
 # Internal git hosts users may add repositories from, comma separated. Any
 # other host that resolves to a private address is refused. Optional.

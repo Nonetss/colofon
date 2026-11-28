@@ -52,6 +52,11 @@ export const env = createEnv({
     // (git.casa.lan,gitea.lan). Any other host that resolves to a private
     // address is refused.
     TRUSTED_GIT_HOSTS: z.string().optional(),
+    // Hosted MCP servers. Where the backend reaches the MCP runner
+    // (apps/mcp-runner) and the token it sends it, the same value the runner
+    // reads; the feature is off unless both are set.
+    MCP_RUNNER_URL: z.url().optional(),
+    MCP_RUNNER_TOKEN: z.string().min(32).optional(),
   },
   runtimeEnv: process.env,
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,

@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./server": "./src/server.ts",
+    "./mcp-runner": "./src/mcp-runner.ts",
     "./web": "./src/web.ts"
   },
   "scripts": {
