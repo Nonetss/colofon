@@ -102,6 +102,12 @@ Column preference keys (`admin-users`, `admin-api-keys`, `profile-organizations`
 - Five casts have no clean replacement and wait for the user: `lib/app-surfaces.ts` (three, flattening the nested registry), `iconRef` in `lib/icon-registry.ts`, and `asFieldValue` in `dialog-fields.tsx`.
 - The two `??` left in `table-kinds.ts` have the literal `-1` and are allowed.
 
+### Left open at archive time (2026-11-28)
+
+- Tasks 5.1 and 5.2: the five casts listed above stay until the user decides.
+- Task 7.3: types, Tailwind and tests pass from the root; Biome fails only on the format of the migration snapshot `20261128124701_romantic_queen_noir`, which agents don't edit.
+- No screen was checked in a browser.
+
 ## Risks / Trade-offs
 
 - [`hosted-mcp-servers` builds something different from its plan] → Task group 1 redoes the inventory and updates the tables above before any rename.

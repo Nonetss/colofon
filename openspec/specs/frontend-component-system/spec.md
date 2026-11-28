@@ -129,7 +129,10 @@ icon registry (`lib/icon-registry.ts`).
 The frontend SHALL provide a typed resource-view composition API that owns the
 standard page shell, surface hero, spacing, optional filters and query-result
 region. A feature SHALL provide a static definition and a typed runtime view
-model rather than recreating structural wrappers owned by that API.
+model rather than recreating structural wrappers owned by that API. A page that
+shows other sections beside the resource view SHALL be able to supply the page
+shell itself, around the view and those sections, so the route still renders a
+single `<main>`.
 
 #### Scenario: A conventional resource overview renders
 
@@ -149,6 +152,13 @@ model rather than recreating structural wrappers owned by that API.
   entity list without feature-specific options
 - **THEN** the resource view SHALL accept a named typed result renderer while
   continuing to own the page shell, hero and state regions
+
+#### Scenario: A page has sections beside the resource view
+
+- **WHEN** a page renders other sections together with a resource view and
+  supplies its own page shell
+- **THEN** the view SHALL render its hero, filters and result region without a
+  shell of its own
 
 ### Requirement: Complete shared query-state cascade
 

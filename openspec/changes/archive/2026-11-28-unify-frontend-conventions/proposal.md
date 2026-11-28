@@ -23,6 +23,7 @@ None.
 
 ### Modified Capabilities
 - `frontend-code-organization`: the naming requirement gains the rules for hooks, dialogs, route islands, surface identifiers and file names, and fixes where the page frame lives.
+- `frontend-component-system`: a resource view can render without its own page shell when the page frames it together with other sections.
 
 ## Impact
 
