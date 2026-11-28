@@ -1,4 +1,4 @@
-import { foldText } from "@/lib/fold-text"
+import { matchesText } from "@/lib/text-search"
 
 /**
  * Whether `repository` matches the search `query`: every word of it, ignoring
@@ -8,9 +8,5 @@ export function matchesSearch(
   repository: { name: string; slug: string },
   query: string
 ): boolean {
-  const haystack = foldText(`${repository.name} ${repository.slug}`)
-  return foldText(query)
-    .split(/\s+/)
-    .filter((word) => word !== "")
-    .every((word) => haystack.includes(word))
+  return matchesText([repository.name, repository.slug], query)
 }
