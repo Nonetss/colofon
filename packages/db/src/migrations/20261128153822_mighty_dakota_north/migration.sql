@@ -1,0 +1,2 @@
+ALTER TABLE "content_repository" ADD COLUMN "mcp_editing" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "content_repository_share" ADD COLUMN "can_edit" boolean DEFAULT true NOT NULL;

@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   pgTable,
   primaryKey,
@@ -39,6 +40,9 @@ export const contentRepository = pgTable(
     contentPath: text("content_path").default("").notNull(),
     // Branch, tag or commit checked out.
     ref: text("ref").default("main").notNull(),
+    // False locks it: no one edits it through the MCP. Only changed from a
+    // browser session.
+    mcpEditing: boolean("mcp_editing").default(true).notNull(),
     // Outcome of the last sync, all null until the first one. A failed sync
     // keeps the last commit checked out and stores its error, already
     // stripped of credentials.
@@ -59,7 +63,8 @@ export type NewContentRepository = typeof contentRepository.$inferInsert
 
 /**
  * An organization a user's repository is shared with. Its members read the
- * repository while its owner is a member too; only the owner changes this.
+ * repository while its owner is a member too, and edit it through the MCP
+ * when `canEdit`; only the owner changes this.
  */
 export const contentRepositoryShare = pgTable(
   "content_repository_share",
@@ -70,6 +75,7 @@ export const contentRepositoryShare = pgTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
+    canEdit: boolean("can_edit").default(true).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

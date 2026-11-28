@@ -208,6 +208,7 @@ export function contentRepositoryRow(
     credentialId: null,
     contentPath: "",
     ref: "main",
+    mcpEditing: true,
     lastSyncedAt: null,
     lastCommit: null,
     lastSyncError: null,
