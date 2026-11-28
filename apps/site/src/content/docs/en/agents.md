@@ -33,6 +33,7 @@ The backend serves an MCP server at `/mcp` (Streamable HTTP, stateless), named `
 - `skills`, `skill`: list the Agent Skills and read one.
 - `my_repositories`, `add_repository`, `sync`: the user's own repositories and saved credentials (never tokens), add one, and sync one now after pushing instead of waiting for the five-minute refresh.
 - `secrets`, `request`: only when the server has `SECRETS_ENCRYPTION_KEY` set (below).
+- `ssh_servers`, `ssh_credentials`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group`, `ssh`: also only with `SECRETS_ENCRYPTION_KEY` set (below).
 - `mcp_servers`, `mcp_tools`, `mcp_call`: only when the server has the MCP runner configured. They list the MCP servers an admin installed on the site (the user's own or shared through an organization), show one's tools and call one, so an agent connected only to Colofon uses them without installing anything.
 - `mcp_config`, `mcp_save_config`: for an admin only, with the MCP runner configured. They read and replace the JSON of the admin's servers, with `env` values hidden as `***`. With them, an admin's API key can install servers, which means running commands on the runner.
 
@@ -75,3 +76,15 @@ An agent often needs a credential to act on what the documentation describes (an
 3. The platform checks the origin and the rules, fills the values in, sends the request and returns the response with every value used masked as `[secret:vortex.key]`.
 
 A request to another origin, or a write with a secret that doesn't allow it, is refused before anything is sent. Secrets are managed only from a signed-in browser session: a request with an API key can list them but can't create, change or delete them, or read their usage log. Every request sent or refused is logged, without headers, bodies or values.
+
+## Commands over SSH
+
+The same idea reaches machines managed only over SSH: the agent runs commands on them **without ever seeing the password or key**.
+
+1. The user saves a credential at **SSH** (`/me/ssh`): a username with a password, or with a private key and its passphrase. It is stored encrypted, never shown again, and is only ever created and changed on that page.
+2. The user, or the agent with `ssh_save_server`, adds a server: its host, port, the credential it logs in with and the host key it must present (read from the server and confirmed, or pasted). If the key changes, nothing connects until it is checked.
+3. The agent lists the servers with `ssh_servers` and runs a command with `ssh`. Each call is a new connection without a terminal; the platform logs in, returns the exit code and output (cut at 64 KB per stream, with a timeout) with the credential masked, and records the command for the server's owner, never its input or output.
+
+Credentials can be shared with an organization, so its members use them on their own servers without seeing them. Servers are shared only through **groups**: sharing a group lets the members' agents run commands on every server in it, as `<organization>/<group>/<server>`, with each server's credential. Sharing stays in the browser.
+
+Whoever holds an API key of the user, or of a member of an organization a group is shared with, can run any command on those servers as the credential's user, and an API key can add servers with any credential its user can use.

@@ -33,6 +33,7 @@ El backend sirve un servidor MCP en `/mcp` (Streamable HTTP, sin estado), llamad
 - `skills`, `skill`: listar las Agent Skills y leer una.
 - `my_repositories`, `add_repository`, `sync`: los repositorios propios del usuario y sus credenciales guardadas (nunca los tokens), añadir uno y sincronizar uno al momento tras un push en vez de esperar al refresco de cinco minutos.
 - `secrets`, `request`: solo si el servidor tiene definida `SECRETS_ENCRYPTION_KEY` (más abajo).
+- `ssh_servers`, `ssh_credentials`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group`, `ssh`: también solo con `SECRETS_ENCRYPTION_KEY` definida (más abajo).
 - `mcp_servers`, `mcp_tools`, `mcp_call`: solo si el servidor tiene configurado el ejecutor de MCP. Listan los servidores MCP que un administrador instaló en el sitio (los suyos o los compartidos por una organización), muestran las herramientas de uno y llaman a una, así que un agente conectado solo a Colofon los usa sin instalar nada.
 - `mcp_config`, `mcp_save_config`: solo para un administrador, con el ejecutor de MCP configurado. Leen y reemplazan el JSON de sus servidores, con los valores de `env` ocultos como `***`. Con ellas, la API key de un administrador puede instalar servidores, es decir, ejecutar comandos en el ejecutor.
 
@@ -75,3 +76,15 @@ Un agente necesita a menudo una credencial para actuar sobre lo que describe la 
 3. La plataforma comprueba el origen y las reglas, rellena los valores, envía la petición y devuelve la respuesta con cada valor usado enmascarado como `[secret:vortex.key]`.
 
 Una petición a otro origen, o una escritura con un secreto que no la permite, se rechaza antes de enviar nada. Los secretos solo se gestionan desde una sesión del navegador: con una API key se pueden listar, pero no crear, cambiar ni borrar, ni leer su registro de uso. Cada petición enviada o rechazada queda registrada, sin cabeceras, cuerpos ni valores.
+
+## Comandos por SSH
+
+La misma idea llega a las máquinas que solo se gestionan por SSH: el agente ejecuta comandos en ellas **sin ver nunca la contraseña ni la clave**.
+
+1. El usuario guarda una credencial en **SSH** (`/me/ssh`): un usuario con una contraseña, o con una clave privada y su frase de paso. Se guarda cifrada, no se vuelve a mostrar y solo se crea y se cambia en esa página.
+2. El usuario, o el agente con `ssh_save_server`, da de alta un servidor: su host, su puerto, la credencial con la que entra y la clave que debe presentar el servidor (leída de él y confirmada, o pegada). Si la clave cambia, nadie se conecta hasta revisarla.
+3. El agente lista los servidores con `ssh_servers` y ejecuta un comando con `ssh`. Cada llamada es una conexión nueva sin terminal; la plataforma entra, devuelve el código de salida y la salida (cortada a 64 KB por flujo, con un tiempo máximo) con la credencial tachada, y registra el comando para el propietario del servidor, nunca su entrada ni su salida.
+
+Las credenciales se pueden compartir con una organización, y sus miembros las usan en sus propios servidores sin verlas. Los servidores solo se comparten mediante **grupos**: compartir un grupo deja a los agentes de los miembros ejecutar comandos en todos sus servidores, como `<organización>/<grupo>/<servidor>`, con la credencial de cada uno. Compartir se hace siempre desde el navegador.
+
+Quien tenga una API key del usuario, o de un miembro de una organización con la que se comparte un grupo, puede ejecutar cualquier comando en esos servidores con el usuario de la credencial, y una API key puede dar de alta servidores con cualquier credencial que pueda usar su usuario.
