@@ -21,6 +21,15 @@ When a release changes the compose file itself, download it again before pulling
 curl -fsSL https://raw.githubusercontent.com/Nonetss/colofon/main/compose.prod.yml -o compose.prod.yml
 ```
 
+## Moving to 0.9.0
+
+0.9.0 lets an agent edit the documentation and publish it through the MCP (see [Agents](../agents/#editing-through-the-mcp)). The usual upgrade is enough: the compose file and `.env` don't change, and the backend applies the migration when it starts. Check first who will be able to write:
+
+- **Repositories you already shared become editable** by those organizations' members, with the repository's credential. In `/me/repositories`, edit each one and set to read only the organizations that shouldn't write.
+- **Existing API keys can publish** to the repositories their user may edit. To stop it on one, turn off «Permitir editar desde el MCP» in its form (platform repositories, in `/admin/content`).
+- To publish, the saved credential needs **write** access. With a read-only one, or none, the push fails, even on a public repository.
+- Hosted repositories still accept `git push` without credentials: neither the permission nor the switch limits it.
+
 ## Moving to 0.8.0
 
 0.8.0 adds SSH servers: an agent connected to the MCP runs commands on the user's machines with credentials it never sees (see [Agents](../agents/#commands-over-ssh)). The usual upgrade is enough: the compose file and `.env` don't change, and the backend creates the new tables when it starts.

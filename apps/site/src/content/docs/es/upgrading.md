@@ -21,6 +21,15 @@ Cuando una versión cambia el propio fichero compose, vuelve a descargarlo antes
 curl -fsSL https://raw.githubusercontent.com/Nonetss/colofon/main/compose.prod.yml -o compose.prod.yml
 ```
 
+## Al pasar a la 0.9.0
+
+La 0.9.0 deja que un agente edite la documentación y la publique desde el MCP (consulta [Agentes](../agents/#editar-desde-el-mcp)). Basta con la actualización de siempre: el compose y el `.env` no cambian, y el backend aplica la migración al arrancar. Revisa antes quién podrá escribir:
+
+- **Los repositorios que ya compartías pasan a poder editarlos** los miembros de esas organizaciones, con la credencial del repositorio. En `/me/repositories`, edita cada uno y deja en «Solo leer» las organizaciones que no deban escribir.
+- **Las API keys que ya existen pueden publicar** en los repositorios que su usuario puede editar. Para impedirlo en uno, apaga «Permitir editar desde el MCP» en su formulario (los de la plataforma, en `/admin/content`).
+- Para publicar, la credencial guardada necesita permiso de **escritura**. Con una de solo lectura, o sin ninguna, el push falla, aunque el repositorio sea público.
+- Los repositorios alojados siguen aceptando `git push` sin credenciales: ni el permiso ni el interruptor lo limitan.
+
 ## Al pasar a la 0.8.0
 
 La 0.8.0 añade los servidores SSH: un agente conectado al MCP ejecuta comandos en las máquinas del usuario con credenciales que nunca ve (consulta [Agentes](../agents/#comandos-por-ssh)). Basta con la actualización de siempre: el compose y el `.env` no cambian, y el backend crea las tablas nuevas al arrancar.
