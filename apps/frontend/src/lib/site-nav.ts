@@ -216,6 +216,17 @@ export interface SectionSidebarLink {
   href: string
   label: string
   icon: SiteNavIconComponent
+  /** Hidden from the sidebar unless the user is an admin. */
+  adminOnly?: boolean
+}
+
+function toSidebarLink(surface: AppSurface): SectionSidebarLink {
+  return {
+    href: surface.path,
+    label: surface.label,
+    icon: resolveIconRef(surface.icon),
+    adminOnly: surface.adminOnly,
+  }
 }
 
 /**
@@ -235,8 +246,16 @@ export function sectionSidebarLinks(
       label: overviewLabel,
       icon: resolveIconRef(section.icon),
     },
-    ...getChildSurfaces(id).map(toSubItem),
+    ...getChildSurfaces(id).map(toSidebarLink),
   ]
+}
+
+/** The sidebar rows the user may open: `adminOnly` ones only for admins. */
+export function visibleSidebarLinks(
+  links: readonly SectionSidebarLink[],
+  isAdmin: boolean
+): SectionSidebarLink[] {
+  return links.filter((link) => isAdmin || link.adminOnly !== true)
 }
 
 /** Rows of the `/admin` shell's sidebar (`features/admin/shell`). */

@@ -40,6 +40,7 @@ const entityIcons = {
   organization: Lucide.Building2,
   apiKey: Lucide.KeyRound,
   secret: Lucide.Vault,
+  mcpServer: Lucide.Plug,
   contentRepository: Lucide.FolderGit2,
   gitBranch: Lucide.GitBranch,
   folder: Lucide.Folder,

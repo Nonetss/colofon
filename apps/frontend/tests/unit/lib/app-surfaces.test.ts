@@ -27,10 +27,15 @@ describe("surface registry", () => {
     expect(getChildSurfaces("profile").map((surface) => surface.path)).toEqual([
       "/me/api-keys",
       "/me/secrets",
+      "/me/mcp",
       "/me/repositories",
       "/me/organizations",
       "/me/skills",
     ])
+  })
+
+  test("the hosted MCP servers' page is admin-only", () => {
+    expect(getAppSurface("profile-mcp").adminOnly).toBe(true)
   })
 
   test("detail surfaces list their records through a search source", () => {

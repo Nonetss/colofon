@@ -22,6 +22,7 @@ import {
   currentNavHref,
   type SidebarSection,
   sectionSidebars,
+  visibleSidebarLinks,
 } from "@/lib/site-nav"
 
 const PanelLeftIcon = getIcon("views", "sidebar")
@@ -50,6 +51,8 @@ function collapseLabel(state: "expanded" | "collapsed"): string {
 
 interface SectionSidebarProps {
   section: SidebarSection
+  /** Shows the section's admin-only rows. */
+  isAdmin: boolean
 }
 
 /**
@@ -58,14 +61,14 @@ interface SectionSidebarProps {
  * from here). The island is persisted, so the current row is read from the
  * URL rather than from a prop frozen on the first page.
  */
-function SectionSidebarBody({ section }: SectionSidebarProps) {
+function SectionSidebarBody({ section, isAdmin }: SectionSidebarProps) {
   const pathname = usePathname()
   const { state, toggleSidebar } = useSidebar()
   useMobileSheet(pathname)
 
   const surface = appSurfaces[section]
   const SectionIcon = resolveIconRef(surface.icon)
-  const links = sectionSidebars[section]
+  const links = visibleSidebarLinks(sectionSidebars[section], isAdmin)
   const current = currentNavHref(
     pathname,
     links.map((link) => link.href)
@@ -161,6 +164,7 @@ interface SectionSidebarChromeProps extends SectionSidebarProps {
  */
 export function SectionSidebarChrome({
   section,
+  isAdmin,
   defaultOpen = true,
 }: SectionSidebarChromeProps) {
   return (
@@ -168,7 +172,7 @@ export function SectionSidebarChrome({
       defaultOpen={defaultOpen}
       className="min-h-0 w-auto shrink-0"
     >
-      <SectionSidebarBody section={section} />
+      <SectionSidebarBody section={section} isAdmin={isAdmin} />
     </SidebarProvider>
   )
 }

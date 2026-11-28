@@ -18,6 +18,7 @@ export type SurfaceId =
   | "profile"
   | "profile-api-keys"
   | "profile-secrets"
+  | "profile-mcp"
   | "profile-repositories"
   | "profile-organizations"
   | "profile-skills"
@@ -210,6 +211,15 @@ const appSurfaceDefinitions: Partial<Record<SurfaceId, SurfaceDefinition>> = {
         description:
           "Guarda las credenciales que el MCP usa para llamar a tus servicios sin que tu IA vea sus valores.",
         icon: iconRef("entities", "secret"),
+      },
+      "profile-mcp": {
+        path: "/me/mcp",
+        title: "Mi perfil · Servidores MCP",
+        label: "Servidores MCP",
+        description:
+          "Instala servidores MCP locales en el sitio y compártelos con tus organizaciones: sus agentes los usan a través del MCP sin instalarlos.",
+        icon: iconRef("entities", "mcpServer"),
+        adminOnly: true,
       },
       "profile-repositories": {
         path: "/me/repositories",

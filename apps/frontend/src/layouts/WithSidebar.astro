@@ -5,6 +5,7 @@ import {
   SectionSidebarChrome,
 } from "@/features/app-shell/sidebar"
 import Layout from "@/layouts/Layout.astro"
+import { isAdminUser } from "@/lib/auth"
 import { PAGE_SIDEBAR_ATTRIBUTE } from "@/lib/page-sidebar"
 import type { SidebarSection } from "@/lib/site-nav"
 
@@ -19,6 +20,7 @@ interface Props {
 const { title, section, scrollToTop = false } = Astro.props
 
 if (Astro.locals.user === null) return Astro.redirect("/login")
+const isAdmin = isAdminUser(Astro.locals.user)
 // Mirrors what SidebarProvider writes on toggle, so the sidebar opens in the
 // state the user left it instead of flashing open before collapsing.
 const sidebarOpen = Astro.cookies.get("sidebar_state")?.value !== "false"
@@ -47,6 +49,7 @@ const sidebarOpen = Astro.cookies.get("sidebar_state")?.value !== "false"
       <SectionSidebarChrome
         client:only="react"
         section={section}
+        isAdmin={isAdmin}
         defaultOpen={sidebarOpen}
       />
     </div>

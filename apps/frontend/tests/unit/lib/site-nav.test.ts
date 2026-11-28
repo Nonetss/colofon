@@ -8,6 +8,7 @@ import {
   profileSidebarLinks,
   sectionSidebarLinks,
   siteNavItems,
+  visibleSidebarLinks,
 } from "@/lib/site-nav"
 
 describe("siteNavItems", () => {
@@ -80,16 +81,38 @@ describe("sectionSidebarLinks", () => {
       "/me",
       "/me/api-keys",
       "/me/secrets",
+      "/me/mcp",
       "/me/repositories",
       "/me/organizations",
       "/me/skills",
     ])
   })
 
+  test("marks the hosted MCP servers' row as admin-only", () => {
+    const mcp = profileSidebarLinks.find((link) => link.href === "/me/mcp")
+    expect(mcp?.adminOnly).toBe(true)
+  })
+
   test("the admin rows open on Resumen followed by its children", () => {
     expect(adminSidebarLinks[0]?.href).toBe("/admin")
     expect(adminSidebarLinks[0]?.label).toBe("Resumen")
     expect(adminSidebarLinks.map((link) => link.href)).toContain("/admin/users")
+  })
+})
+
+describe("visibleSidebarLinks", () => {
+  test("hides the admin-only rows from a user who isn't an admin", () => {
+    const hrefs = visibleSidebarLinks(profileSidebarLinks, false).map(
+      (link) => link.href
+    )
+    expect(hrefs).not.toContain("/me/mcp")
+    expect(hrefs).toContain("/me/secrets")
+  })
+
+  test("keeps every row for an admin", () => {
+    expect(visibleSidebarLinks(profileSidebarLinks, true)).toEqual(
+      profileSidebarLinks
+    )
   })
 })
 

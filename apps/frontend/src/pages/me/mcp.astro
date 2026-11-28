@@ -1,0 +1,15 @@
+---
+import { ProfileMcpServersPage } from "@/features/profile/mcp-servers"
+import WithSidebar from "@/layouts/WithSidebar.astro"
+import { appSurfaces } from "@/lib/app-surfaces"
+import { isAdminUser } from "@/lib/auth"
+
+// Only admins install hosted MCP servers; anyone else lands on their profile.
+if (Astro.locals.user !== null && !isAdminUser(Astro.locals.user)) {
+  return Astro.redirect(appSurfaces.profile.path)
+}
+---
+
+<WithSidebar title={appSurfaces["profile-mcp"].title} section="profile">
+  <ProfileMcpServersPage client:only="react" />
+</WithSidebar>
