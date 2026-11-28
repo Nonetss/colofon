@@ -7,6 +7,14 @@ export type SpawnGitOptions = {
   timeoutMs: number
 }
 
+/** The subcommand of `args`, past git's own options, to name a failure by. */
+function subcommandOf(args: string[]): string | undefined {
+  return args.find((arg, index) => {
+    const former = args[index - 1]
+    return !arg.startsWith("-") && former !== "-c" && former !== "-C"
+  })
+}
+
 /** Runs git and returns its stdout, throwing with its stderr on failure. */
 export async function spawnGit(
   args: string[],
@@ -25,7 +33,7 @@ export async function spawnGit(
     child.exited,
   ])
   if (exitCode !== 0) {
-    throw new Error(`git ${args[0]} failed: ${stderr.trim()}`)
+    throw new Error(`git ${subcommandOf(args)} failed: ${stderr.trim()}`)
   }
   return stdout
 }
@@ -48,7 +56,7 @@ export async function spawnGitBytes(
     child.exited,
   ])
   if (exitCode !== 0) {
-    throw new Error(`git failed: ${stderr.trim()}`)
+    throw new Error(`git ${subcommandOf(args)} failed: ${stderr.trim()}`)
   }
   return stdout
 }
