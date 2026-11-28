@@ -8,6 +8,8 @@ import {
   mcpServer,
   mcpServerShare,
   member,
+  openApi,
+  openApiShare,
   organization,
   secret,
   secretShare,
@@ -182,10 +184,24 @@ function sshGroupSharesOfOwnerIn(organizationId: string, userId: string) {
   )
 }
 
+/** The shares of `userId`'s APIs with `organizationId`. */
+function openApiSharesOfOwnerIn(organizationId: string, userId: string) {
+  return and(
+    eq(openApiShare.organizationId, organizationId),
+    inArray(
+      openApiShare.apiId,
+      db
+        .select({ id: openApi.id })
+        .from(openApi)
+        .where(eq(openApi.userId, userId))
+    )
+  )
+}
+
 /**
  * Ends `target`'s membership along with the shares of their repositories,
- * secrets, hosted MCP servers, SSH credentials and SSH server groups with
- * that organization, which its members would no longer read or use anyway.
+ * secrets, hosted MCP servers, SSH credentials, SSH server groups and APIs
+ * with that organization, which its members would no longer read or use anyway.
  */
 async function removeMembership(target: Member) {
   await db.transaction(async (tx) => {
@@ -205,6 +221,9 @@ async function removeMembership(target: Member) {
     await tx
       .delete(sshServerGroupShare)
       .where(sshGroupSharesOfOwnerIn(target.organizationId, target.userId))
+    await tx
+      .delete(openApiShare)
+      .where(openApiSharesOfOwnerIn(target.organizationId, target.userId))
   })
 }
 
