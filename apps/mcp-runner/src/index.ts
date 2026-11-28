@@ -73,3 +73,6 @@ globalThis.__mcpRunnerServer = Bun.serve({
 })
 
 logger.info({ port: PORT }, "mcp runner listening")
+if (env.MCP_RUNNER_TOKEN === undefined) {
+  logger.warn("MCP_RUNNER_TOKEN is not set: every request will be refused")
+}

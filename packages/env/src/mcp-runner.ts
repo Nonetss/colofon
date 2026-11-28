@@ -12,8 +12,9 @@ config({ path: resolve(process.cwd(), "../../.env"), quiet: true })
 export const env = createEnv({
   server: {
     // The token the backend sends in `Authorization: Bearer`, the same value
-    // as the backend's MCP_RUNNER_TOKEN.
-    MCP_RUNNER_TOKEN: z.string().min(32),
+    // as the backend's MCP_RUNNER_TOKEN. Without one the runner still starts,
+    // for installs that don't use hosted servers, and refuses every request.
+    MCP_RUNNER_TOKEN: z.string().min(32).optional(),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),

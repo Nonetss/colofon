@@ -5,7 +5,7 @@ import { z } from "zod"
 import { RunnerError, type RunnerErrorCode, type ServerPool } from "@/pool"
 
 // The runner's internal API, for the backend alone: every route but
-// `/health` needs the shared token, and every route about a server takes its
+// `/health` needs the shared token (none passes while it is unset), and every route about a server takes its
 // configuration in the body. Answers are JSON; errors are
 // `{ error: { code, message, stderr } }`.
 
@@ -36,9 +36,15 @@ const STATUS_BY_CODE: Record<RunnerErrorCode, ContentfulStatusCode> = {
   CALL_FAILED: 502,
 }
 
-/** Whether the request's bearer token is `token`, compared in constant time. */
-function hasToken(header: string | undefined, token: string): boolean {
-  if (header === undefined) return false
+/**
+ * Whether the request's bearer token is `token`, compared in constant time.
+ * Without a configured token no request has it.
+ */
+function hasToken(
+  header: string | undefined,
+  token: string | undefined
+): boolean {
+  if (header === undefined || token === undefined) return false
   const expected = Buffer.from(`Bearer ${token}`, "utf8")
   const given = Buffer.from(header, "utf8")
   if (given.length !== expected.length) return false
@@ -54,7 +60,7 @@ export function createApp({
   token,
 }: {
   pool: ServerPool
-  token: string
+  token: string | undefined
 }) {
   const app = new Hono()
 

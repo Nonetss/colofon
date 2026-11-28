@@ -184,12 +184,12 @@ The MCP runner SHALL NOT load the root `.env` through `env_file`: its compose `e
 
 ### Requirement: MCP runner environment
 
-The MCP runner SHALL read the root `.env` in native dev like the other apps, through its own entry in `@nonete/env`, which SHALL validate only what the runner reads: `MCP_RUNNER_TOKEN` (required, at least 32 characters, the same variable and value the backend sends), `NODE_ENV` and `LOG_LEVEL` with the same defaults as the server. The runner SHALL NOT require or read `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY` or any other backend variable. In native dev `.env.example` SHALL set `MCP_RUNNER_URL` to `http://localhost:3100`; every compose file SHALL override it with the runner's container address.
+The MCP runner SHALL read the root `.env` in native dev like the other apps, through its own entry in `@nonete/env`, which SHALL validate only what the runner reads: `MCP_RUNNER_TOKEN` (optional, at least 32 characters when set, the same variable and value the backend sends), `NODE_ENV` and `LOG_LEVEL` with the same defaults as the server. The runner SHALL NOT require or read `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY` or any other backend variable. In native dev `.env.example` SHALL set `MCP_RUNNER_URL` to `http://localhost:3100`; every compose file SHALL override it with the runner's container address.
 
 #### Scenario: Runner without its token
 
 - **WHEN** the runner starts without `MCP_RUNNER_TOKEN`
-- **THEN** environment validation SHALL fail and the runner SHALL NOT start
+- **THEN** it SHALL start, log that every request will be refused, and refuse them
 
 #### Scenario: Runner without the database
 

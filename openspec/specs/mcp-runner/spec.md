@@ -7,7 +7,7 @@ The internal service that runs the hosted MCP servers' processes for the backend
 
 ### Requirement: Internal API
 
-The runner SHALL serve an HTTP API on port `3100`, reachable only on the stack's private network: no compose file SHALL publish its port and the gateway SHALL NOT route to it. Every endpoint except `GET /health` SHALL require `Authorization: Bearer <token>` with the runner's token, and SHALL answer status 401 without it or with another one. `GET /health` SHALL answer `ok` without credentials. The runner SHALL NOT read the database: every request about a server SHALL carry that server's id and its configuration (`command`, `args`, `env` and a revision that changes whenever any of them does). The API SHALL let the backend:
+The runner SHALL serve an HTTP API on port `3100`, reachable only on the stack's private network: no compose file SHALL publish its port and the gateway SHALL NOT route to it. Every endpoint except `GET /health` SHALL require `Authorization: Bearer <token>` with the runner's token, and SHALL answer status 401 without it or with another one. A runner started without a token SHALL still serve `GET /health` and SHALL answer 401 to everything else. `GET /health` SHALL answer `ok` without credentials. The runner SHALL NOT read the database: every request about a server SHALL carry that server's id and its configuration (`command`, `args`, `env` and a revision that changes whenever any of them does). The API SHALL let the backend:
 
 - list a server's tools;
 - call one of a server's tools with its arguments;

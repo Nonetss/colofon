@@ -93,3 +93,20 @@ describe("runner API", () => {
     expect(await response.json()).toEqual({ stopped: true })
   })
 })
+
+describe("runner API without a token", () => {
+  test("answers /health and refuses everything else", async () => {
+    const { pool } = await createPool()
+    const runner = createApp({ pool, token: undefined })
+
+    const health = await runner.fetch(new Request("http://runner/health"))
+    expect(health.status).toBe(200)
+
+    for (const bearer of ["", "undefined"]) {
+      const response = await runner.fetch(
+        post("/states", { ids: [ID] }, bearer)
+      )
+      expect(response.status).toBe(401)
+    }
+  })
+})
