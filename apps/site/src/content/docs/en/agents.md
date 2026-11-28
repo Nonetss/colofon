@@ -32,6 +32,7 @@ The backend serves an MCP server at `/mcp` (Streamable HTTP, stateless), named `
 - `entity`: one catalog entity with its fields, the pages that cite it and the entities that point at it.
 - `skills`, `skill`: list the Agent Skills and read one.
 - `my_repositories`, `add_repository`, `sync`: the user's own repositories and saved credentials (never tokens), add one, and sync one now after pushing instead of waiting for the five-minute refresh.
+- `list_files`, `read_files`, `commit_files`: edit the documentation and publish it without cloning anything (below).
 - `secrets`, `request`: only when the server has `SECRETS_ENCRYPTION_KEY` set (below).
 - `ssh_servers`, `ssh_credentials`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group`, `ssh`: also only with `SECRETS_ENCRYPTION_KEY` set (below).
 - `mcp_servers`, `mcp_tools`, `mcp_call`: only when the server has the MCP runner configured. They list the MCP servers an admin installed on the site (the user's own or shared through an organization), show one's tools and call one, so an agent connected only to Colofon uses them without installing anything.
@@ -57,6 +58,29 @@ For Cursor and most other clients, the `mcpServers` JSON:
 ```
 
 Codex reads the same address and header from a `[mcp_servers.colofon]` entry in its `config.toml`.
+
+## Editing through the MCP
+
+An agent can change the documentation without downloading the repository: it lists its files with `list_files`, reads their source with `read_files` and publishes with `commit_files`. The platform works on a temporary copy of the branch, validates the site, commits, pushes with the repository's credential and syncs. It never forces a push: if the branch moved since it was read, the agent has to read again.
+
+**Who can edit**, by default:
+
+- The owner, in their repositories.
+- The members of the organizations it is shared with. When sharing, the owner can set each organization to read only.
+- Admins, in the platform's repositories.
+
+Each repository also has the switch **Permitir editar desde el MCP** (allow editing through the MCP): off, nobody edits it. The switch and each organization's permission only change from the browser; with an API key a locked repository can't be deleted or given another URL either, and the lock reaches the same owner's repositories with the same remote.
+
+**What can change:** only the content files of the repository's content folder (`doc.config.yaml`, `menu.yaml`, `questions.md`, `docs/`, `catalog/`, `diagrams/`, `styles/` and `skills/`), never the rest of the git repository. No images or other binary files. A change that breaks the site's configuration is refused; other problems come back with the result.
+
+**The commit** has the person's name and email on the platform as its author and ends with `Edited-by: Name <email>`. The push goes out with the repository's credential, so the git server attributes it to its owner.
+
+Keep in mind that:
+
+- The saved credential needs **write** access; with a read-only one the push fails.
+- Whoever holds one of your API keys can publish to your git repositories, and members of an organization with edit permission publish with your credential.
+- Repositories that were already shared become editable on upgrade: set to read only what should not change.
+- On a hosted repository neither the permission nor the switch limits `git push`, because its URL asks for no credentials.
 
 ## Agent Skills
 

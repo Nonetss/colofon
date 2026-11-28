@@ -32,6 +32,7 @@ El backend sirve un servidor MCP en `/mcp` (Streamable HTTP, sin estado), llamad
 - `entity`: una entidad del catálogo con sus campos, las páginas que la citan y las entidades que apuntan a ella.
 - `skills`, `skill`: listar las Agent Skills y leer una.
 - `my_repositories`, `add_repository`, `sync`: los repositorios propios del usuario y sus credenciales guardadas (nunca los tokens), añadir uno y sincronizar uno al momento tras un push en vez de esperar al refresco de cinco minutos.
+- `list_files`, `read_files`, `commit_files`: editar la documentación y publicarla sin clonar nada (más abajo).
 - `secrets`, `request`: solo si el servidor tiene definida `SECRETS_ENCRYPTION_KEY` (más abajo).
 - `ssh_servers`, `ssh_credentials`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group`, `ssh`: también solo con `SECRETS_ENCRYPTION_KEY` definida (más abajo).
 - `mcp_servers`, `mcp_tools`, `mcp_call`: solo si el servidor tiene configurado el ejecutor de MCP. Listan los servidores MCP que un administrador instaló en el sitio (los suyos o los compartidos por una organización), muestran las herramientas de uno y llaman a una, así que un agente conectado solo a Colofon los usa sin instalar nada.
@@ -57,6 +58,29 @@ Para Cursor y la mayoría de clientes, el JSON `mcpServers`:
 ```
 
 Codex lee la misma dirección y cabecera de una entrada `[mcp_servers.colofon]` en su `config.toml`.
+
+## Editar desde el MCP
+
+Un agente puede cambiar la documentación sin descargar el repositorio: lista sus archivos con `list_files`, lee su fuente con `read_files` y publica con `commit_files`. La plataforma trabaja sobre una copia temporal de la rama, valida el sitio, hace el commit, lo sube con la credencial del repositorio y lo sincroniza. Nunca fuerza el push: si la rama cambió desde que se leyó, el agente tiene que volver a leer.
+
+**Quién puede editar**, por defecto:
+
+- El propietario, en sus repositorios.
+- Los miembros de las organizaciones con las que se comparte. Al compartir, el propietario puede dejar cada organización en «Solo leer».
+- Los administradores, en los repositorios de la plataforma.
+
+Cada repositorio tiene además el interruptor **Permitir editar desde el MCP**: apagado, no lo edita nadie. Ese interruptor y los permisos de cada organización solo se cambian desde el navegador; con una API key tampoco se puede borrar ni cambiar la URL de un repositorio bloqueado, y el bloqueo alcanza a los repositorios del mismo propietario con el mismo remoto.
+
+**Qué se puede cambiar:** solo los archivos de contenido de la carpeta del repositorio (`doc.config.yaml`, `menu.yaml`, `questions.md`, `docs/`, `catalog/`, `diagrams/`, `styles/` y `skills/`), nunca el resto del repositorio git. No se suben imágenes ni otros binarios. Un cambio que rompa la configuración del sitio se rechaza; otros problemas se avisan con el resultado.
+
+**El commit** lleva el nombre y el correo de la persona en la plataforma como autor, y termina en `Edited-by: Nombre <correo>`. El push sale con la credencial del repositorio, así que el servidor git lo atribuye a su dueño.
+
+Ten en cuenta que:
+
+- La credencial guardada necesita permiso de **escritura**; con uno de solo lectura el push falla.
+- Quien tenga una API key tuya puede publicar en tus repositorios git, y los miembros de una organización con permiso de edición publican con tu credencial.
+- Los repositorios que ya estaban compartidos pasan a poder editarse al actualizar: pon en «Solo leer» lo que no deba cambiarse.
+- En un repositorio alojado, ni el permiso ni el interruptor limitan `git push`, porque su URL no pide credenciales.
 
 ## Agent Skills
 
