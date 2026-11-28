@@ -116,6 +116,16 @@ describe("access", () => {
     noWrites()
   })
 
+  test("an admin's API key can't list a server's tools", async () => {
+    const withKey = adminContext()
+    withKey.headers.set("x-api-key", "colofon_test-key")
+    await expectErrorCode(
+      call(mcpServerRouter.tools, { id: tickets.id }, { context: withKey }),
+      "FORBIDDEN"
+    )
+    expect(runnerPaths()).toEqual([])
+  })
+
   test("without the runner every procedure but status is SERVICE_UNAVAILABLE", async () => {
     testEnv.MCP_RUNNER_URL = undefined
     await expectErrorCode(
@@ -386,6 +396,123 @@ describe("mcpServer.restart", () => {
     fakeDb.queue("query.mcpServer.findFirst", withShares(tickets))
     await expectErrorCode(
       mcpServerHandler.restart({ context, input: { id: tickets.id } }),
+      "SERVICE_UNAVAILABLE"
+    )
+  })
+})
+
+describe("mcpServer.tools", () => {
+  const listTickets = {
+    name: "list_tickets",
+    title: "List tickets",
+    description: "Lists the open tickets",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" } },
+      required: ["project"],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: "yes" },
+  }
+
+  test("returns the tools the runner lists, with their hints", async () => {
+    fakeDb.queue("query.mcpServer.findFirst", withShares(tickets))
+    runnerAnswers({ tools: [listTickets, { name: "ping", inputSchema: {} }] })
+    expect(
+      await mcpServerHandler.tools({ context, input: { id: tickets.id } })
+    ).toEqual({
+      tools: [
+        {
+          name: "list_tickets",
+          title: "List tickets",
+          description: "Lists the open tickets",
+          inputSchema: listTickets.inputSchema,
+          hints: {
+            readOnly: true,
+            destructive: null,
+            idempotent: null,
+            openWorld: null,
+          },
+        },
+        {
+          name: "ping",
+          title: null,
+          description: null,
+          inputSchema: {},
+          hints: {
+            readOnly: null,
+            destructive: null,
+            idempotent: null,
+            openWorld: null,
+          },
+        },
+      ],
+    })
+    expect(runnerPaths()).toEqual([`/servers/${tickets.id}/tools`])
+    noWrites()
+  })
+
+  test("sends the runner the owner's configuration", async () => {
+    fakeDb.queue("query.mcpServer.findFirst", withShares(tickets))
+    runnerAnswers({ tools: [] })
+    await mcpServerHandler.tools({ context, input: { id: tickets.id } })
+    const [, init] = fetchSpy.mock.calls[0] ?? []
+    const body = JSON.parse(String(init?.body))
+    expect(body.config).toMatchObject({
+      name: tickets.name,
+      command: tickets.command,
+      args: tickets.args,
+      env: tickets.env,
+    })
+  })
+
+  test("another admin's server is NOT_FOUND and the runner isn't asked", async () => {
+    fakeDb.queue("query.mcpServer.findFirst", undefined)
+    await expectErrorCode(
+      mcpServerHandler.tools({ context, input: { id: tickets.id } }),
+      "NOT_FOUND"
+    )
+    expect(runnerPaths()).toEqual([])
+  })
+
+  test("a server that fails to start is BAD_GATEWAY", async () => {
+    fakeDb.queue("query.mcpServer.findFirst", withShares(tickets))
+    fetchSpy.mockResolvedValue(
+      Response.json(
+        {
+          error: {
+            code: "START_FAILED",
+            message: "the process exited with code 1",
+            stderr: ["boom"],
+          },
+        },
+        { status: 502 }
+      )
+    )
+    await expectErrorCode(
+      mcpServerHandler.tools({ context, input: { id: tickets.id } }),
+      "BAD_GATEWAY"
+    )
+  })
+
+  test("a server that doesn't answer in time is GATEWAY_TIMEOUT", async () => {
+    fakeDb.queue("query.mcpServer.findFirst", withShares(tickets))
+    fetchSpy.mockResolvedValue(
+      Response.json(
+        { error: { code: "TIMEOUT", message: "no answer", stderr: [] } },
+        { status: 504 }
+      )
+    )
+    await expectErrorCode(
+      mcpServerHandler.tools({ context, input: { id: tickets.id } }),
+      "GATEWAY_TIMEOUT"
+    )
+  })
+
+  test("a runner that doesn't answer is SERVICE_UNAVAILABLE", async () => {
+    runnerDown()
+    fakeDb.queue("query.mcpServer.findFirst", withShares(tickets))
+    await expectErrorCode(
+      mcpServerHandler.tools({ context, input: { id: tickets.id } }),
       "SERVICE_UNAVAILABLE"
     )
   })

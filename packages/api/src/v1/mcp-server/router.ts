@@ -94,6 +94,22 @@ export const mcpServerRouter = {
       mcpServerHandler.restart({ context, input })
     ),
 
+  tools: adminSessionProcedure
+    .meta(
+      openapi({
+        summary: "List the tools of a hosted MCP server",
+        description:
+          "Returns the tools one of the admin's hosted MCP servers declares, each with its title, description, input schema and behaviour hints, starting its process when it isn't running. SERVICE_UNAVAILABLE when the runner doesn't answer, BAD_GATEWAY when the server fails to start or answers wrongly, GATEWAY_TIMEOUT when it doesn't answer in time. Only for admins, from a browser session: an API key can't list them.",
+        tags,
+        method: "GET",
+      })
+    )
+    .input(mcpServerInput.tools)
+    .output(mcpServerOutput.tools)
+    .handler(({ context, input }) =>
+      mcpServerHandler.tools({ context, input })
+    ),
+
   available: protectedProcedure
     .meta(
       openapi({

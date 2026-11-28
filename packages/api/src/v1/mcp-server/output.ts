@@ -28,6 +28,28 @@ const config = z.object({
     .describe("The configuration as JSON text, under mcpServers"),
 })
 
+const hint = z
+  .boolean()
+  .nullable()
+  .describe("What the server declares; null when it says nothing")
+
+const tool = z.object({
+  name: z.string(),
+  title: z.string().nullable(),
+  description: z.string().nullable(),
+  inputSchema: z
+    .record(z.string(), z.unknown())
+    .describe("The JSON Schema of its arguments, as the server declares it"),
+  hints: z
+    .object({
+      readOnly: hint,
+      destructive: hint,
+      idempotent: hint,
+      openWorld: hint,
+    })
+    .describe("The behaviour hints of its annotations"),
+})
+
 export const mcpServerOutput = {
   status: z.object({
     enabled: z.boolean().describe("Whether the MCP runner is configured"),
@@ -54,6 +76,7 @@ export const mcpServerOutput = {
     organizations: z.array(organization),
   }),
   restart: z.object({ id: z.string(), success: z.boolean() }),
+  tools: z.object({ tools: z.array(tool) }),
   available: z.object({
     servers: z.array(
       z.object({

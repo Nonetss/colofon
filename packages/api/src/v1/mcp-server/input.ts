@@ -21,4 +21,5 @@ export const mcpServerInput = {
       ),
   }),
   restart: z.object({ id }),
+  tools: z.object({ id }),
 }

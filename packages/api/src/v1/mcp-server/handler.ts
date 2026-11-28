@@ -26,6 +26,7 @@ import {
   hostedMcpEnabled,
   RunnerFailure,
   type RunnerState,
+  type RunnerTool,
   revisionOf,
   runner,
 } from "#v1/mcp-server/runner"
@@ -39,6 +40,8 @@ import {
 type StateOutput = z.infer<
   typeof mcpServerOutput.list
 >["servers"][number]["state"]
+
+type ToolOutput = z.infer<typeof mcpServerOutput.tools>["tools"][number]
 
 const NOT_FOUND = "Servidor MCP no encontrado"
 const RUNNER_DOWN = "El ejecutor de MCP no responde"
@@ -117,6 +120,48 @@ async function findOwned(userId: string, id: string) {
     with: { shares: { with: { organization: true } } },
   })
   return assertFound(row, NOT_FOUND)
+}
+
+/** One annotation hint, when the server declares it as a boolean. */
+function hintOf(tool: RunnerTool, key: string): boolean | null {
+  const value = tool.annotations?.[key]
+  if (typeof value === "boolean") return value
+  return null
+}
+
+function textOrNull(value: string | undefined): string | null {
+  if (value === undefined || value.trim() === "") return null
+  return value
+}
+
+function toToolOutput(tool: RunnerTool): ToolOutput {
+  return {
+    name: tool.name,
+    title: textOrNull(tool.title),
+    description: textOrNull(tool.description),
+    inputSchema: tool.inputSchema,
+    hints: {
+      readOnly: hintOf(tool, "readOnlyHint"),
+      destructive: hintOf(tool, "destructiveHint"),
+      idempotent: hintOf(tool, "idempotentHint"),
+      openWorld: hintOf(tool, "openWorldHint"),
+    },
+  }
+}
+
+/** Why listing a server's tools failed, for the admin. */
+function toolsError(failure: RunnerFailure) {
+  if (failure.code === "UNREACHABLE") {
+    return errors.SERVICE_UNAVAILABLE({ message: RUNNER_DOWN })
+  }
+  if (failure.code === "TIMEOUT") {
+    return errors.GATEWAY_TIMEOUT({
+      message: "El servidor no respondió a tiempo: revisa su salida",
+    })
+  }
+  return errors.BAD_GATEWAY({
+    message: "El servidor no arrancó o respondió mal: revisa su salida",
+  })
 }
 
 function changed(row: McpServer, server: ConfiguredServer): boolean {
@@ -252,6 +297,30 @@ export const mcpServerHandler = {
       throw error
     }
     return { id: current.id, success: true }
+  },
+
+  async tools({
+    context,
+    input,
+  }: {
+    context: Context
+    input: z.infer<typeof mcpServerInput.tools>
+  }) {
+    assertEnabled()
+    const current = await findOwned(callerOf(context).id, input.id)
+    try {
+      const tools = await runner().tools({
+        id: current.id,
+        name: current.name,
+        command: current.command,
+        args: current.args,
+        env: current.env,
+      })
+      return { tools: tools.map(toToolOutput) }
+    } catch (error) {
+      if (error instanceof RunnerFailure) throw toolsError(error)
+      throw error
+    }
   },
 
   async available({ context }: { context: Context }) {

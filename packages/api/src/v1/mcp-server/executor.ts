@@ -16,7 +16,9 @@ import {
 // the server by the address the caller knows it by, send its owner's
 // configuration to the runner, and turn every failure into a message for the
 // agent. It has no procedure on purpose, like `request`: a REST twin would
-// expose every hosted server's tools to every API key and `/scalar`.
+// expose every hosted server's tools to every API key and `/scalar`. The
+// owner's profile lists its own servers' tools through `v1.mcpServer.tools`,
+// which takes a browser session only.
 
 /** Who is calling: the user and the API key the request came with. */
 export type HostedCaller = Caller & { apiKeyId: string | null }
