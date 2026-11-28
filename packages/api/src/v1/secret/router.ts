@@ -103,7 +103,7 @@ export const secretRouter = {
       openapi({
         summary: "Purge old secret usage",
         description:
-          "Deletes the secret usage entries older than 90 days. Run by the scheduler once a day.",
+          "Deletes the secret and SSH usage entries older than 90 days. Run by the scheduler once a day.",
         tags,
         method: "POST",
       }),

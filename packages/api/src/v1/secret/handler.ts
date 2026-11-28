@@ -38,6 +38,7 @@ import {
   type SharedSecret,
   sharedSecretsOf,
 } from "#v1/secret/sharing"
+import { sshServerHandler } from "#v1/ssh-server/handler"
 
 // The caller's own secrets: every write filters by owner, so another user's
 // secret reads as not found, and a member of an organization a secret is
@@ -389,7 +390,10 @@ export const secretHandler = {
     }
   },
 
-  /** Deletes the usage entries older than the retention period. */
+  /**
+   * Deletes the usage entries older than the retention period, the SSH
+   * log's too.
+   */
   async purgeUsage() {
     const cutoff = new Date(
       Date.now() - USAGE_RETENTION_DAYS * 24 * 60 * 60 * 1000
@@ -398,7 +402,9 @@ export const secretHandler = {
       .delete(secretUsage)
       .where(lt(secretUsage.createdAt, cutoff))
       .returning({ id: secretUsage.id })
-    return { deleted: rows.length }
+    // The SSH log shares this job, whose handler key is stored in cron_job.
+    const sshDeleted = await sshServerHandler.purgeUsage()
+    return { deleted: rows.length + sshDeleted }
   },
 }
 

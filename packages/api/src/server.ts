@@ -1,7 +1,7 @@
 // What the backend mounts and starts, so it imports this package only through
 // its root modules (`context`, `router`, `lifecycle` and this one) and never
 // reaches into a feature: the hosted repositories' git endpoint, the editor
-// schema path, the documentation MCP and its request executor, the first
+// schema path, the documentation MCP with its request and SSH executors, the first
 // content sync, and the cron procedures and events the scheduler runs.
 
 export { SCHEMAS_PATH } from "#v1/content/handler"
@@ -21,3 +21,4 @@ export {
 } from "#v1/mcp-server/executor"
 export { runner as mcpRunner } from "#v1/mcp-server/runner"
 export { executeRequest } from "#v1/secret/request/execute"
+export { createSshExecutor } from "#v1/ssh-server/executor"

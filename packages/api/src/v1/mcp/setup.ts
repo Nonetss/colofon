@@ -29,6 +29,20 @@ export const MCP_TOOL_NAMES = [
 export const MCP_SECRET_TOOL_NAMES = ["secrets", "request"] as const
 
 /**
+ * The SSH tools, also added when the secrets feature is on: the SSH
+ * credentials are encrypted with the same key.
+ */
+export const MCP_SSH_TOOL_NAMES = [
+  "ssh_servers",
+  "ssh_credentials",
+  "ssh_save_server",
+  "ssh_delete_server",
+  "ssh_save_group",
+  "ssh_delete_group",
+  "ssh",
+] as const
+
+/**
  * The tools the server adds when the MCP runner is configured
  * (`MCP_RUNNER_URL` and `MCP_RUNNER_TOKEN` set), which the frontend can't
  * tell either.

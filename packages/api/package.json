@@ -41,12 +41,14 @@
     "mdast-util-gfm": "catalog:",
     "mdast-util-to-markdown": "^2.2.0",
     "pino": "catalog:",
+    "ssh2": "1.16.0",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.3.1",
     "@nonete/config": "workspace:*",
     "@types/bun": "catalog:",
+    "@types/ssh2": "1.15.5",
     "hono": "catalog:",
     "typescript": "catalog:"
   }

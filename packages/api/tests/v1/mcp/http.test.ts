@@ -12,11 +12,13 @@ import {
   MCP_HOSTED_ADMIN_TOOL_NAMES,
   MCP_HOSTED_TOOL_NAMES,
   MCP_SECRET_TOOL_NAMES,
+  MCP_SSH_TOOL_NAMES,
   MCP_TOOL_NAMES,
 } from "#v1/mcp/setup"
 import type { ContentClient, CredentialClient } from "#v1/mcp/tools/content"
 import type { HostedMcpAccess } from "#v1/mcp/tools/hosted"
 import type { SecretsAccess } from "#v1/mcp/tools/secrets"
+import type { SshAccess } from "#v1/mcp/tools/ssh"
 
 // The real handler and server, driven by the SDK's own client over a fetch
 // that calls `serveMcp` directly: no network, no backend. Each request gets the
@@ -120,6 +122,36 @@ const content: ContentClient = {
 
 const added: unknown[] = []
 
+const ran: unknown[] = []
+
+const ssh: SshAccess = {
+  servers: async () => ({ enabled: true, servers: [], shared: [] }),
+  groups: async () => ({ enabled: true, groups: [] }),
+  credentials: async () => ({ enabled: true, credentials: [], shared: [] }),
+  executor: {
+    run: async (input) => {
+      ran.push(input)
+      return {
+        ok: true,
+        result: {
+          exitCode: 0,
+          signal: null,
+          stdout: "up 3 days\n",
+          stderr: "",
+          stdoutTruncated: false,
+          stderrTruncated: false,
+          timedOut: false,
+          durationMs: 40,
+        },
+      }
+    },
+    saveServer: async () => ({ ok: false, message: "not used" }),
+    deleteServer: async () => ({ ok: false, message: "not used" }),
+    saveGroup: async () => ({ ok: false, message: "not used" }),
+    deleteGroup: async () => ({ ok: false, message: "not used" }),
+  },
+}
+
 const credentials: CredentialClient = {
   list: async () => ({ enabled: true, credentials: [] }),
 }
@@ -168,6 +200,7 @@ const scope: McpScope = {
   docs,
   skills,
   secrets,
+  ssh,
   content,
   credentials,
   hosted,
@@ -279,7 +312,11 @@ describe("serveMcp", () => {
     const { tools } = await client.listTools()
 
     expect(tools.map((tool) => tool.name).sort()).toEqual(
-      [...MCP_TOOL_NAMES, ...MCP_SECRET_TOOL_NAMES].sort()
+      [
+        ...MCP_TOOL_NAMES,
+        ...MCP_SECRET_TOOL_NAMES,
+        ...MCP_SSH_TOOL_NAMES,
+      ].sort()
     )
     for (const tool of tools) {
       if (tool.name === "request") {
@@ -299,17 +336,18 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).toContain("`request`")
   })
 
-  test("with both on, serves the 15 tools and mcp_call is destructive and open-world", async () => {
+  test("with both on, serves the 22 tools and mcp_call is destructive and open-world", async () => {
     enableSecrets()
     enableHosted()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(15)
+    expect(tools).toHaveLength(22)
     expect(tools.map((tool) => tool.name).sort()).toEqual(
       [
         ...MCP_TOOL_NAMES,
         ...MCP_SECRET_TOOL_NAMES,
+        ...MCP_SSH_TOOL_NAMES,
         ...MCP_HOSTED_TOOL_NAMES,
       ].sort()
     )
@@ -337,7 +375,7 @@ describe("serveMcp", () => {
     const client = await connect({ ...scope, hosted: adminScope })
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(17)
+    expect(tools).toHaveLength(24)
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([...MCP_HOSTED_ADMIN_TOOL_NAMES])
     )
@@ -370,12 +408,12 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).not.toContain("`mcp_config`")
   })
 
-  test("with secrets on and the runner off, serves 12 tools and no hosted ones", async () => {
+  test("with secrets on and the runner off, serves 19 tools and no hosted ones", async () => {
     enableSecrets()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(12)
+    expect(tools).toHaveLength(19)
     expect(client.getInstructions()).not.toContain("`mcp_servers`")
   })
 
@@ -397,6 +435,61 @@ describe("serveMcp", () => {
     const client = await connect()
 
     expect(client.getInstructions()).not.toContain("`request`")
+    expect(client.getInstructions()).not.toContain("`ssh`")
+  })
+
+  test("with secrets on, the SSH tools carry their annotations and the instructions name them", async () => {
+    enableSecrets()
+    const client = await connect()
+    const { tools } = await client.listTools()
+    const byName = new Map(tools.map((tool) => [tool.name, tool]))
+
+    for (const name of ["ssh_servers", "ssh_credentials"]) {
+      expect(byName.get(name)?.annotations).toMatchObject({
+        readOnlyHint: true,
+        idempotentHint: true,
+      })
+    }
+    expect(byName.get("ssh")?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: true,
+    })
+    expect(byName.get("ssh_save_server")?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    })
+    expect(byName.get("ssh_save_group")?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    })
+    for (const name of ["ssh_delete_server", "ssh_delete_group"]) {
+      expect(byName.get(name)?.annotations).toEqual({
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      })
+    }
+    expect(client.getInstructions()).toContain("`ssh_servers`")
+  })
+
+  test("ssh reaches the caller's executor and returns the command's output", async () => {
+    enableSecrets()
+    const client = await connect()
+    const result = await client.callTool({
+      name: "ssh",
+      arguments: { server: "web-1", command: "uptime" },
+    })
+
+    expect(text(result)).toContain("Exit code 0")
+    expect(text(result)).toContain("up 3 days")
+    expect(ran).toEqual([{ server: "web-1", command: "uptime" }])
   })
 
   test("request reaches the caller's executor with the arguments", async () => {

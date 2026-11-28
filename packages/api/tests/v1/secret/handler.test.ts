@@ -593,10 +593,10 @@ describe("secret.usage", () => {
 })
 
 describe("secret.purgeUsage", () => {
-  test("deletes the old entries and counts them", async () => {
-    fakeDb.queue("delete", [{ id: "a" }, { id: "b" }])
+  test("deletes the old secret and SSH entries and counts them together", async () => {
+    fakeDb.queue("delete", [{ id: "a" }, { id: "b" }], [{ id: "c" }])
 
-    expect(await secretHandler.purgeUsage()).toEqual({ deleted: 2 })
-    expect(fakeDb.calls("delete")).toHaveLength(1)
+    expect(await secretHandler.purgeUsage()).toEqual({ deleted: 3 })
+    expect(fakeDb.calls("delete")).toHaveLength(2)
   })
 })

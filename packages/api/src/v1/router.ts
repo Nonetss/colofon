@@ -18,6 +18,9 @@ import { releaseRouter } from "#v1/release/router"
 import { secretRouter } from "#v1/secret/router"
 import { sessionHistoryRouter } from "#v1/session-history/router"
 import { skillsRouter } from "#v1/skills/router"
+import { sshCredentialRouter } from "#v1/ssh-credential/router"
+import { sshGroupRouter } from "#v1/ssh-group/router"
+import { sshServerRouter } from "#v1/ssh-server/router"
 
 export const appRouter = {
   authConfig: authConfigRouter,
@@ -39,6 +42,9 @@ export const appRouter = {
   mcpServer: mcpServerRouter,
   secret: secretRouter,
   gitCredential: gitCredentialRouter,
+  sshCredential: sshCredentialRouter,
+  sshServer: sshServerRouter,
+  sshGroup: sshGroupRouter,
 }
 export type AppRouter = typeof appRouter
 export type AppRouterClient = RouterClient<typeof appRouter>

@@ -58,6 +58,26 @@ describe("decryptValues", () => {
     ).toBeNull()
   })
 
+  test("is null for the same row under another purpose", () => {
+    const ciphertext = encryptValues(values, {
+      ...binding,
+      purpose: "ssh-credential",
+    })
+
+    expect(decryptValues(ciphertext, binding)).toBeNull()
+    expect(
+      decryptValues(ciphertext, { ...binding, purpose: "ssh-credential" })
+    ).toEqual(values)
+  })
+
+  test("binds to the secret purpose unless one is set", () => {
+    const ciphertext = encryptValues(values, binding)
+
+    expect(
+      decryptValues(ciphertext, { ...binding, purpose: "secret" })
+    ).toEqual(values)
+  })
+
   test("is null for a tampered or truncated ciphertext", () => {
     const bytes = Buffer.from(encryptValues(values, binding), "base64")
     const tampered = Buffer.from(bytes)

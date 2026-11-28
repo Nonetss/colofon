@@ -3,6 +3,7 @@ import { createContext } from "@nonete/api/context"
 import { appRouter } from "@nonete/api/router"
 import {
   createHostedExecutor,
+  createSshExecutor,
   executeRequest,
   type HostedExecutor,
   mcpRunner,
@@ -18,9 +19,9 @@ import type { AuthVariables } from "@/middlewares/auth"
 // already turned an `x-api-key` header (or a session cookie) into the user;
 // the tools then call the API's procedures as that user, so they see what the
 // reader shows them and manage that user's repositories as the profile page
-// does, `request` sends with that user's secrets and `mcp_call` reaches the
-// hosted MCP servers that user can use. Outside oRPC: MCP speaks its own
-// JSON-RPC.
+// does, `request` sends with that user's secrets, the SSH tools reach the
+// servers that user can use and `mcp_call` reaches the hosted MCP servers
+// that user can use. Outside oRPC: MCP speaks its own JSON-RPC.
 
 const publicUrl = new URL(env.CORS_ORIGIN)
 
@@ -38,9 +39,9 @@ function adminAccessOf(
 }
 
 /**
- * The id of the API key a request came with, for the secrets usage log, or
- * null for a browser session. Better Auth's API-key plugin builds the key's
- * session with the key's id as the session id.
+ * The id of the API key a request came with, for the secrets and SSH usage
+ * logs, or null for a browser session. Better Auth's API-key plugin builds
+ * the key's session with the key's id as the session id.
  */
 function apiKeyIdOf(
   request: Request,
@@ -80,6 +81,12 @@ router.all("/mcp", async (c) => {
     secrets: {
       list: client.v1.secret.list,
       request: (input) => executeRequest({ userId: user.id, apiKeyId }, input),
+    },
+    ssh: {
+      servers: client.v1.sshServer.list,
+      groups: client.v1.sshGroup.list,
+      credentials: client.v1.sshCredential.list,
+      executor: createSshExecutor({ userId: user.id, apiKeyId }),
     },
     content: client.v1.content,
     credentials: client.v1.gitCredential,

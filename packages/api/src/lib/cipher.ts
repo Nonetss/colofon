@@ -15,8 +15,16 @@ const TAG_BYTES = 16
 /** A secret's values, by field name. */
 export type SecretValues = Record<string, string>
 
-/** Where a ciphertext belongs: its row's id and owner. */
-export type SecretBinding = { secretId: string; userId: string }
+/**
+ * Where a ciphertext belongs: its row's id and owner, and the kind of row
+ * (`secret` unless set), so a ciphertext moved to another table's row fails
+ * too.
+ */
+export type SecretBinding = {
+  secretId: string
+  userId: string
+  purpose?: string
+}
 
 const valuesSchema = z.record(z.string(), z.string())
 
@@ -31,8 +39,14 @@ function encryptionKey(): Buffer {
   return Buffer.from(key, "base64")
 }
 
-function additionalData({ secretId, userId }: SecretBinding): Buffer {
-  return Buffer.from(`secret:${secretId}:${userId}`, "utf8")
+function purposeOf(binding: SecretBinding): string {
+  if (binding.purpose === undefined) return "secret"
+  return binding.purpose
+}
+
+function additionalData(binding: SecretBinding): Buffer {
+  const { secretId, userId } = binding
+  return Buffer.from(`${purposeOf(binding)}:${secretId}:${userId}`, "utf8")
 }
 
 /** `values` encrypted for the row `binding`, as Base64 of iv ‖ data ‖ tag. */

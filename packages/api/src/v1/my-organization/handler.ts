@@ -11,6 +11,10 @@ import {
   organization,
   secret,
   secretShare,
+  sshCredential,
+  sshCredentialShare,
+  sshServerGroup,
+  sshServerGroupShare,
 } from "@nonete/db/schema"
 import { and, eq, inArray } from "drizzle-orm"
 import type { z } from "zod"
@@ -150,10 +154,38 @@ function mcpServerSharesOfOwnerIn(organizationId: string, userId: string) {
   )
 }
 
+/** The shares of `userId`'s SSH credentials with `organizationId`. */
+function sshCredentialSharesOfOwnerIn(organizationId: string, userId: string) {
+  return and(
+    eq(sshCredentialShare.organizationId, organizationId),
+    inArray(
+      sshCredentialShare.credentialId,
+      db
+        .select({ id: sshCredential.id })
+        .from(sshCredential)
+        .where(eq(sshCredential.userId, userId))
+    )
+  )
+}
+
+/** The shares of `userId`'s SSH server groups with `organizationId`. */
+function sshGroupSharesOfOwnerIn(organizationId: string, userId: string) {
+  return and(
+    eq(sshServerGroupShare.organizationId, organizationId),
+    inArray(
+      sshServerGroupShare.groupId,
+      db
+        .select({ id: sshServerGroup.id })
+        .from(sshServerGroup)
+        .where(eq(sshServerGroup.userId, userId))
+    )
+  )
+}
+
 /**
  * Ends `target`'s membership along with the shares of their repositories,
- * secrets and hosted MCP servers with that organization, which its members
- * would no longer read or use anyway.
+ * secrets, hosted MCP servers, SSH credentials and SSH server groups with
+ * that organization, which its members would no longer read or use anyway.
  */
 async function removeMembership(target: Member) {
   await db.transaction(async (tx) => {
@@ -167,6 +199,12 @@ async function removeMembership(target: Member) {
     await tx
       .delete(mcpServerShare)
       .where(mcpServerSharesOfOwnerIn(target.organizationId, target.userId))
+    await tx
+      .delete(sshCredentialShare)
+      .where(sshCredentialSharesOfOwnerIn(target.organizationId, target.userId))
+    await tx
+      .delete(sshServerGroupShare)
+      .where(sshGroupSharesOfOwnerIn(target.organizationId, target.userId))
   })
 }
 
