@@ -10,6 +10,7 @@ import {
   STATUS_ORDER,
   serverStatus,
 } from "@/features/profile/ssh/model/ssh-labels"
+import type { SshServerRow } from "@/features/profile/ssh/model/ssh-sharing"
 import type {
   SharedSshCredentialItem,
   SharedSshServerItem,
@@ -75,14 +76,14 @@ function Muted({ children }: { children: string }) {
   )
 }
 
-const server = createColumnHelper<DataTableFeatures, SshServerItem>()
+const server = createColumnHelper<DataTableFeatures, SshServerRow>()
 
-function usernameOf(row: SshServerItem): string | null {
+function usernameOf(row: SshServerRow): string | null {
   if (row.credential === null) return null
   return row.credential.username
 }
 
-function credentialNames(row: SshServerItem): string[] {
+function credentialNames(row: SshServerRow): string[] {
   if (row.credential === null) return []
   return [row.credential.reference]
 }
@@ -144,6 +145,19 @@ export const sshServerColumns = server.columns([
       />
     ),
   }),
+  server.accessor((row) => row.organizations.length, {
+    id: "organizations",
+    header: "Compartido con",
+    size: 200,
+    enableSorting: true,
+    meta: { label: "Compartido con", reorderable: true },
+    cell: (info) => (
+      <NameChips
+        names={info.row.original.organizations.map((each) => each.name)}
+        icon={ORGANIZATION_ICON}
+      />
+    ),
+  }),
   server.accessor((row) => row.lastUsedAt, {
     id: "lastUsedAt",
     header: "Último uso",
@@ -152,19 +166,20 @@ export const sshServerColumns = server.columns([
     meta: { label: "Último uso", reorderable: true },
     cell: (info) => <Muted>{lastUseLabel(info.row.original.lastUsedAt)}</Muted>,
   }),
-  actionsColumn<SshServerItem>(),
+  actionsColumn<SshServerRow>(),
 ])
 
 export const sshServerColumnLayout = columnLayoutOf(sshServerColumns)
 
 export const sshServerSortValues: Partial<
-  Record<string, SortValue<SshServerItem>>
+  Record<string, SortValue<SshServerRow>>
 > = {
   name: (row) => row.name,
   status: (row) => STATUS_ORDER[row.status],
   connection: (row) => connectionLabel(usernameOf(row), row.host, row.port),
   credential: (row) => credentialNames(row).join(", "),
   groups: (row) => row.groups.length,
+  organizations: (row) => row.organizations.length,
   lastUsedAt: (row) => row.lastUsedAt,
 }
 
@@ -175,7 +190,7 @@ export interface SshServerRowContext {
 }
 
 export const sshServerActions: RowActionDescriptor<
-  SshServerItem,
+  SshServerRow,
   SshServerRowContext
 >[] = [
   {
@@ -439,6 +454,19 @@ export const sharedSshCredentialColumns = sharedCredential.columns([
     enableSorting: true,
     meta: { label: "Tipo", reorderable: true },
   }),
+  sharedCredential.accessor((row) => row.organization.name, {
+    id: "organization",
+    header: "Organización",
+    size: 180,
+    enableSorting: true,
+    meta: { label: "Organización", reorderable: true },
+    cell: (info) => (
+      <NameChips
+        names={[info.row.original.organization.name]}
+        icon={ORGANIZATION_ICON}
+      />
+    ),
+  }),
   sharedCredential.accessor((row) => row.ownerName, {
     id: "owner",
     header: "Propietario",
@@ -458,5 +486,6 @@ export const sharedSshCredentialSortValues: Partial<
   name: (row) => row.reference,
   username: (row) => row.username,
   kind: (row) => kindLabel(row),
+  organization: (row) => row.organization.name,
   owner: (row) => row.ownerName,
 }

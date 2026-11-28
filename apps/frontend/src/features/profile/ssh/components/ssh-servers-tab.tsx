@@ -16,20 +16,21 @@ import {
   sshServerColumns,
   sshServerSortValues,
 } from "@/features/profile/ssh/definitions/ssh-columns.definition"
-import type { SharedSshServerItem, SshServerItem } from "@/features/ssh/manage"
+import type { SshServerRow } from "@/features/profile/ssh/model/ssh-sharing"
+import type { SharedSshServerItem } from "@/features/ssh/manage"
 import { useLocalDataTable } from "@/hooks/use-data-table"
 import { getIcon } from "@/lib/icon-registry"
 
 const ServerIcon = getIcon("entities", "sshServer")
 const OrganizationIcon = getIcon("entities", "organization")
 
-function ownTable(servers: SshServerItem[]) {
+function ownTable(servers: SshServerRow[]) {
   return {
     tableId: "profile-ssh-servers",
     rows: servers,
     columns: sshServerColumns,
     layout: sshServerColumnLayout,
-    getRowId: (server: SshServerItem) => server.id,
+    getRowId: (server: SshServerRow) => server.id,
     sortValues: sshServerSortValues,
   }
 }
@@ -39,7 +40,7 @@ function OwnServers({
   context,
   onClearSearch,
 }: {
-  servers: SshServerItem[]
+  servers: SshServerRow[]
   context: SshServerRowContext
   onClearSearch: () => void
 }) {
@@ -130,7 +131,7 @@ export function SshServersTab({
   onClearSearch,
 }: {
   /** The user's servers that match the search. */
-  servers: SshServerItem[]
+  servers: SshServerRow[]
   shared: SharedSshServerItem[]
   /** How many the user has, searched or not. */
   total: number

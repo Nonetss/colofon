@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
@@ -18,6 +18,7 @@ import {
   sharedCredentialTexts,
   sharedServerTexts,
 } from "@/features/profile/ssh/model/ssh-search"
+import { withOrganizations } from "@/features/profile/ssh/model/ssh-sharing"
 import {
   type SharedSshCredentialItem,
   type SharedSshServerItem,
@@ -147,7 +148,11 @@ export function ProfileSshContent() {
   const allGroups = groupsOf(groups.data)
   const allCredentials = ownCredentialsOf(credentials.data)
   const allSharedCredentials = sharedCredentialsOf(credentials.data)
-  const shownServers = useSearchRows(allServers, query, serverTexts)
+  const serverRows = useMemo(
+    () => withOrganizations(allServers, allGroups),
+    [allServers, allGroups]
+  )
+  const shownServers = useSearchRows(serverRows, query, serverTexts)
   const shownSharedServers = useSearchRows(
     allSharedServers,
     query,

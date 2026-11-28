@@ -1,9 +1,9 @@
+import type { SshServerRow } from "@/features/profile/ssh/model/ssh-sharing"
 import type {
   SharedSshCredentialItem,
   SharedSshServerItem,
   SshCredentialItem,
   SshGroupItem,
-  SshServerItem,
 } from "@/features/ssh/manage"
 import type { SearchTexts } from "@/lib/text-search"
 
@@ -14,18 +14,19 @@ function namesOf(items: { name: string }[]): string[] {
   return items.map((item) => item.name)
 }
 
-function credentialTexts(server: SshServerItem): string[] {
+function credentialTexts(server: SshServerRow): string[] {
   if (server.credential === null) return []
   return [server.credential.reference, server.credential.username]
 }
 
-export function serverTexts(server: SshServerItem): SearchTexts {
+export function serverTexts(server: SshServerRow): SearchTexts {
   return [
     server.name,
     server.description,
     server.host,
     ...credentialTexts(server),
     ...namesOf(server.groups),
+    ...namesOf(server.organizations),
   ]
 }
 
@@ -67,6 +68,7 @@ export function sharedCredentialTexts(
     credential.reference,
     credential.description,
     credential.username,
+    credential.organization.name,
     credential.ownerName,
   ]
 }
