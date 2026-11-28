@@ -1,9 +1,0 @@
-name: Gráfico polar
-family: chart
-purpose: Una serie de valores en categorías cuyo orden en el sentido del reloj significa algo, como las horas
-keys: categories, values, max, focal, unit, decimals
-variants: lollipop
-budget: 8 categorías
-page: diagrams/proportions
-source: manual
-updated: 2026-10-16

@@ -1,7 +1,0 @@
-path: catalog/<type>/<id>.yaml
-kind: content
-required: false
-purpose: Una entidad de un tipo; el nombre del fichero es su id
-page: data/entities
-source: manual
-updated: 2026-10-15

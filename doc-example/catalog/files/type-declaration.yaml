@@ -1,7 +1,0 @@
-path: catalog/<type>/_type.yaml
-kind: declaration
-required: false
-purpose: La declaración de un tipo del catálogo, sus campos y su tabla
-page: data/types
-source: manual
-updated: 2026-10-15

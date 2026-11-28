@@ -1,7 +1,0 @@
-path: diagrams/<id>.json
-kind: content
-required: false
-purpose: Un diagrama en JSON, dibujado a mano o de un tipo que la plataforma coloca sola, mostrado con <Diagram>
-page: diagrams
-source: manual
-updated: 2026-10-16

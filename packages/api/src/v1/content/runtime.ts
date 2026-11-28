@@ -87,15 +87,11 @@ export const docsHandler = createDocsHandler({
   repositories: repositoryStore,
 })
 
-// The platform's skills live in `packages/api/skills/` (`colofon`) and in
-// `doc-example/.agents/skills/` (the writing skills, whose only copy that
-// is), found from the backend's working directory (`apps/backend`, also in
-// its image) as the migrations are.
+// The platform's skills live in `packages/api/skills/` (`colofon` and the
+// `colofon-*` writing skills), found from the backend's working directory
+// (`apps/backend`, also in its image) as the migrations are.
 export const skillsHandler = createSkillsHandler({
   reader: contentReader,
   repositories: repositoryStore,
-  platformRoots: [
-    path.resolve(process.cwd(), "../../packages/api"),
-    path.resolve(process.cwd(), "../../doc-example/.agents"),
-  ],
+  platformRoots: [path.resolve(process.cwd(), "../../packages/api")],
 })

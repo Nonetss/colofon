@@ -1,6 +1,0 @@
-family: reference
-value: "El id de una entidad existente del tipo indicado en to; se muestra como el valor de su title_field, con enlace"
-takes: "to: <type>"
-example: "host: { type: ref, to: machines } → host: pve-01"
-source: manual
-updated: 2026-10-15

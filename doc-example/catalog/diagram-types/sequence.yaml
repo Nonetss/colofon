@@ -1,8 +1,0 @@
-name: Secuencia
-family: time
-purpose: Mensajes entre actores a lo largo del tiempo, de arriba abajo, con sus alternativas y bucles
-keys: actors, messages, fragments
-budget: 6 actores, 14 mensajes, 3 fragmentos; los fragmentos se anidan un nivel
-page: diagrams/time
-source: manual
-updated: 2026-10-16

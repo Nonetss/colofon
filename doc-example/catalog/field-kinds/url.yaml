@@ -1,5 +1,0 @@
-family: scalar
-value: "Una dirección completa; se muestra como un enlace"
-example: "web: { type: url } → web: https://komodo.example"
-source: manual
-updated: 2026-10-15

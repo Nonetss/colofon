@@ -1,7 +1,0 @@
-path: styles/*.css
-kind: content
-required: false
-purpose: Los estilos propios del sitio, un fichero por módulo de la plataforma (theme.css, tables.css…), limpiados y aplicados encima de los de la plataforma en sus páginas
-page: repository/styles
-source: manual
-updated: 2026-10-16
