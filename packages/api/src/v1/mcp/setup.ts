@@ -28,6 +28,17 @@ export const MCP_TOOL_NAMES = [
  */
 export const MCP_SECRET_TOOL_NAMES = ["secrets", "request"] as const
 
+/**
+ * The tools the server adds when the MCP runner is configured
+ * (`MCP_RUNNER_URL` and `MCP_RUNNER_TOKEN` set), which the frontend can't
+ * tell either.
+ */
+export const MCP_HOSTED_TOOL_NAMES = [
+  "mcp_servers",
+  "mcp_tools",
+  "mcp_call",
+] as const
+
 /** The name every client lists the server under. */
 const SERVER_NAME = "colofon"
 

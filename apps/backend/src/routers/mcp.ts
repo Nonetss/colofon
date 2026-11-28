@@ -1,8 +1,14 @@
 import { originValidationResponse } from "@modelcontextprotocol/server"
 import { createContext } from "@nonete/api/context"
 import { appRouter } from "@nonete/api/router"
-import { executeRequest, serveMcp } from "@nonete/api/server"
+import {
+  createHostedExecutor,
+  executeRequest,
+  mcpRunner,
+  serveMcp,
+} from "@nonete/api/server"
 import { env } from "@nonete/env/server"
+import { child } from "@nonete/logger"
 import { createRouterClient } from "@orpc/server"
 import { Hono } from "hono"
 import type { AuthVariables } from "@/middlewares/auth"
@@ -11,8 +17,9 @@ import type { AuthVariables } from "@/middlewares/auth"
 // already turned an `x-api-key` header (or a session cookie) into the user;
 // the tools then call the API's procedures as that user, so they see what the
 // reader shows them and manage that user's repositories as the profile page
-// does, and `request` sends with that user's secrets. Outside oRPC: MCP speaks
-// its own JSON-RPC.
+// does, `request` sends with that user's secrets and `mcp_call` reaches the
+// hosted MCP servers that user can use. Outside oRPC: MCP speaks its own
+// JSON-RPC.
 
 const publicUrl = new URL(env.CORS_ORIGIN)
 
@@ -33,6 +40,8 @@ function apiKeyIdOf(
   return session.id
 }
 
+const hostedLogger = child({ module: "hosted-mcp" })
+
 const router = new Hono<{ Variables: AuthVariables }>()
 
 router.all("/mcp", async (c) => {
@@ -49,22 +58,26 @@ router.all("/mcp", async (c) => {
     request: c.get("requestScope"),
   })
   const client = createRouterClient(appRouter, { context })
+  const apiKeyId = apiKeyIdOf(c.req.raw, c.get("session"))
+  const hosted = createHostedExecutor({
+    caller: { id: user.id, name: user.name, role: user.role, apiKeyId },
+    runner: mcpRunner,
+    logger: hostedLogger,
+  })
   return serveMcp(c.req.raw, {
     docs: client.v1.docs,
     skills: client.v1.skills,
     secrets: {
       list: client.v1.secret.list,
-      request: (input) =>
-        executeRequest(
-          {
-            userId: user.id,
-            apiKeyId: apiKeyIdOf(c.req.raw, c.get("session")),
-          },
-          input
-        ),
+      request: (input) => executeRequest({ userId: user.id, apiKeyId }, input),
     },
     content: client.v1.content,
     credentials: client.v1.gitCredential,
+    hosted: {
+      list: client.v1.mcpServer.available,
+      tools: hosted.tools,
+      call: hosted.call,
+    },
     origin: publicUrl.origin,
   })
 })

@@ -15,4 +15,6 @@ export {
   syncCodeDeclaredJobs,
 } from "#v1/cron/startup"
 export { serveMcp } from "#v1/mcp/http"
+export { createHostedExecutor } from "#v1/mcp-server/executor"
+export { runner as mcpRunner } from "#v1/mcp-server/runner"
 export { executeRequest } from "#v1/secret/request/execute"

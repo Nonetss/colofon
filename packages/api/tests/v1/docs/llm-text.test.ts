@@ -10,6 +10,7 @@ import {
 } from "#v1/docs/llm-text"
 import {
   claudeCodeCommand,
+  MCP_HOSTED_TOOL_NAMES,
   MCP_SECRET_TOOL_NAMES,
   MCP_TOOL_NAMES,
 } from "#v1/mcp/setup"
@@ -201,6 +202,15 @@ describe("agentGuide", () => {
       expect(guide).toContain(`\`${name}\``)
     }
     expect(guide).toContain("si el servidor tiene activados los secretos")
+  })
+
+  test("names the hosted-server tools as served only with the MCP runner", () => {
+    for (const name of MCP_HOSTED_TOOL_NAMES) {
+      expect(guide).toContain(`\`${name}\``)
+    }
+    expect(guide).toContain(
+      "Si el servidor tiene configurado el ejecutor de MCP"
+    )
   })
 
   test("explains the repository tools with a saved credential, for every user", () => {

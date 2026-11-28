@@ -8,8 +8,13 @@ import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { serveMcp } from "#v1/mcp/http"
 import type { DocsClient, SkillsClient } from "#v1/mcp/scope"
 import type { McpScope } from "#v1/mcp/server"
-import { MCP_SECRET_TOOL_NAMES, MCP_TOOL_NAMES } from "#v1/mcp/setup"
+import {
+  MCP_HOSTED_TOOL_NAMES,
+  MCP_SECRET_TOOL_NAMES,
+  MCP_TOOL_NAMES,
+} from "#v1/mcp/setup"
 import type { ContentClient, CredentialClient } from "#v1/mcp/tools/content"
+import type { HostedMcpAccess } from "#v1/mcp/tools/hosted"
 import type { SecretsAccess } from "#v1/mcp/tools/secrets"
 
 // The real handler and server, driven by the SDK's own client over a fetch
@@ -118,6 +123,31 @@ const credentials: CredentialClient = {
   list: async () => ({ enabled: true, credentials: [] }),
 }
 
+const called: unknown[] = []
+
+const hosted: HostedMcpAccess = {
+  list: async () => ({
+    servers: [
+      {
+        id: "server-tickets",
+        address: "equipo-docs/tickets",
+        name: "tickets",
+        ownerName: "Ana",
+        organization: { id: "org-1", name: "Equipo docs", slug: "equipo-docs" },
+        status: "running",
+      },
+    ],
+  }),
+  tools: async () => ({ ok: false, message: "not used" }),
+  call: async (input) => {
+    called.push(input)
+    return {
+      ok: true,
+      result: { content: [{ type: "text", text: "tickets" }] },
+    }
+  },
+}
+
 /** Every caller's scope, an admin's included. */
 const scope: McpScope = {
   docs,
@@ -125,6 +155,7 @@ const scope: McpScope = {
   secrets,
   content,
   credentials,
+  hosted,
   origin,
 }
 
@@ -158,7 +189,14 @@ afterEach(async () => {
   requested.length = 0
   synced.length = 0
   added.length = 0
+  called.length = 0
 })
+
+/** Turns the hosted MCP servers on for the rest of the test. */
+function enableHosted() {
+  testEnv.MCP_RUNNER_URL = "http://runner:3100"
+  testEnv.MCP_RUNNER_TOKEN = "t".repeat(32)
+}
 
 /** Turns the secrets feature on for the rest of the test. */
 function enableSecrets() {
@@ -243,6 +281,61 @@ describe("serveMcp", () => {
       }
     }
     expect(client.getInstructions()).toContain("`request`")
+  })
+
+  test("with both on, serves the 15 tools and mcp_call is destructive and open-world", async () => {
+    enableSecrets()
+    enableHosted()
+    const client = await connect()
+    const { tools } = await client.listTools()
+
+    expect(tools).toHaveLength(15)
+    expect(tools.map((tool) => tool.name).sort()).toEqual(
+      [
+        ...MCP_TOOL_NAMES,
+        ...MCP_SECRET_TOOL_NAMES,
+        ...MCP_HOSTED_TOOL_NAMES,
+      ].sort()
+    )
+    for (const tool of tools) {
+      if (tool.name === "mcp_call") {
+        expect(tool.annotations).toEqual({
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: false,
+          openWorldHint: true,
+        })
+        continue
+      }
+      if (tool.name === "mcp_servers" || tool.name === "mcp_tools") {
+        expect(tool.annotations?.readOnlyHint).toBe(true)
+        expect(tool.annotations?.idempotentHint).toBe(true)
+      }
+    }
+    expect(client.getInstructions()).toContain("`mcp_servers`")
+  })
+
+  test("with secrets on and the runner off, serves 12 tools and no hosted ones", async () => {
+    enableSecrets()
+    const client = await connect()
+    const { tools } = await client.listTools()
+
+    expect(tools).toHaveLength(12)
+    expect(client.getInstructions()).not.toContain("`mcp_servers`")
+  })
+
+  test("mcp_call reaches the caller's executor and returns its result", async () => {
+    enableHosted()
+    const client = await connect()
+    const result = await client.callTool({
+      name: "mcp_call",
+      arguments: { server: "equipo-docs/tickets", tool: "list_tickets" },
+    })
+
+    expect(text(result)).toBe("tickets")
+    expect(called).toEqual([
+      { server: "equipo-docs/tickets", tool: "list_tickets", arguments: {} },
+    ])
   })
 
   test("with secrets off, the instructions don't mention them", async () => {
