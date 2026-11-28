@@ -3,6 +3,7 @@ import { createContext } from "@nonete/api/context"
 import { appRouter } from "@nonete/api/router"
 import {
   createHostedExecutor,
+  createOpenApiExecutor,
   createSshExecutor,
   executeRequest,
   type HostedExecutor,
@@ -20,8 +21,8 @@ import type { AuthVariables } from "@/middlewares/auth"
 // the tools then call the API's procedures as that user, so they see what the
 // reader shows them, manage that user's repositories as the profile page does,
 // edit the ones that user may edit, `request` sends with that user's secrets, the SSH tools reach the
-// servers that user can use and `mcp_call` reaches the hosted MCP servers
-// that user can use. Outside oRPC: MCP speaks its own JSON-RPC.
+// servers that user can use, `api_call` calls the APIs that user can use and
+// `mcp_call` reaches the hosted MCP servers that user can use. Outside oRPC: MCP speaks its own JSON-RPC.
 
 const publicUrl = new URL(env.CORS_ORIGIN)
 
@@ -87,6 +88,10 @@ router.all("/mcp", async (c) => {
       groups: client.v1.sshGroup.list,
       credentials: client.v1.sshCredential.list,
       executor: createSshExecutor({ userId: user.id, apiKeyId }),
+    },
+    openapi: {
+      list: client.v1.openApi.list,
+      executor: createOpenApiExecutor(user.id),
     },
     content: client.v1.content,
     editing: client.v1.contentEditing,

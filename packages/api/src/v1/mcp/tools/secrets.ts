@@ -212,7 +212,8 @@ function sizeOf(size: number, complete: boolean): string {
   return `more than ${formatBytes(size)}`
 }
 
-function bodyLines(body: ResponseBody): string[] {
+/** A response body as the request tools show it. */
+export function bodyLines(body: ResponseBody): string[] {
   if (body.kind === "none") return ["[No body]"]
   if (body.kind === "binary") {
     const type = body.contentType === "" ? "unknown type" : body.contentType

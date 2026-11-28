@@ -4,6 +4,7 @@ import {
   claudeCodeCommand,
   MCP_HOSTED_ADMIN_TOOL_NAMES,
   MCP_HOSTED_TOOL_NAMES,
+  MCP_OPENAPI_TOOL_NAMES,
   MCP_SECRET_TOOL_NAMES,
   MCP_SSH_TOOL_NAMES,
   MCP_TOOL_NAMES,
@@ -225,6 +226,9 @@ export function agentGuide(
     ", "
   )
   const sshTools = MCP_SSH_TOOL_NAMES.map((name) => `\`${name}\``).join(", ")
+  const apiTools = MCP_OPENAPI_TOOL_NAMES.map((name) => `\`${name}\``).join(
+    ", "
+  )
   const adminTools = MCP_HOSTED_ADMIN_TOOL_NAMES.map(
     (name) => `\`${name}\``
   ).join(" y ")
@@ -241,7 +245,7 @@ export function agentGuide(
     "",
     "## El MCP",
     "",
-    `El MCP de la documentación está en ${mcpUrl(origin)}, con la key en \`x-api-key\`. Sus herramientas: ${tools}; si el servidor tiene activados los secretos, también ${secretTools}, para llamar a las APIs de tus servicios con los secretos que guardes en ${origin}/me/secrets sin que el agente vea sus valores, y ${sshTools}, para ejecutar comandos en los servidores SSH que des de alta en ${origin}/me/ssh (los tuyos y los de los grupos que te compartan por una organización) sin que el agente vea sus contraseñas ni claves: el agente también puede dar de alta servidores y grupos, pero las credenciales y lo que compartes solo se gestionan en la web, y una API key puede ejecutar cualquier comando en esos servidores. Con \`my_repositories\` y \`add_repository\` el agente lista y añade tus propios repositorios (uno privado clona con una credencial que guardes en ${origin}/me/repositories, nunca con un token que le pases), y con \`sync\` sincroniza un repositorio con su remoto al momento. Con \`list_files\`, \`read_files\` y \`commit_files\` edita la documentación y la publica sin clonar nada, en los repositorios que puedas editar (los tuyos, los que te compartan con permiso de escritura y, si eres administrador, los de la plataforma, salvo que tengan la edición desactivada): el commit va a tu nombre y se sube con la credencial del repositorio. Si el servidor tiene configurado el ejecutor de MCP, también ${hostedTools}, para usar los servidores MCP que un administrador instala en el sitio (los suyos o los compartidos contigo por una organización) sin instalarlos en tu equipo. Los administradores tienen además ${adminTools}, para leer y reemplazar el JSON de sus servidores: con ellas su API key puede instalar servidores, es decir, ejecutar comandos en el ejecutor. En Claude Code:`,
+    `El MCP de la documentación está en ${mcpUrl(origin)}, con la key en \`x-api-key\`. Sus herramientas: ${tools}; si el servidor tiene activados los secretos, también ${secretTools}, para llamar a las APIs de tus servicios con los secretos que guardes en ${origin}/me/secrets sin que el agente vea sus valores, y ${sshTools}, para ejecutar comandos en los servidores SSH que des de alta en ${origin}/me/ssh (los tuyos y los de los grupos que te compartan por una organización) sin que el agente vea sus contraseñas ni claves: el agente también puede dar de alta servidores y grupos, pero las credenciales y lo que compartes solo se gestionan en la web, y una API key puede ejecutar cualquier comando en esos servidores, y ${apiTools}, para llamar a las APIs que des de alta en ${origin}/me/apis desde su documento OpenAPI (las tuyas y las que te compartan por una organización) con su API key: el agente también puede darlas de alta, cambiarlas y borrarlas, key incluida, que se guarda cifrada y no vuelve a mostrarse, pero lo que compartes solo se gestiona en la web. Con \`my_repositories\` y \`add_repository\` el agente lista y añade tus propios repositorios (uno privado clona con una credencial que guardes en ${origin}/me/repositories, nunca con un token que le pases), y con \`sync\` sincroniza un repositorio con su remoto al momento. Con \`list_files\`, \`read_files\` y \`commit_files\` edita la documentación y la publica sin clonar nada, en los repositorios que puedas editar (los tuyos, los que te compartan con permiso de escritura y, si eres administrador, los de la plataforma, salvo que tengan la edición desactivada): el commit va a tu nombre y se sube con la credencial del repositorio. Si el servidor tiene configurado el ejecutor de MCP, también ${hostedTools}, para usar los servidores MCP que un administrador instala en el sitio (los suyos o los compartidos contigo por una organización) sin instalarlos en tu equipo. Los administradores tienen además ${adminTools}, para leer y reemplazar el JSON de sus servidores: con ellas su API key puede instalar servidores, es decir, ejecutar comandos en el ejecutor. En Claude Code:`,
     "",
     ...fenced([claudeCodeCommand(origin, KEY_PLACEHOLDER)]),
   ]

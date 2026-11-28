@@ -11,6 +11,7 @@ import type { McpScope } from "#v1/mcp/server"
 import {
   MCP_HOSTED_ADMIN_TOOL_NAMES,
   MCP_HOSTED_TOOL_NAMES,
+  MCP_OPENAPI_TOOL_NAMES,
   MCP_SECRET_TOOL_NAMES,
   MCP_SSH_TOOL_NAMES,
   MCP_TOOL_NAMES,
@@ -18,6 +19,7 @@ import {
 import type { ContentClient, CredentialClient } from "#v1/mcp/tools/content"
 import type { EditingClient } from "#v1/mcp/tools/editing"
 import type { HostedMcpAccess } from "#v1/mcp/tools/hosted"
+import type { OpenApiAccess } from "#v1/mcp/tools/openapi"
 import type { SecretsAccess } from "#v1/mcp/tools/secrets"
 import type { SshAccess } from "#v1/mcp/tools/ssh"
 
@@ -155,6 +157,38 @@ const ssh: SshAccess = {
   },
 }
 
+const apiCalls: unknown[] = []
+
+const openapi: OpenApiAccess = {
+  list: async () => ({ enabled: true, apis: [], shared: [] }),
+  executor: {
+    operations: async () => ({ ok: false, message: "not used" }),
+    operation: async () => ({ ok: false, message: "not used" }),
+    save: async () => ({ ok: false, message: "not used" }),
+    remove: async () => ({ ok: false, message: "not used" }),
+    call: async (input) => {
+      apiCalls.push(input)
+      return {
+        ok: true,
+        value: {
+          method: "GET",
+          url: "https://grafana.acme.lan/api/search",
+          status: 200,
+          statusText: "OK",
+          headers: [["content-type", "application/json"]],
+          body: {
+            kind: "text",
+            text: "[]",
+            size: 2,
+            truncated: false,
+            complete: true,
+          },
+        },
+      }
+    },
+  },
+}
+
 const editing: EditingClient = {
   listSourceFiles: async () => ({
     branch: "main",
@@ -221,6 +255,7 @@ const scope: McpScope = {
   skills,
   secrets,
   ssh,
+  openapi,
   content,
   editing,
   credentials,
@@ -373,6 +408,7 @@ describe("serveMcp", () => {
         ...MCP_TOOL_NAMES,
         ...MCP_SECRET_TOOL_NAMES,
         ...MCP_SSH_TOOL_NAMES,
+        ...MCP_OPENAPI_TOOL_NAMES,
       ].sort()
     )
     for (const tool of tools) {
@@ -393,18 +429,19 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).toContain("`request`")
   })
 
-  test("with both on, serves the 25 tools and mcp_call is destructive and open-world", async () => {
+  test("with both on, serves the 31 tools and mcp_call is destructive and open-world", async () => {
     enableSecrets()
     enableHosted()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(25)
+    expect(tools).toHaveLength(31)
     expect(tools.map((tool) => tool.name).sort()).toEqual(
       [
         ...MCP_TOOL_NAMES,
         ...MCP_SECRET_TOOL_NAMES,
         ...MCP_SSH_TOOL_NAMES,
+        ...MCP_OPENAPI_TOOL_NAMES,
         ...MCP_HOSTED_TOOL_NAMES,
       ].sort()
     )
@@ -432,7 +469,7 @@ describe("serveMcp", () => {
     const client = await connect({ ...scope, hosted: adminScope })
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(27)
+    expect(tools).toHaveLength(33)
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([...MCP_HOSTED_ADMIN_TOOL_NAMES])
     )
@@ -465,12 +502,12 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).not.toContain("`mcp_config`")
   })
 
-  test("with secrets on and the runner off, serves 22 tools and no hosted ones", async () => {
+  test("with secrets on and the runner off, serves 28 tools and no hosted ones", async () => {
     enableSecrets()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(22)
+    expect(tools).toHaveLength(28)
     expect(client.getInstructions()).not.toContain("`mcp_servers`")
   })
 
@@ -493,6 +530,63 @@ describe("serveMcp", () => {
 
     expect(client.getInstructions()).not.toContain("`request`")
     expect(client.getInstructions()).not.toContain("`ssh`")
+    expect(client.getInstructions()).not.toContain("`api_call`")
+  })
+
+  test("with secrets on, the API tools carry their annotations, the instructions name them and api_call reaches the executor", async () => {
+    enableSecrets()
+    const client = await connect()
+    const { tools } = await client.listTools()
+    const byName = new Map(tools.map((tool) => [tool.name, tool]))
+
+    for (const name of ["apis", "api_operations", "api_operation"]) {
+      expect(byName.get(name)?.annotations).toMatchObject({
+        readOnlyHint: true,
+        idempotentHint: true,
+      })
+    }
+    expect(byName.get("api_call")?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: true,
+    })
+    expect(byName.get("api_save")?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    })
+    expect(byName.get("api_delete")?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false,
+    })
+    expect(client.getInstructions()).toContain("`api_call`")
+
+    const result = await client.callTool({
+      name: "api_call",
+      arguments: {
+        address: "grafana",
+        operation: "search",
+        query: { tag: ["a", "b"] },
+      },
+    })
+    expect(text(result)).toContain("HTTP 200 OK")
+    expect(apiCalls).toEqual([
+      { address: "grafana", operation: "search", query: { tag: ["a", "b"] } },
+    ])
+  })
+
+  test("apis without APIs points at the profile page", async () => {
+    enableSecrets()
+    const client = await connect()
+
+    const result = await client.callTool({ name: "apis", arguments: {} })
+
+    expect(text(result)).toContain(`${origin}/me/apis`)
+    expect(result.isError).not.toBe(true)
   })
 
   test("with secrets on, the SSH tools carry their annotations and the instructions name them", async () => {

@@ -20,5 +20,6 @@ export {
   type HostedExecutor,
 } from "#v1/mcp-server/executor"
 export { runner as mcpRunner } from "#v1/mcp-server/runner"
+export { createOpenApiExecutor } from "#v1/openapi/executor"
 export { executeRequest } from "#v1/secret/request/execute"
 export { createSshExecutor } from "#v1/ssh-server/executor"

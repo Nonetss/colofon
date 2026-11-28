@@ -1,0 +1,424 @@
+import { db } from "@nonete/db"
+import { type OpenApi, openApi } from "@nonete/db/schema"
+import { ORPCError } from "@orpc/server"
+import { eq } from "drizzle-orm"
+import {
+  assertOpenApiEnabled,
+  type ResolvedApi,
+  resolveApi,
+} from "#v1/openapi/access"
+import {
+  applicationOf,
+  type CredentialApplication,
+  decryptApiCredential,
+} from "#v1/openapi/credential"
+import { effectiveBaseUrl } from "#v1/openapi/document"
+import {
+  describeOperation,
+  filterOperations,
+  findOperation,
+  type Operation,
+  type OperationFilter,
+  operationsOf,
+  requestMediaTypes,
+} from "#v1/openapi/operations"
+import {
+  deleteApiByName,
+  type SaveApiInput,
+  saveApiByName,
+} from "#v1/openapi/store"
+import { createMasker } from "#v1/secret/request/mask"
+import { isForbiddenHeader, type Json } from "#v1/secret/request/plan"
+import {
+  DEFAULT_SEND_OPTIONS,
+  type ResponseBody,
+  type SendOptions,
+  send,
+} from "#v1/secret/request/send"
+
+// The MCP's API tools, bound to the caller: resolve the API the agent names
+// (their own, or `<organization>/<api>` shared with them), read its
+// operations from the stored document, call one, and save or delete one of
+// the caller's own (`store.ts`, the procedures' own code), key included: the
+// procedures that write APIs need a browser session, these are where an API
+// key may. A call is built on the
+// API's base URL, so the agent can't send the credential anywhere else, is
+// checked against the operation before anything leaves, and is sent and
+// masked as `request` does. The credential exists decrypted only inside a
+// call.
+
+type Scalar = string | number | boolean
+
+export type ApiCallInput = {
+  address: string
+  operation: string
+  path?: Record<string, string | number>
+  query?: Record<string, Scalar | Scalar[]>
+  headers?: Record<string, string>
+  body?: Json
+  contentType?: string
+}
+
+/** The response as the agent sees it, the credential masked. */
+export type ApiCallResponse = {
+  method: string
+  url: string
+  status: number
+  statusText: string
+  headers: [string, string][]
+  body: ResponseBody
+}
+
+export type Outcome<T> = { ok: true; value: T } | { ok: false; message: string }
+
+export type ApiOperationsResult = {
+  /** Every operation matching the filter; the tool shows the first ones. */
+  operations: Operation[]
+  total: number
+}
+
+const READ_METHODS = ["GET", "HEAD", "OPTIONS"]
+
+function refused<T>(message: string): Outcome<T> {
+  return { ok: false, message }
+}
+
+function unknownApi(address: string): string {
+  return `No API named ${address} is available to you; call apis to list them`
+}
+
+function unreadableReason(address: string): string {
+  return `${address}'s credential can't be decrypted: its owner must save it again on /me/apis`
+}
+
+async function resolved(
+  userId: string,
+  address: string
+): Promise<Outcome<ResolvedApi>> {
+  const found = await resolveApi(userId, address)
+  if (found === null) return refused(unknownApi(address))
+  return { ok: true, value: found }
+}
+
+function operationOf(api: OpenApi, address: string, id: string) {
+  const operation = findOperation(operationsOf(api.document), id)
+  if (operation !== undefined) return { ok: true as const, value: operation }
+  return refused<Operation>(
+    `${address} has no operation ${id}; look it up with api_operations`
+  )
+}
+
+/** The `{name}` segments of an operation's path. */
+function pathParameterNames(path: string): string[] {
+  return [...path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1] ?? "")
+}
+
+/** Why the call's parameters don't fit the operation, or `null`. */
+function parameterProblem(
+  operation: Operation,
+  input: ApiCallInput
+): string | null {
+  const names = pathParameterNames(operation.path)
+  const given = input.path ?? {}
+  for (const name of names) {
+    if (given[name] === undefined) {
+      return `${operation.id} needs the path parameter ${name}`
+    }
+  }
+  for (const name of Object.keys(given)) {
+    if (!names.includes(name)) {
+      return `${operation.path} has no path parameter ${name}`
+    }
+  }
+  const query = input.query ?? {}
+  const headers = Object.keys(input.headers ?? {}).map((name) =>
+    name.toLowerCase()
+  )
+  for (const parameter of operation.parameters) {
+    if (!parameter.required) continue
+    if (parameter.in === "query" && query[parameter.name] === undefined) {
+      return `${operation.id} needs the query parameter ${parameter.name}`
+    }
+    if (
+      parameter.in === "header" &&
+      !headers.includes(parameter.name.toLowerCase())
+    ) {
+      return `${operation.id} needs the header ${parameter.name}`
+    }
+  }
+  return null
+}
+
+function bodyProblem(operation: Operation, input: ApiCallInput): string | null {
+  const hasBody = input.body !== undefined
+  if (hasBody && READ_METHODS.includes(operation.method)) {
+    return `A ${operation.method} takes no body`
+  }
+  if (!hasBody && operation.requestBody?.required === true) {
+    return `${operation.id} needs a request body`
+  }
+  return null
+}
+
+function headerProblem(
+  input: ApiCallInput,
+  credential: CredentialApplication | null
+): string | null {
+  for (const name of Object.keys(input.headers ?? {})) {
+    if (isForbiddenHeader(name)) {
+      return `The header ${name.toLowerCase()} can't be sent`
+    }
+    if (credential?.header?.name === name.toLowerCase()) {
+      return `The API's credential sets the header ${name.toLowerCase()}; don't send it`
+    }
+  }
+  const queryName = credential?.query?.name
+  if (queryName !== undefined && input.query?.[queryName] !== undefined) {
+    return `The API's credential sets the query parameter ${queryName}; don't send it`
+  }
+  return null
+}
+
+/** The first reason the call can't be sent as written, or `null`. */
+function callProblem(
+  operation: Operation,
+  input: ApiCallInput,
+  credential: CredentialApplication | null
+): string | null {
+  const parameters = parameterProblem(operation, input)
+  if (parameters !== null) return parameters
+  const body = bodyProblem(operation, input)
+  if (body !== null) return body
+  return headerProblem(input, credential)
+}
+
+/** The base URL's path with the operation's path after it, filled in. */
+export function callUrl(
+  baseUrl: string,
+  operation: Operation,
+  input: ApiCallInput
+): URL {
+  const base = new URL(baseUrl)
+  const given = input.path ?? {}
+  const path = operation.path.replace(/\{([^}]+)\}/g, (_whole, name: string) =>
+    encodeURIComponent(String(given[name]))
+  )
+  base.pathname = `${base.pathname.replace(/\/+$/, "")}${path}`
+  for (const [name, value] of Object.entries(input.query ?? {})) {
+    const values = Array.isArray(value) ? value : [value]
+    for (const each of values) base.searchParams.append(name, String(each))
+  }
+  return base
+}
+
+function isFlatForm(value: Json): value is Record<string, Scalar> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false
+  }
+  return Object.values(value).every(
+    (each) =>
+      typeof each === "string" ||
+      typeof each === "number" ||
+      typeof each === "boolean"
+  )
+}
+
+const FORM = "application/x-www-form-urlencoded"
+
+/** The body as sent and the content type it goes with, if any. */
+export function encodedBody(
+  operation: Operation,
+  input: ApiCallInput
+): { body: string | undefined; contentType: string | null } {
+  const body = input.body
+  if (body === undefined) return { body: undefined, contentType: null }
+  if (typeof body === "string") {
+    if (input.contentType !== undefined) {
+      return { body, contentType: input.contentType }
+    }
+    const declared = requestMediaTypes(operation)
+    if (declared.length === 1) return { body, contentType: declared[0] ?? null }
+    return { body, contentType: null }
+  }
+  if (input.contentType === FORM && isFlatForm(body)) {
+    const form = new URLSearchParams()
+    for (const [name, value] of Object.entries(body)) {
+      form.append(name, String(value))
+    }
+    return { body: form.toString(), contentType: FORM }
+  }
+  if (input.contentType !== undefined) {
+    return { body: JSON.stringify(body), contentType: input.contentType }
+  }
+  return { body: JSON.stringify(body), contentType: "application/json" }
+}
+
+function maskBody(body: ResponseBody, mask: (text: string) => string) {
+  if (body.kind !== "text") return body
+  return { ...body, text: mask(body.text) }
+}
+
+/** The credential `api` is called with, or why it can't be. */
+function credentialOf(target: ResolvedApi): Outcome<{
+  application: CredentialApplication | null
+}> {
+  if (target.credential === null) {
+    return { ok: true, value: { application: null } }
+  }
+  const secret = decryptApiCredential(target.credential)
+  if (secret === null) return refused(unreadableReason(target.address))
+  return {
+    ok: true,
+    value: { application: applicationOf(secret, target.api.name) },
+  }
+}
+
+async function recordUse(api: OpenApi): Promise<void> {
+  // By id alone: a member's call is a use of the owner's API too.
+  await db
+    .update(openApi)
+    .set({ lastUsedAt: new Date() })
+    .where(eq(openApi.id, api.id))
+}
+
+/** Checks, builds, sends and masks one call of `userId`'s. */
+export async function executeApiCall(
+  userId: string,
+  input: ApiCallInput,
+  options: SendOptions = DEFAULT_SEND_OPTIONS
+): Promise<Outcome<ApiCallResponse>> {
+  const target = await resolved(userId, input.address)
+  if (!target.ok) return target
+  const { api, address } = target.value
+  const credential = credentialOf(target.value)
+  if (!credential.ok) return credential
+  const { application } = credential.value
+  const found = operationOf(api, address, input.operation)
+  if (!found.ok) return found
+  const operation = found.value
+  if (!READ_METHODS.includes(operation.method) && !api.allowWrite) {
+    return refused(
+      `${address} only allows reading methods (GET, HEAD, OPTIONS)`
+    )
+  }
+  const problem = callProblem(operation, input, application)
+  if (problem !== null) return refused(problem)
+  const baseUrl = effectiveBaseUrl(api)
+  if (baseUrl === null) return refused(`${address} has no base URL`)
+
+  const url = callUrl(baseUrl, operation, input)
+  const headers = new Headers(input.headers)
+  const encoded = encodedBody(operation, input)
+  if (encoded.contentType !== null && !headers.has("content-type")) {
+    headers.set("content-type", encoded.contentType)
+  }
+  if (application?.header) {
+    headers.set(application.header.name, application.header.value)
+  }
+  if (application?.query) {
+    url.searchParams.set(application.query.name, application.query.value)
+  }
+  const mask = createMasker(application?.masked ?? [], "credential")
+
+  const sent = await send(
+    {
+      method: operation.method,
+      url: url.toString(),
+      headers,
+      body: encoded.body,
+    },
+    options
+  )
+  await recordUse(api)
+  if (!sent.ok) return refused(mask(sent.failure))
+  const { response } = sent
+  return {
+    ok: true,
+    value: {
+      method: operation.method,
+      url: mask(url.toString()),
+      status: response.status,
+      statusText: mask(response.statusText),
+      headers: response.headers.map(([name, value]) => [name, mask(value)]),
+      body: maskBody(response.body, mask),
+    },
+  }
+}
+
+/** The operations of the API `address` names that match `filter`. */
+export async function apiOperations(
+  userId: string,
+  address: string,
+  filter: OperationFilter
+): Promise<Outcome<ApiOperationsResult>> {
+  const target = await resolved(userId, address)
+  if (!target.ok) return target
+  const matching = filterOperations(
+    operationsOf(target.value.api.document),
+    filter
+  )
+  return { ok: true, value: { operations: matching, total: matching.length } }
+}
+
+/** One operation of the API `address` names, its schemas rendered. */
+export async function apiOperation(
+  userId: string,
+  address: string,
+  id: string
+): Promise<Outcome<ReturnType<typeof describeOperation>>> {
+  const target = await resolved(userId, address)
+  if (!target.ok) return target
+  const found = operationOf(target.value.api, address, id)
+  if (!found.ok) return found
+  return {
+    ok: true,
+    value: describeOperation(target.value.api.document, found.value),
+  }
+}
+
+/** `work`'s value, or its API error as a message for the agent. */
+async function outcomeOf<T>(work: () => Promise<T>): Promise<Outcome<T>> {
+  try {
+    return { ok: true, value: await work() }
+  } catch (error) {
+    if (error instanceof ORPCError) return { ok: false, message: error.message }
+    throw error
+  }
+}
+
+export type SavedApi = Awaited<ReturnType<typeof saveApiByName>>
+
+/** The API tools' access, bound to one caller. */
+export type OpenApiExecutor = {
+  operations: (
+    address: string,
+    filter: OperationFilter
+  ) => Promise<Outcome<ApiOperationsResult>>
+  operation: (
+    address: string,
+    id: string
+  ) => Promise<Outcome<ReturnType<typeof describeOperation>>>
+  call: (input: ApiCallInput) => Promise<Outcome<ApiCallResponse>>
+  /** Creates or updates one of the caller's APIs by name. */
+  save: (input: SaveApiInput) => Promise<Outcome<SavedApi>>
+  /** Deletes one of the caller's APIs by name. */
+  remove: (name: string) => Promise<Outcome<{ id: string }>>
+}
+
+export function createOpenApiExecutor(userId: string): OpenApiExecutor {
+  return {
+    operations: (address, filter) => apiOperations(userId, address, filter),
+    operation: (address, id) => apiOperation(userId, address, id),
+    call: (input) => executeApiCall(userId, input),
+    save: (input) =>
+      outcomeOf(() => {
+        assertOpenApiEnabled()
+        return saveApiByName(userId, input)
+      }),
+    remove: (name) =>
+      outcomeOf(() => {
+        assertOpenApiEnabled()
+        return deleteApiByName(userId, name)
+      }),
+  }
+}

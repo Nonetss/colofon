@@ -12,6 +12,7 @@ import {
   claudeCodeCommand,
   MCP_HOSTED_ADMIN_TOOL_NAMES,
   MCP_HOSTED_TOOL_NAMES,
+  MCP_OPENAPI_TOOL_NAMES,
   MCP_SECRET_TOOL_NAMES,
   MCP_SSH_TOOL_NAMES,
   MCP_TOOL_NAMES,
@@ -200,7 +201,11 @@ describe("agentGuide", () => {
   })
 
   test("names the secrets tools as served only when secrets are on", () => {
-    for (const name of [...MCP_SECRET_TOOL_NAMES, ...MCP_SSH_TOOL_NAMES]) {
+    for (const name of [
+      ...MCP_SECRET_TOOL_NAMES,
+      ...MCP_SSH_TOOL_NAMES,
+      ...MCP_OPENAPI_TOOL_NAMES,
+    ]) {
       expect(guide).toContain(`\`${name}\``)
     }
     expect(guide).toContain("si el servidor tiene activados los secretos")
