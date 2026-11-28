@@ -92,7 +92,7 @@ export function GitCredentialDialog({
       <FormField
         label="Token de acceso"
         htmlFor="git-credential-token-new"
-        hint="Créalo en tu servidor git con permiso de lectura sobre el repositorio."
+        hint="Créalo en tu servidor git con acceso de lectura al repositorio, y de escritura para editarlo desde el MCP."
       >
         <Input
           id="git-credential-token-new"

@@ -9,6 +9,7 @@ export {
 } from "@/features/content-repositories/manage/components/content-path-field"
 export { CredentialField } from "@/features/content-repositories/manage/components/credential-field"
 export { GitCredentialDialog } from "@/features/content-repositories/manage/components/git-credential-dialog"
+export { McpEditingField } from "@/features/content-repositories/manage/components/mcp-editing-field"
 export { RepositoryIdentityFields } from "@/features/content-repositories/manage/components/repository-identity-fields"
 export {
   RepositorySyncError,

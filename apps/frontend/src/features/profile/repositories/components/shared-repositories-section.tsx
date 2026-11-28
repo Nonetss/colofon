@@ -37,8 +37,9 @@ export function SharedRepositoriesSection() {
       <SectionHeading title="Compartidos contigo" count={repositories.length} />
       <Text as="p" variant="meta" tone="muted">
         Repositorios de otros miembros de tus organizaciones. Los lees, los
-        buscas y los sincronizas, pero no los editas; solo puedes cambiar la
-        carpeta de la que se lee su contenido, y el cambio lo ve todo el mundo.
+        buscas y los sincronizas, y los editas por MCP cuando te dan permiso. De
+        sus ajustes solo puedes cambiar la carpeta de la que se lee su
+        contenido, y el cambio lo ve todo el mundo.
       </Text>
       <div className="@container">
         <ul

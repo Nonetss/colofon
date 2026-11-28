@@ -7,6 +7,7 @@ import {
   ContentPathField,
   CredentialField,
   foldersInput,
+  McpEditingField,
   RepositoryIdentityFields,
   RepositoryUrlField,
   refHint,
@@ -16,12 +17,14 @@ import {
   useRepositoryDraft,
 } from "@/features/content-repositories/manage"
 import {
+  ShareAccessField,
   SharingField,
   sameOrganizations,
 } from "@/features/profile/organizations"
 import {
   useMyRepositoryBranches,
   useMyRepositoryCreate,
+  useMyRepositoryEditing,
   useMyRepositoryFolders,
   useMyRepositoryShare,
   useMyRepositoryUpdate,
@@ -30,8 +33,10 @@ import {
   createInput,
   type MyRepositoryFormValues,
   type MyRepositorySource,
+  mcpEditingOf,
   myBranchesSource,
   myRepositorySourceOf,
+  readOnlyOrganizationIds,
   sharedOrganizationIds,
   updateInput,
 } from "@/features/profile/repositories/model/repository-form"
@@ -67,6 +72,16 @@ function dialogDescription(repository: MyRepository | null): string {
   return "Solo tú y las organizaciones con las que lo compartas veréis sus páginas."
 }
 
+const PERMISSION_HINT =
+  "Qué pueden hacer sus miembros con su contenido a través del MCP."
+
+const HOSTED_PERMISSION_HINT = `${PERMISSION_HINT} No limita git push: la URL de un repositorio alojado no pide credenciales.`
+
+function permissionHint(source: MyRepositorySource): string {
+  if (source === "hosted") return HOSTED_PERMISSION_HINT
+  return PERMISSION_HINT
+}
+
 function urlPlaceholderOf(repository: MyRepository | null): string {
   if (repository === null) return "https://github.com/usuario/docs.git"
   return repository.url
@@ -87,6 +102,7 @@ export function MyRepositoryFormDialog({
   const createRepository = useMyRepositoryCreate()
   const updateRepository = useMyRepositoryUpdate()
   const shareRepository = useMyRepositoryShare()
+  const setEditing = useMyRepositoryEditing()
   const isEditing = repository !== null
   const title = isEditing ? "Editar repositorio" : "Añadir repositorio"
   const submitLabel = isEditing ? "Guardar" : "Añadir"
@@ -97,12 +113,16 @@ export function MyRepositoryFormDialog({
   const [source, setSource] = useState<MyRepositorySource>("url")
   const [url, setUrl] = useState("")
   const [organizationIds, setOrganizationIds] = useState<string[]>([])
+  const [readOnlyIds, setReadOnlyIds] = useState<string[]>([])
+  const [mcpEditing, setMcpEditing] = useState(true)
 
   useEffect(() => {
     if (!open) return
     setSource(myRepositorySourceOf(repository))
     setUrl("")
     setOrganizationIds(sharedOrganizationIds(repository))
+    setReadOnlyIds(readOnlyOrganizationIds(repository))
+    setMcpEditing(mcpEditingOf(repository))
   }, [open, repository])
 
   const credentials = useGitCredentialsList()
@@ -128,7 +148,8 @@ export function MyRepositoryFormDialog({
   const isPending =
     createRepository.isPending ||
     updateRepository.isPending ||
-    shareRepository.isPending
+    shareRepository.isPending ||
+    setEditing.isPending
 
   const handleOpenChange = (next: boolean) => {
     if (isPending) return
@@ -159,15 +180,27 @@ export function MyRepositoryFormDialog({
       credentialId: prepared.credentialId,
     }
     const saved = await saveRepository(values)
-    if (
-      !sameOrganizations(sharedOrganizationIds(repository), organizationIds)
-    ) {
-      await shareRepository.mutateAsync({
-        slug: saved.slug,
-        organizationIds,
-      })
+    // The lock first, so a new share never writes to a repository being locked.
+    if (mcpEditing !== mcpEditingOf(repository)) {
+      await setEditing.mutateAsync({ slug: saved.slug, enabled: mcpEditing })
     }
+    await saveSharing(saved.slug)
     onOpenChange(false)
+  }
+
+  /** Shares it again when the organizations or their permissions changed. */
+  const saveSharing = async (savedSlug: string) => {
+    // An organization unticked after being set to read only drops out.
+    const readOnly = readOnlyIds.filter((id) => organizationIds.includes(id))
+    const unchanged =
+      sameOrganizations(sharedOrganizationIds(repository), organizationIds) &&
+      sameOrganizations(readOnlyOrganizationIds(repository), readOnly)
+    if (unchanged) return
+    await shareRepository.mutateAsync({
+      slug: savedSlug,
+      organizationIds,
+      readOnlyOrganizationIds: readOnly,
+    })
   }
 
   return (
@@ -230,8 +263,20 @@ export function MyRepositoryFormDialog({
       <SharingField
         value={organizationIds}
         onChange={setOrganizationIds}
-        hint="Sus miembros lo leen como tú, mientras sigas en la organización. Solo tú lo editas."
+        hint="Sus miembros lo leen como tú, mientras sigas en la organización. Sus ajustes solo los cambias tú."
         emptyText="No perteneces a ninguna organización, así que solo tú lo lees."
+      />
+      <ShareAccessField
+        organizationIds={organizationIds}
+        readOnlyIds={readOnlyIds}
+        onChange={setReadOnlyIds}
+        hint={permissionHint(source)}
+      />
+      <McpEditingField
+        id="my-repository-mcp-editing"
+        checked={mcpEditing}
+        onCheckedChange={setMcpEditing}
+        hosted={source === "hosted"}
       />
     </FormDialog>
   )

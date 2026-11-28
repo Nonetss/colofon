@@ -5,6 +5,7 @@ import type {
   CreateMyRepositoryInput,
   MyRepositories,
   MyRepository,
+  SetMyRepositoryEditingInput,
   ShareMyRepositoryInput,
   UpdateMyRepositoryInput,
 } from "@/features/profile/repositories/model/types"
@@ -27,6 +28,16 @@ export const useMyRepositoryShare = () =>
       orpc.v1.content.shareMyRepository.call(input),
     error: "No se pudo cambiar con quién compartes el repositorio",
     invalidate: [listKey, ...extraInvalidate],
+  })
+
+// Saved right after the repository too: the lock only travels from a browser
+// session, apart from the rest of its fields.
+export const useMyRepositoryEditing = () =>
+  useOrpcMutation({
+    mutationFn: (input: SetMyRepositoryEditingInput) =>
+      orpc.v1.content.setMyRepositoryEditing.call(input),
+    error: "No se pudo cambiar la edición por MCP del repositorio",
+    invalidate: [listKey],
   })
 
 /** The folders that hold a site, read once `input` exists. */

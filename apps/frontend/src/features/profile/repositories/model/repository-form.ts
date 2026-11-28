@@ -83,6 +83,22 @@ export function sharedOrganizationIds(
   return repository.organizations.map((organization) => organization.id)
 }
 
+/** The ids of the organizations that only read `repository`. */
+export function readOnlyOrganizationIds(
+  repository: MyRepository | null
+): string[] {
+  if (repository === null) return []
+  return repository.organizations
+    .filter((organization) => !organization.canEdit)
+    .map((organization) => organization.id)
+}
+
+/** Whether `repository` is unlocked for the MCP; a new one is. */
+export function mcpEditingOf(repository: MyRepository | null): boolean {
+  if (repository === null) return true
+  return repository.mcpEditing
+}
+
 /** What `listMyBranches` reads: a typed URL or one of the user's own. */
 export type MyBranchesSource =
   | { url: string; credentialId?: string }

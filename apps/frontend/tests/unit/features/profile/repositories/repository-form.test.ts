@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test"
 import { skipToken } from "@tanstack/react-query"
 import {
   createInput,
+  mcpEditingOf,
   myBranchesSource,
   myRepositorySourceOf,
+  readOnlyOrganizationIds,
   sharedOrganizationIds,
   updateInput,
 } from "@/features/profile/repositories/model/repository-form"
@@ -21,6 +23,7 @@ const stored: MyRepository = {
   pushUrl: null,
   ref: "main",
   path: "",
+  mcpEditing: true,
   lastSyncedAt: null,
   lastCommit: null,
   lastSyncError: null,
@@ -170,11 +173,31 @@ describe("sharing", () => {
       sharedOrganizationIds({
         ...stored,
         organizations: [
-          { id: "org-acme", name: "Acme", slug: "acme" },
-          { id: "org-equipo", name: "Equipo", slug: "equipo" },
+          { id: "org-acme", name: "Acme", slug: "acme", canEdit: true },
+          { id: "org-equipo", name: "Equipo", slug: "equipo", canEdit: false },
         ],
       })
     ).toEqual(["org-acme", "org-equipo"])
+  })
+})
+
+describe("editing through the MCP", () => {
+  test("names the organizations that only read", () => {
+    expect(readOnlyOrganizationIds(null)).toEqual([])
+    expect(
+      readOnlyOrganizationIds({
+        ...stored,
+        organizations: [
+          { id: "org-acme", name: "Acme", slug: "acme", canEdit: true },
+          { id: "org-equipo", name: "Equipo", slug: "equipo", canEdit: false },
+        ],
+      })
+    ).toEqual(["org-equipo"])
+  })
+
+  test("a new repository is unlocked; a stored one keeps its lock", () => {
+    expect(mcpEditingOf(null)).toBe(true)
+    expect(mcpEditingOf({ ...stored, mcpEditing: false })).toBe(false)
   })
 })
 

@@ -14,5 +14,9 @@ export type UpdateRepositoryInput = Parameters<
   ContentClient["updateRepository"]
 >[0]
 
+export type SetRepositoryEditingInput = Parameters<
+  ContentClient["setRepositoryEditing"]
+>[0]
+
 /** Where a repository's git history lives: a URL, or the platform itself. */
 export type RepositorySource = "url" | "hosted"

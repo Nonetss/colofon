@@ -15,8 +15,8 @@ function TokenHint({ editing }: { editing: boolean }) {
   return (
     <Text as="p" variant="meta" tone="muted">
       Solo para repositorios privados: un token de acceso de tu servidor git con
-      permiso de lectura sobre el repositorio.{" "}
-      {editing && "Un token nuevo necesita también la URL."}
+      acceso de lectura al repositorio, y de escritura para editarlo desde el
+      MCP. {editing && "Un token nuevo necesita también la URL."}
     </Text>
   )
 }

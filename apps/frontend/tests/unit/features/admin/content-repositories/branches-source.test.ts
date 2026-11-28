@@ -13,6 +13,7 @@ const stored: ContentRepository = {
   pushUrl: null,
   ref: "main",
   path: "",
+  mcpEditing: true,
   catalogUrl: "https://localhost:4321/api/v1/content/schemas/documentacion",
   lastSyncedAt: null,
   lastCommit: null,

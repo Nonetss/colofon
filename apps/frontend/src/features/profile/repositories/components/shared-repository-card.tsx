@@ -14,6 +14,11 @@ import { cn } from "@/lib/utils"
 const ContentRepositoryIcon = getIcon("entities", "contentRepository")
 const RefreshIcon = getIcon("actions", "refresh")
 
+function accessOf(repository: SharedRepository): string {
+  if (repository.editable) return "Leer y editar"
+  return "Solo lectura"
+}
+
 interface SharedRepositoryCardProps {
   repository: SharedRepository
   onSync: (repository: SharedRepository) => void
@@ -24,8 +29,9 @@ interface SharedRepositoryCardProps {
 }
 
 /**
- * A repository another user shared with the user: read-only, apart from the
- * folder its content is read from and a sync on demand.
+ * A repository another user shared with the user: its settings are the
+ * owner's, apart from the folder its content is read from and a sync on
+ * demand. Its content may be editable through the MCP.
  */
 export function SharedRepositoryCard({
   repository,
@@ -77,6 +83,9 @@ export function SharedRepositoryCard({
             </Text>
           </MetadataCell>
           <ContentPathCell path={repository.path} />
+          <MetadataCell as="dl" label="Tu acceso por MCP">
+            <Text>{accessOf(repository)}</Text>
+          </MetadataCell>
           <RepositorySyncStatus
             repository={repository}
             className="@md:col-span-2"

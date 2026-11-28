@@ -5,6 +5,7 @@ import { SegmentedPicker } from "@/components/shared/form/segmented-picker"
 import { ContentRepositoryRefField } from "@/features/admin/content-repositories/components/content-repository-ref-field"
 import {
   useContentRepositoryCreate,
+  useContentRepositoryEditing,
   useContentRepositoryFolders,
   useContentRepositoryUpdate,
 } from "@/features/admin/content-repositories/hooks/use-content-repositories"
@@ -12,6 +13,7 @@ import { branchesSource } from "@/features/admin/content-repositories/model/bran
 import {
   createInput,
   initialSource,
+  mcpEditingOf,
   updateInput,
   urlRequired,
 } from "@/features/admin/content-repositories/model/repository-form"
@@ -23,6 +25,7 @@ import {
   ContentPathField,
   CredentialField,
   foldersInput,
+  McpEditingField,
   type PreparedAccess,
   RepositoryIdentityFields,
   RepositoryUrlField,
@@ -124,6 +127,7 @@ export function ContentRepositoryFormDialog({
 }: ContentRepositoryFormDialogProps) {
   const createRepository = useContentRepositoryCreate()
   const updateRepository = useContentRepositoryUpdate()
+  const setEditing = useContentRepositoryEditing()
   const isEditing = repository !== null
   const copy = dialogCopy(repository, hostedOnly)
 
@@ -132,11 +136,13 @@ export function ContentRepositoryFormDialog({
   const { name, slug, ref, refChosen, contentPath } = draft
   const [source, setSource] = useState<RepositorySource>("url")
   const [url, setUrl] = useState("")
+  const [mcpEditing, setMcpEditing] = useState(true)
 
   useEffect(() => {
     if (!open) return
     setSource(startingSource(repository, hostedOnly))
     setUrl("")
+    setMcpEditing(mcpEditingOf(repository))
   }, [open, repository, hostedOnly])
 
   const credentials = useGitCredentialsList()
@@ -161,11 +167,20 @@ export function ContentRepositoryFormDialog({
     )
   )
 
-  const isPending = createRepository.isPending || updateRepository.isPending
+  const isPending =
+    createRepository.isPending ||
+    updateRepository.isPending ||
+    setEditing.isPending
 
   const handleOpenChange = (next: boolean) => {
     if (isPending) return
     onOpenChange(next)
+  }
+
+  const saveRepository = (values: Parameters<typeof createInput>[1]) => {
+    if (repository !== null)
+      return updateRepository.mutateAsync(updateInput(repository, values))
+    return createRepository.mutateAsync(createInput(slug, values))
   }
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
@@ -179,12 +194,11 @@ export function ContentRepositoryFormDialog({
       path: contentPath.trim(),
       credentialId: prepared.credentialId,
     }
-    if (repository !== null) {
-      await updateRepository.mutateAsync(updateInput(repository, values))
-    } else {
-      await createRepository.mutateAsync(createInput(slug, values))
+    const saved = await saveRepository(values)
+    if (mcpEditing !== mcpEditingOf(repository)) {
+      await setEditing.mutateAsync({ slug: saved.slug, enabled: mcpEditing })
     }
-    handleOpenChange(false)
+    onOpenChange(false)
   }
 
   return (
@@ -249,6 +263,12 @@ export function ContentRepositoryFormDialog({
         value={contentPath}
         onChange={setContentPath}
         folders={folders}
+      />
+      <McpEditingField
+        id="content-repository-mcp-editing"
+        checked={mcpEditing}
+        onCheckedChange={setMcpEditing}
+        hosted={source === "hosted"}
       />
     </FormDialog>
   )

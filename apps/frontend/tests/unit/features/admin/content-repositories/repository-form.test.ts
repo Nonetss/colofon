@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   createInput,
   initialSource,
+  mcpEditingOf,
   type RepositoryFormValues,
   updateInput,
   urlRequired,
@@ -20,6 +21,7 @@ const external: ContentRepository = {
   pushUrl: null,
   ref: "main",
   path: "",
+  mcpEditing: true,
   catalogUrl: "https://localhost:4321/api/v1/content/schemas/documentacion",
   lastSyncedAt: null,
   lastCommit: null,
@@ -182,5 +184,12 @@ describe("the saved login", () => {
     expect(
       updateInput(external, values({ source: "hosted", credentialId: "c2" }))
     ).not.toHaveProperty("credentialId")
+  })
+})
+
+describe("mcpEditingOf", () => {
+  test("a new repository is unlocked; a stored one keeps its lock", () => {
+    expect(mcpEditingOf(null)).toBe(true)
+    expect(mcpEditingOf({ ...external, mcpEditing: false })).toBe(false)
   })
 })

@@ -19,11 +19,16 @@ import { cn } from "@/lib/utils"
 
 const ContentRepositoryIcon = getIcon("entities", "contentRepository")
 
+function shareLabel(
+  organization: MyRepository["organizations"][number]
+): string {
+  if (organization.canEdit) return organization.name
+  return `${organization.name} (solo lectura)`
+}
+
 function sharingOf(repository: MyRepository): string {
   if (repository.organizations.length === 0) return "Solo tú"
-  return repository.organizations
-    .map((organization) => organization.name)
-    .join(", ")
+  return repository.organizations.map(shareLabel).join(", ")
 }
 const RefreshIcon = getIcon("actions", "refresh")
 
@@ -110,6 +115,11 @@ export function MyRepositoryCard({
           <MetadataCell as="dl" label="Compartido con">
             <Text className="block truncate">{sharingOf(repository)}</Text>
           </MetadataCell>
+          {!repository.mcpEditing && (
+            <MetadataCell as="dl" label="Edición por MCP">
+              <Text>Desactivada</Text>
+            </MetadataCell>
+          )}
           <RepositorySyncStatus
             repository={repository}
             className="@md:col-span-2"

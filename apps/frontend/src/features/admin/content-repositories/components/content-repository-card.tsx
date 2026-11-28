@@ -109,6 +109,11 @@ export function ContentRepositoryCard({
             </Text>
           </MetadataCell>
           <ContentPathCell path={repository.path} />
+          {!repository.mcpEditing && (
+            <MetadataCell as="dl" label="Edición por MCP">
+              <Text>Desactivada</Text>
+            </MetadataCell>
+          )}
           <RepositorySyncStatus
             repository={repository}
             hosted={repository.hosted}

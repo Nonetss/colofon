@@ -99,3 +99,9 @@ function sourceChange(
   if (values.url === "") return {}
   return { url: values.url }
 }
+
+/** Whether `repository` is unlocked for the MCP; a new one is. */
+export function mcpEditingOf(repository: ContentRepository | null): boolean {
+  if (repository === null) return true
+  return repository.mcpEditing
+}

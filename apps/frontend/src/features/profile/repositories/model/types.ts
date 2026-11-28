@@ -20,6 +20,10 @@ export type ShareMyRepositoryInput = Parameters<
   ContentClient["shareMyRepository"]
 >[0]
 
+export type SetMyRepositoryEditingInput = Parameters<
+  ContentClient["setMyRepositoryEditing"]
+>[0]
+
 export type SharedRepositories = Awaited<
   ReturnType<ContentClient["listSharedRepositories"]>
 >

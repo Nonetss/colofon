@@ -3,9 +3,11 @@ import type { BranchesSource } from "@/features/admin/content-repositories/model
 import type {
   ContentRepository,
   CreateRepositoryInput,
+  SetRepositoryEditingInput,
   UpdateRepositoryInput,
 } from "@/features/admin/content-repositories/model/types"
 import type { foldersInput } from "@/features/content-repositories/manage"
+import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
 import { useResourceMutation } from "@/hooks/use-resource-mutation"
 import { orpc } from "@/lib/orpc"
 
@@ -23,6 +25,15 @@ export const useContentRepositoryBranches = (
 export const useContentRepositoryFolders = (
   input: ReturnType<typeof foldersInput>
 ) => useQuery(orpc.v1.content.listContentFolders.queryOptions({ input }))
+
+// Saved right after the repository, whose toast already speaks for the form.
+export const useContentRepositoryEditing = () =>
+  useOrpcMutation({
+    mutationFn: (input: SetRepositoryEditingInput) =>
+      orpc.v1.content.setRepositoryEditing.call(input),
+    error: "No se pudo cambiar la edición por MCP del repositorio",
+    invalidate: [listKey],
+  })
 
 type ContentRepositoryDeleteOutput = { id: string; success: boolean }
 
