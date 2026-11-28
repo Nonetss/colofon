@@ -7,7 +7,7 @@ Serves the APIs a user registered from OpenAPI documents to any agent connected 
 
 ### Requirement: APIs tool
 
-While the APIs are on (`openapi-apis`), the MCP SHALL serve an `apis` tool with no arguments that returns the caller's own APIs in name order, then the APIs shared with the caller in organization and name order, each with its address (`<name>` for an own one, `<organization>/<name>` for a shared one), description, the document's title and version, the effective base URL, its operation count, `allowWrite`, and its status; a shared one SHALL also carry its organization's name and slug and its owner's name. It SHALL NOT return any part of its credential. The text SHALL list one API per block and say to call `api_operations` with an address to see its operations. With no APIs, the text SHALL say that the user can register them on `/me/apis`, with its full address. The result SHALL also carry the list as structured content. The tool SHALL be declared read-only and idempotent.
+While the APIs are on (`openapi-apis`), the MCP SHALL serve an `apis` tool with no arguments that returns the caller's own APIs in name order, then the APIs shared with the caller in organization and name order, each with its address (`<name>` for an own one, `<organization>/<name>` for a shared one), description, the document's title and version, the effective base URL, its operation count, `allowWrite`, its read tags, and its status; a shared one SHALL also carry its organization's name and slug and its owner's name. It SHALL NOT return any part of its credential. The text SHALL list one API per block and say to call `api_operations` with an address to see its operations. With no APIs, the text SHALL say that the user can register them on `/me/apis`, with its full address. The result SHALL also carry the list as structured content. The tool SHALL be declared read-only and idempotent.
 
 #### Scenario: Own and shared
 
@@ -21,7 +21,7 @@ While the APIs are on (`openapi-apis`), the MCP SHALL serve an `apis` tool with 
 
 ### Requirement: Operations tool
 
-The MCP SHALL serve an `api_operations` tool that takes an API's `address`, an optional `query` and an optional `tag`, and returns the API's operations in their order (`openapi-apis`), each with its id, method, path, summary, tags and whether it is deprecated. A `query` SHALL keep only the operations whose id, path, summary or tags hold it, ignoring case; a `tag` SHALL keep only the operations with that tag. It SHALL return at most 100 operations and the total that matched, and when more matched, the text SHALL say how many and to narrow with `query` or `tag`. The text SHALL say to call `api_operation` for an operation's parameters. An address no API available to the caller has SHALL be a tool error saying so. The tool SHALL be declared read-only and idempotent.
+The MCP SHALL serve an `api_operations` tool that takes an API's `address`, an optional `query` and an optional `tag`, and returns the API's operations in their order (`openapi-apis`), each with its id, method, path, summary, tags, whether it is deprecated and, when the API doesn't allow writing, whether it can be called (it counts as reading). A `query` SHALL keep only the operations whose id, path, summary or tags hold it, ignoring case; a `tag` SHALL keep only the operations with that tag. It SHALL return at most 100 operations and the total that matched, and when more matched, the text SHALL say how many and to narrow with `query` or `tag`. The text SHALL say to call `api_operation` for an operation's parameters. An address no API available to the caller has SHALL be a tool error saying so. The tool SHALL be declared read-only and idempotent.
 
 #### Scenario: Large API
 
@@ -32,6 +32,11 @@ The MCP SHALL serve an `api_operations` tool that takes an API's `address`, an o
 
 - **WHEN** the agent calls `api_operations` on `metricas` with query `dashboard`
 - **THEN** only the operations whose id, path, summary or tags hold `dashboard` SHALL be returned
+
+#### Scenario: Writing operations of a read-only API
+
+- **WHEN** the agent calls `api_operations` on `komodo`, which doesn't allow writing and has the read tag `read`
+- **THEN** `POST /execute/Deploy` SHALL be marked as not callable, and `POST /read/ListServers` SHALL NOT
 
 ### Requirement: Operation tool
 
@@ -75,7 +80,7 @@ The request SHALL be built as follows:
 - each `query` entry SHALL be added as a query parameter, an array as the parameter repeated once per item;
 - `headers` SHALL be sent as given;
 - a JSON `body` SHALL be sent serialized with `content-type: application/json`, unless `contentType` is `application/x-www-form-urlencoded` and the body is an object of strings, numbers and booleans, which SHALL be sent form-encoded; a string body SHALL be sent as is, with `contentType` as its content type, or the operation's only request media type when it has one;
-- the API's credential, if any, SHALL be applied last, by its kind (`openapi-apis`, "Credential").
+- the API's credential, if any, SHALL be applied last, by its kind (`openapi-apis`, "Credential"); a `custom` credential SHALL set each of its parts, every header and every query parameter.
 
 #### Scenario: Array in the query
 
@@ -87,6 +92,11 @@ The request SHALL be built as follows:
 - **WHEN** the effective base URL is `https://grafana.acme.lan/api/` and the operation's path is `/search`
 - **THEN** the request SHALL be sent to `https://grafana.acme.lan/api/search`
 
+#### Scenario: Key and secret
+
+- **WHEN** the agent calls an operation of `komodo`, whose `custom` credential has the headers `X-Api-Key` and `X-Api-Secret`
+- **THEN** the request SHALL carry both headers with their stored values
+
 ### Requirement: Checks before sending
 
 Before sending, the tool SHALL refuse the call with a tool error that says why, sending nothing, when:
@@ -96,8 +106,8 @@ Before sending, the tool SHALL refuse the call with a tool error that says why, 
 - a path parameter of the operation's path has no value in `path`, or `path` names one the path doesn't have;
 - the operation declares a required query or header parameter that wasn't given;
 - the operation declares a required request body and none was given, or a body is given to a `GET`, `HEAD` or `OPTIONS`;
-- a header is one of those `request` refuses (`secret-requests`), or is the header the credential sets (`authorization` for `bearer` and `basic`, its header name for `header`), or a query parameter is the one a `query` credential sets;
-- the method is `POST`, `PUT`, `PATCH` or `DELETE` and the API doesn't allow writing.
+- a header is one of those `request` refuses (`secret-requests`), or is a header the credential sets (`authorization` for `bearer` and `basic`, its header name for `header`, each header part's name for `custom`), or a query parameter is one the credential sets (its parameter name for `query`, each query part's name for `custom`);
+- the method is `POST`, `PUT`, `PATCH` or `DELETE`, the operation has none of the API's read tags, and the API doesn't allow writing.
 
 Query and header parameters the operation doesn't declare SHALL be sent, not refused.
 
@@ -106,6 +116,11 @@ Query and header parameters the operation doesn't declare SHALL be sent, not ref
 - **WHEN** the agent calls a `DELETE` operation of `metricas`, which has `allowWrite` false
 - **THEN** the result SHALL be a tool error saying `metricas` only allows reading methods, and nothing SHALL be sent
 
+#### Scenario: A read that is POST
+
+- **WHEN** the agent calls `POST /read/ListServers` of `komodo`, which has `allowWrite` false and the read tag `read`, and that operation is tagged `read`
+- **THEN** the request SHALL be sent
+
 #### Scenario: Missing path parameter
 
 - **WHEN** the agent calls `getDashboardByUid` without `uid`
@@ -113,17 +128,22 @@ Query and header parameters the operation doesn't declare SHALL be sent, not ref
 
 #### Scenario: Overriding the credential
 
-- **WHEN** the agent passes the header `Authorization` to an API whose credential is `bearer`
+- **WHEN** the agent passes the header `Authorization` to an API whose credential is `bearer`, or `x-api-secret` to one whose `custom` credential sets `X-Api-Secret`
 - **THEN** the result SHALL be a tool error saying the credential sets that header, and nothing SHALL be sent
 
 ### Requirement: Sending and the response
 
-The request SHALL be sent, and its response returned and masked, exactly as `request` does (`secret-requests`, "Sending the request" and "Masked response"): no cookie or credential of the platform's, no redirects followed, a 30-second budget, a tool error for a failure to connect, a timeout or a TLS error, an error status returned as a result and not a tool error, text bodies cut at 1 MB and binary ones described. Every secret part of the API's credential, the `basic` user and the `basic` header's Base64 SHALL be masked as `[credential:<api>]`, `<api>` being the API's name, in the headers, the body and any error text, also in their Base64, Base64url and percent-encoded forms, values shorter than 4 characters excepted. A call SHALL record the API's last use.
+The request SHALL be sent, and its response returned and masked, exactly as `request` does (`secret-requests`, "Sending the request" and "Masked response"): no cookie or credential of the platform's, no redirects followed, a 30-second budget, a tool error for a failure to connect, a timeout or a TLS error, an error status returned as a result and not a tool error, text bodies cut at 1 MB and binary ones described. Every secret part of the API's credential (every part's value for `custom`), the `basic` user and the `basic` header's Base64 SHALL be masked as `[credential:<api>]`, `<api>` being the API's name, in the headers, the body and any error text, also in their Base64, Base64url and percent-encoded forms, values shorter than 4 characters excepted. A call SHALL record the API's last use.
 
 #### Scenario: Echoed token
 
 - **WHEN** the service answers with a body holding the `bearer` token of the API `grafana`
 - **THEN** the returned body SHALL hold `[credential:grafana]` where the token was
+
+#### Scenario: Echoed secret part
+
+- **WHEN** the service answers with a body holding the `X-Api-Secret` value of the API `komodo`
+- **THEN** the returned body SHALL hold `[credential:komodo]` where the value was
 
 #### Scenario: Error status
 
@@ -137,16 +157,21 @@ The request SHALL be sent, and its response returned and masked, exactly as `req
 
 ### Requirement: Saving and deleting APIs
 
-While the APIs are on, the MCP SHALL serve an `api_save` tool that creates or updates one of the caller's own APIs by `name`, taking the optional `description`, `specUrl`, `baseUrl`, `credential` and `allowWrite` of `v1.openApi.update` (`openapi-apis`). When the caller has no API of that name it SHALL create one, which SHALL need `specUrl` and, with a `credential`, every part of its kind; otherwise it SHALL update it, keeping what the call leaves out, exactly as `v1.openApi.update` does (a new `specUrl` downloads the document again, an omitted credential is kept, `null` removes it, omitted secret parts keep the stored ones). It SHALL go through the same checks and downloads as the procedures, and SHALL NOT change the API's sharing. Its text SHALL say whether the API was created or saved, its document's title, base URL, operation count, where its key goes (never the key) and its methods, and that sharing is managed only on the profile page. It SHALL be declared not read-only, not destructive, not idempotent and open-world.
+While the APIs are on, the MCP SHALL serve an `api_save` tool that creates or updates one of the caller's own APIs by `name`, taking the optional `description`, `specUrl`, `baseUrl`, `credential`, `allowWrite` and `readTags` of `v1.openApi.update` (`openapi-apis`). When the caller has no API of that name it SHALL create one, which SHALL need `specUrl` and, with a `credential`, every part of its kind; otherwise it SHALL update it, keeping what the call leaves out, exactly as `v1.openApi.update` does (a new `specUrl` downloads the document again, an omitted credential is kept, `null` removes it, omitted secret parts keep the stored ones). It SHALL go through the same checks and downloads as the procedures, and SHALL NOT change the API's sharing. Its text SHALL say whether the API was created or saved, its document's title, base URL, operation count, where its key goes (never the key), its methods and its read tags, and that sharing is managed only on the profile page. It SHALL be declared not read-only, not destructive, not idempotent and open-world.
 
 The MCP SHALL serve an `api_delete` tool that deletes one of the caller's own APIs by `name`, with its credential and shares, declared destructive, idempotent and closed-world. A name the caller has no API of SHALL be a tool error saying so; a shared API SHALL NOT be deleted.
 
-A refusal (a document that can't be read, a name taken, a missing part of the key, the feature off) SHALL be a tool error with the procedures' Spanish message, storing nothing. Both tools SHALL accept the caller's API key, unlike the procedures, which need a browser session.
+A refusal (a document that can't be read, a name taken, a missing part of the key, an unknown read tag, the feature off) SHALL be a tool error with the procedures' Spanish message, storing nothing. Both tools SHALL accept the caller's API key, unlike the procedures, which need a browser session.
 
 #### Scenario: The agent registers an API with its key
 
 - **WHEN** an agent calls `api_save` with name `playbook`, a `specUrl` and the credential `{ "kind": "header", "headerName": "X-Api-Key", "value": "…" }`
 - **THEN** `playbook` SHALL be stored with its document and its key encrypted, and the text SHALL show `header X-Api-Key` and no key
+
+#### Scenario: The agent registers Komodo
+
+- **WHEN** an agent calls `api_save` with name `komodo`, the `specUrl` of its `/docs` page, a `custom` credential with `X-Api-Key` and `X-Api-Secret` and read tags `["read"]`
+- **THEN** `komodo` SHALL be stored, and the text SHALL name both headers, no value, and the read tag `read`
 
 #### Scenario: Creating without a document
 
