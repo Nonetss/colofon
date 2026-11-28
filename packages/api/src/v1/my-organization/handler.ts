@@ -5,6 +5,8 @@ import {
   type Invitation,
   invitation,
   type Member,
+  mcpServer,
+  mcpServerShare,
   member,
   organization,
   secret,
@@ -134,10 +136,24 @@ function secretSharesOfOwnerIn(organizationId: string, userId: string) {
   )
 }
 
+/** The shares of `userId`'s hosted MCP servers with `organizationId`. */
+function mcpServerSharesOfOwnerIn(organizationId: string, userId: string) {
+  return and(
+    eq(mcpServerShare.organizationId, organizationId),
+    inArray(
+      mcpServerShare.serverId,
+      db
+        .select({ id: mcpServer.id })
+        .from(mcpServer)
+        .where(eq(mcpServer.userId, userId))
+    )
+  )
+}
+
 /**
- * Ends `target`'s membership along with the shares of their repositories
- * and secrets with that organization, which its members would no longer
- * read or use anyway.
+ * Ends `target`'s membership along with the shares of their repositories,
+ * secrets and hosted MCP servers with that organization, which its members
+ * would no longer read or use anyway.
  */
 async function removeMembership(target: Member) {
   await db.transaction(async (tx) => {
@@ -148,6 +164,9 @@ async function removeMembership(target: Member) {
     await tx
       .delete(secretShare)
       .where(secretSharesOfOwnerIn(target.organizationId, target.userId))
+    await tx
+      .delete(mcpServerShare)
+      .where(mcpServerSharesOfOwnerIn(target.organizationId, target.userId))
   })
 }
 

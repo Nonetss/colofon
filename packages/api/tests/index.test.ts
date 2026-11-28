@@ -21,6 +21,7 @@ mock.module("#lib/permissions", () => ({
 
 const {
   adminProcedure,
+  adminSessionProcedure,
   cronProcedure,
   permissionProcedure,
   protectedProcedure,
@@ -39,6 +40,7 @@ const procedures = {
   protected: protectedProcedure.handler(ok),
   session: sessionProcedure.handler(ok),
   admin: adminProcedure.handler(ok),
+  adminSession: adminSessionProcedure.handler(ok),
   permission: permissionProcedure(resource, action).handler(ok),
   cron: cronProcedure.handler(ok),
 }
@@ -118,6 +120,30 @@ describe("adminProcedure", () => {
   })
 })
 
+describe("adminSessionProcedure", () => {
+  test("rejects an anonymous caller with UNAUTHORIZED", async () => {
+    await expectCode(
+      run(procedures.adminSession, anonymousContext()),
+      "UNAUTHORIZED"
+    )
+  })
+
+  test("rejects a non-admin user with FORBIDDEN", async () => {
+    await expectCode(run(procedures.adminSession, userContext()), "FORBIDDEN")
+  })
+
+  test("rejects an admin's API key with FORBIDDEN", async () => {
+    const context = adminContext()
+    context.headers.set("x-api-key", "colofon_test-key")
+
+    await expectCode(run(procedures.adminSession, context), "FORBIDDEN")
+  })
+
+  test("lets an admin signed in with a cookie through", async () => {
+    expect(await run(procedures.adminSession, adminContext())).toBe("ok")
+  })
+})
+
 describe("permissionProcedure", () => {
   test("rejects a caller without user or session with UNAUTHORIZED", async () => {
     await expectCode(
@@ -182,6 +208,7 @@ describe("access meta", () => {
     ["protected", "protected"],
     ["session", "session"],
     ["admin", "admin"],
+    ["adminSession", "admin-session"],
     ["permission", "admin"],
     ["cron", "cron"],
   ] as const)("%s builder stamps access %p", (builder, access) => {
@@ -205,6 +232,7 @@ describe("middleware names", () => {
     expect(names(protectedProcedure)).toEqual(["requireAuth"])
     expect(names(sessionProcedure)).toEqual(["requireSignInSession"])
     expect(names(adminProcedure)).toEqual(["requireAdmin"])
+    expect(names(adminSessionProcedure)).toEqual(["requireAdminSession"])
     expect(names(permissionProcedure(resource, action))).toEqual([
       "requirePermission",
     ])

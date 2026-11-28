@@ -34,6 +34,8 @@ const cleared = [
   "OIDC_CLIENT_SECRET",
   "OIDC_DISCOVERY_URL",
   "SECRETS_ENCRYPTION_KEY",
+  "MCP_RUNNER_URL",
+  "MCP_RUNNER_TOKEN",
 ]
 
 Object.assign(process.env, placeholders)

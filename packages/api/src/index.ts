@@ -10,7 +10,13 @@ import { userHasOrganizationPermission } from "#lib/permissions"
  * procedure, never by hand — that is what keeps it in sync with the
  * middleware actually enforcing it.
  */
-export type AppAccess = "public" | "protected" | "session" | "admin" | "cron"
+export type AppAccess =
+  | "public"
+  | "protected"
+  | "session"
+  | "admin"
+  | "admin-session"
+  | "cron"
 
 /**
  * How a procedure takes part in cron scheduling. The two forms are mutually
@@ -128,9 +134,42 @@ const requireAdmin = o.middleware(async function requireAdmin({
   })
 })
 
+const requireAdminSession = o.middleware(async function requireAdminSession({
+  context,
+  next,
+}) {
+  if (!context.user) {
+    throw errors.UNAUTHORIZED()
+  }
+  if (context.headers.has(API_KEY_HEADER)) {
+    throw errors.FORBIDDEN({
+      message: "Esta operación solo está disponible desde la web",
+    })
+  }
+  if (context.user.role !== "admin") {
+    throw errors.FORBIDDEN()
+  }
+  return next({
+    context: {
+      ...context,
+      user: context.user,
+      session: context.session,
+    },
+  })
+})
+
 export const adminProcedure = publicProcedure
   .use(requireAdmin)
   .meta(accessMeta("admin"))
+
+/**
+ * An admin acting from the browser: `sessionProcedure`'s rules plus the
+ * admin role. For what only an admin may do and an agent holding their key
+ * must not, such as installing the hosted MCP servers (`v1.mcpServer`).
+ */
+export const adminSessionProcedure = publicProcedure
+  .use(requireAdminSession)
+  .meta(accessMeta("admin-session"))
 
 function requirePermission<Resource extends AppResource>(
   resource: Resource,
