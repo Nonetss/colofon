@@ -25,6 +25,9 @@
 .content
 .hosted
 
+# The MCP runner's servers and caches from native dev
+apps/mcp-runner/.data
+
 # The sample content repository (a git subtree): only its writing skills
 # reach an image, since the backend serves them as platform skills
 doc-example/*

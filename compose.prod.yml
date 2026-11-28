@@ -37,6 +37,8 @@ services:
       # from it. It reuses CORS_ORIGIN from .env so both always match.
       BETTER_AUTH_URL: ${CORS_ORIGIN}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      # The MCP runner's container; its token comes from .env.
+      MCP_RUNNER_URL: http://mcp-runner:3100
       # CORS_ORIGIN (the public URL) comes from .env. `environment`
       # overrides `env_file`.
     env_file: .env
@@ -59,6 +61,35 @@ services:
     restart: unless-stopped
     networks:
       - colofon
+      - mcp
+
+  # MCP runner (apps/mcp-runner): runs the hosted MCP servers admins install
+  # in /me/mcp. It gets only its token, never .env (the database, the secrets
+  # key), and shares a network with the backend alone, so the servers it
+  # runs can't reach the database, the frontend or the gateway.
+  mcp-runner:
+    image: ghcr.io/nonetss/colofon-mcp-runner:main
+    container_name: colofon-mcp-runner
+    init: true
+    expose:
+      - "3100"
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MCP_RUNNER_TOKEN: ${MCP_RUNNER_TOKEN:-}
+    volumes:
+      # The servers' folders, the uv and npm caches and uv's Python
+      # interpreters, so packages are downloaded once.
+      - mcp_data:/app/apps/mcp-runner/.data
+    healthcheck:
+      test: [ "CMD", "bun", "-e", "fetch('http://localhost:3100/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - mcp
 
   # Gateway (apps/gateway/Caddyfile): the only published service. Its :80
   # site routes /rpc, /api, /scalar and /openapi.json to the backend and the
@@ -105,8 +136,12 @@ services:
 volumes:
   content_data:
   hosted_data:
+  mcp_data:
   db_data:
 
 networks:
   colofon:
+    driver: bridge
+  # The backend and the MCP runner only.
+  mcp:
     driver: bridge

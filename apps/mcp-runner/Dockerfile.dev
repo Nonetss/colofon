@@ -1,0 +1,41 @@
+# Keep in sync with "packageManager" in the root package.json.
+ARG BUN_VERSION=1.4.2
+
+# Dev image for compose.dev.yml: runs the runner's hot-reload server from
+# source, with the same uvx, npx and git as the production image. Edits reach
+# the container through `docker compose watch` (sync).
+FROM oven/bun:${BUN_VERSION}-slim
+WORKDIR /app
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /uvx /usr/local/bin/
+COPY --from=node:22-trixie-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:22-trixie-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+
+# Same manifest-first install layer as the production Dockerfile.
+COPY package.json bun.lock bunfig.toml ./
+COPY apps/backend/package.json apps/backend/
+COPY apps/frontend/package.json apps/frontend/
+COPY apps/mcp-runner/package.json apps/mcp-runner/
+COPY apps/site/package.json apps/site/
+COPY packages/api/package.json packages/api/
+COPY packages/auth/package.json packages/auth/
+COPY packages/config/package.json packages/config/
+COPY packages/content/package.json packages/content/
+COPY packages/cron/package.json packages/cron/
+COPY packages/db/package.json packages/db/
+COPY packages/env/package.json packages/env/
+COPY packages/logger/package.json packages/logger/
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
+
+COPY . .
+
+EXPOSE 3100
+
+WORKDIR /app/apps/mcp-runner
+CMD ["bun", "run", "--hot", "src/index.ts"]

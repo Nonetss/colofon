@@ -104,6 +104,7 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/colofon
+      MCP_RUNNER_URL: http://mcp-runner:3100
     volumes:
       # One clone per content repository (stored in the database), kept
       # across container recreations.
@@ -156,6 +157,42 @@ services:
           path: ./package.json
         - action: rebuild
           path: ./apps/backend/package.json
+
+  # MCP runner (apps/mcp-runner): runs the hosted MCP servers of /me/mcp. It
+  # gets only its token from .env, never the rest of it. `bun --hot` reloads
+  # its source without stopping the servers it runs.
+  mcp-runner:
+    build:
+      context: .
+      dockerfile: apps/mcp-runner/Dockerfile.dev
+    init: true
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MCP_RUNNER_TOKEN: ${MCP_RUNNER_TOKEN:-}
+    volumes:
+      # The servers' folders and the uv and npm caches, kept across
+      # container recreations so packages are downloaded once.
+      - mcp_data:/app/apps/mcp-runner/.data
+    expose:
+      - "3100"
+    develop:
+      watch:
+        - action: sync
+          path: ./apps/mcp-runner/src
+          target: /app/apps/mcp-runner/src
+          ignore: *node-ignore
+        - action: sync+restart
+          path: ./packages/env/src
+          target: /app/packages/env/src
+        - action: sync+restart
+          path: ./packages/logger/src
+          target: /app/packages/logger/src
+        - action: rebuild
+          path: ./bun.lock
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./apps/mcp-runner/package.json
 
   # The only published port: https://localhost:4321 (Caddyfile.dev: local CA,
   # HTTP/2) with the production routing to the backend and to `astro dev` on
@@ -213,6 +250,7 @@ services:
 volumes:
   content_data:
   hosted_data:
+  mcp_data:
   db_data:
   frontend_vite_cache:
   gateway_data:
