@@ -3,6 +3,11 @@ import { inlineLinkClass } from "@/components/shared/brand/inline-link"
 import { Text, textVariants } from "@/components/shared/brand/typography"
 import { FormField } from "@/components/shared/form/field-label"
 import { FormDialog } from "@/components/shared/form/form-dialog"
+import {
+  FieldError,
+  FormSection,
+  invalid,
+} from "@/components/shared/form/form-parts"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -12,11 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  FieldError,
-  FormSection,
-  invalid,
-} from "@/features/ssh/manage/components/form-parts"
 import {
   useSshCredentialsList,
   useSshHostKeyScan,

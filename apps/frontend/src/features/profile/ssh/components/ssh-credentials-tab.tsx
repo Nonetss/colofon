@@ -2,7 +2,7 @@ import { DataTableIdentityCell } from "@/components/shared/data-display/data-tab
 import { DataTableView } from "@/components/shared/data-display/data-table-view"
 import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
-import { SshTableSection } from "@/features/profile/ssh/components/ssh-table-section"
+import { TableSection } from "@/features/profile/shared"
 import {
   editActions,
   SSH_ACTIONS_COLUMN,
@@ -150,13 +150,13 @@ export function SshCredentialsTab({
         <OwnCredentials credentials={credentials} context={context} />
       )}
       {shared.length > 0 && (
-        <SshTableSection
+        <TableSection
           title="Compartidas contigo"
           count={shared.length}
           description="Credenciales de otros miembros de tus organizaciones. Puedes elegirlas para tus servidores sin verlas; solo su propietario las edita."
         >
           <SharedCredentials credentials={shared} />
-        </SshTableSection>
+        </TableSection>
       )}
     </div>
   )

@@ -2,7 +2,7 @@ import { createColumnHelper, type RowData } from "@tanstack/react-table"
 import { Text } from "@/components/shared/brand/typography"
 import { DataTableStatusCell } from "@/components/shared/data-display/data-table-cell-content"
 import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
-import { SshChips } from "@/features/profile/ssh/components/ssh-chips"
+import { NameChips } from "@/features/profile/shared"
 import {
   connectionLabel,
   kindLabel,
@@ -125,7 +125,7 @@ export const sshServerColumns = server.columns([
     enableSorting: true,
     meta: { label: "Credencial", reorderable: true },
     cell: (info) => (
-      <SshChips
+      <NameChips
         names={credentialNames(info.row.original)}
         icon={CREDENTIAL_ICON}
       />
@@ -138,7 +138,7 @@ export const sshServerColumns = server.columns([
     enableSorting: true,
     meta: { label: "Grupos", reorderable: true },
     cell: (info) => (
-      <SshChips
+      <NameChips
         names={info.row.original.groups.map((group) => group.name)}
         icon={GROUP_ICON}
       />
@@ -236,7 +236,7 @@ export const sharedSshServerColumns = shared.columns([
     enableSorting: true,
     meta: { label: "Organización", reorderable: true },
     cell: (info) => (
-      <SshChips
+      <NameChips
         names={[info.row.original.organization.name]}
         icon={ORGANIZATION_ICON}
       />
@@ -284,7 +284,7 @@ export const sshGroupColumns = group.columns([
     enableSorting: true,
     meta: { label: "Servidores", reorderable: true },
     cell: (info) => (
-      <SshChips
+      <NameChips
         names={info.row.original.servers.map((each) => each.name)}
         icon={SERVER_ICON}
       />
@@ -297,7 +297,7 @@ export const sshGroupColumns = group.columns([
     enableSorting: true,
     meta: { label: "Compartido con", reorderable: true },
     cell: (info) => (
-      <SshChips
+      <NameChips
         names={info.row.original.organizations.map((each) => each.name)}
         icon={ORGANIZATION_ICON}
       />
@@ -376,7 +376,7 @@ export const sshCredentialColumns = credential.columns([
     enableSorting: true,
     meta: { label: "La usan", reorderable: true },
     cell: (info) => (
-      <SshChips
+      <NameChips
         names={info.row.original.servers.map((each) => each.name)}
         icon={SERVER_ICON}
       />
@@ -389,7 +389,7 @@ export const sshCredentialColumns = credential.columns([
     enableSorting: true,
     meta: { label: "Compartida con", reorderable: true },
     cell: (info) => (
-      <SshChips
+      <NameChips
         names={info.row.original.organizations.map((each) => each.name)}
         icon={ORGANIZATION_ICON}
       />

@@ -2,8 +2,9 @@ import type { ReactNode } from "react"
 import { Text } from "@/components/shared/brand/typography"
 import { SectionHeading } from "@/components/shared/layout/section-heading"
 
-// Pieces the three SSH forms share: a field's error line and its
-// `aria-invalid`, and a ruled section under its micro-caps heading.
+// Pieces the resource forms share (secrets, SSH, APIs): a field's error
+// line and its `aria-invalid`, and a ruled section under its micro-caps
+// heading.
 
 export function FieldError({ message }: { message: string | undefined }) {
   if (message === undefined) return null

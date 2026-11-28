@@ -2,7 +2,7 @@ import { DataTableIdentityCell } from "@/components/shared/data-display/data-tab
 import { DataTableView } from "@/components/shared/data-display/data-table-view"
 import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
-import { SshTableSection } from "@/features/profile/ssh/components/ssh-table-section"
+import { TableSection } from "@/features/profile/shared"
 import {
   SSH_ACTIONS_COLUMN,
   SSH_NAME_COLUMN,
@@ -132,13 +132,13 @@ export function SshServersTab({
       )}
       {servers.length > 0 && <OwnServers servers={servers} context={context} />}
       {shared.length > 0 && (
-        <SshTableSection
+        <TableSection
           title="Compartidos contigo"
           count={shared.length}
           description="Servidores de los grupos que te comparten tus organizaciones. Tu IA los llama por su dirección completa; solo su propietario los edita."
         >
           <SharedServers servers={shared} />
-        </SshTableSection>
+        </TableSection>
       )}
     </div>
   )

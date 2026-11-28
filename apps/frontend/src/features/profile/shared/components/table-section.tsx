@@ -3,7 +3,7 @@ import { Text } from "@/components/shared/brand/typography"
 import { SectionHeading } from "@/components/shared/layout/section-heading"
 
 /** A table of the page under its heading, count and one line of context. */
-export function SshTableSection({
+export function TableSection({
   title,
   count,
   description,

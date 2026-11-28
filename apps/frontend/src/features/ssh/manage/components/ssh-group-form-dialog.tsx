@@ -3,6 +3,11 @@ import { Text } from "@/components/shared/brand/typography"
 import { CheckboxRow } from "@/components/shared/form/checkbox-row"
 import { FormField } from "@/components/shared/form/field-label"
 import { FormDialog } from "@/components/shared/form/form-dialog"
+import {
+  FieldError,
+  FormSection,
+  invalid,
+} from "@/components/shared/form/form-parts"
 import { SearchInput } from "@/components/shared/form/search-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,11 +15,6 @@ import {
   SharingField,
   sameOrganizations,
 } from "@/features/profile/organizations"
-import {
-  FieldError,
-  FormSection,
-  invalid,
-} from "@/features/ssh/manage/components/form-parts"
 import {
   useSshGroupCreate,
   useSshGroupShare,

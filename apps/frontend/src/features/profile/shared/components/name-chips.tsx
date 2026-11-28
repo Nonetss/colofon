@@ -29,10 +29,16 @@ function HiddenNames({ names }: { names: string[] }) {
  * Names as small outlined chips on one line, each with the same icon, in
  * natural order; past the first few, a "+N" chip lists the rest on hover or
  * focus. A dash when there are none. For the groups, servers and
- * organizations in the SSH tables, where one credential may serve dozens of
- * servers.
+ * organizations in the SSH and API tables, where one credential may serve
+ * dozens of servers.
  */
-export function SshChips({ names, icon }: { names: string[]; icon?: IconRef }) {
+export function NameChips({
+  names,
+  icon,
+}: {
+  names: string[]
+  icon?: IconRef
+}) {
   if (names.length === 0) {
     return (
       <Text tone="muted" aria-label="Ninguno">

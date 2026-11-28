@@ -2,6 +2,11 @@ import type { SyntheticEvent } from "react"
 import { textVariants } from "@/components/shared/brand/typography"
 import { FormField } from "@/components/shared/form/field-label"
 import { FormDialog } from "@/components/shared/form/form-dialog"
+import {
+  FieldError,
+  FormSection,
+  invalid,
+} from "@/components/shared/form/form-parts"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -15,11 +20,6 @@ import {
   SharingField,
   sameOrganizations,
 } from "@/features/profile/organizations"
-import {
-  FieldError,
-  FormSection,
-  invalid,
-} from "@/features/ssh/manage/components/form-parts"
 import {
   useSshCredentialCreate,
   useSshCredentialShare,
