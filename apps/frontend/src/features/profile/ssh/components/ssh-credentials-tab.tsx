@@ -1,89 +1,127 @@
-import { Text } from "@/components/shared/brand/typography"
+import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
+import { DataTableView } from "@/components/shared/data-display/data-table-view"
+import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
-import { SectionHeading } from "@/components/shared/layout/section-heading"
+import { SshTableSection } from "@/features/profile/ssh/components/ssh-table-section"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  CardDetail,
-  ItemActions,
-} from "@/features/profile/ssh/components/item-actions"
-import {
-  namesLabel,
-  sharingLabel,
-} from "@/features/profile/ssh/model/ssh-labels"
+  editActions,
+  SSH_NAME_COLUMN,
+  type SshEditRowContext,
+  sharedSshCredentialColumnLayout,
+  sharedSshCredentialColumns,
+  sharedSshCredentialSortValues,
+  sshCredentialColumnLayout,
+  sshCredentialColumns,
+  sshCredentialSortValues,
+} from "@/features/profile/ssh/definitions/ssh-columns.definition"
 import type {
   SharedSshCredentialItem,
   SshCredentialItem,
 } from "@/features/ssh/manage"
+import { useLocalDataTable } from "@/hooks/use-data-table"
 import { getIcon } from "@/lib/icon-registry"
 
 const CredentialIcon = getIcon("entities", "sshCredential")
 const OrganizationIcon = getIcon("entities", "organization")
+const credentialActions = editActions<SshCredentialItem>()
 
-type Kinded = Pick<SshCredentialItem, "kind" | "hasPassphrase">
+const UNREADABLE = "No se puede descifrar: vuelve a guardarla"
 
-function kindLabel(credential: Kinded): string {
-  if (credential.kind === "password") return "Contraseña"
-  if (credential.hasPassphrase) return "Clave privada con frase de paso"
-  return "Clave privada"
+/** What a credential row shows under its name: why it fails, or what it is for. */
+function secondaryOf(credential: {
+  description: string | null
+  unreadable: boolean
+}): string | null {
+  if (credential.unreadable) return UNREADABLE
+  return credential.description
 }
 
-function Unreadable({ unreadable }: { unreadable: boolean }) {
-  if (!unreadable) return null
+function OwnCredentials({
+  credentials,
+  context,
+}: {
+  credentials: SshCredentialItem[]
+  context: SshEditRowContext<SshCredentialItem>
+}) {
+  const { table, preferences } = useLocalDataTable({
+    tableId: "profile-ssh-credentials",
+    rows: credentials,
+    columns: sshCredentialColumns,
+    layout: sshCredentialColumnLayout,
+    getRowId: (credential) => credential.id,
+    sortValues: sshCredentialSortValues,
+  })
   return (
-    <Text variant="meta-sm" tone="destructive">
-      No se puede descifrar: vuelve a escribir su contraseña o clave.
-    </Text>
+    <DataTableView
+      table={table}
+      label="Tus credenciales SSH"
+      idPrefix="profile-ssh-credentials"
+      onResetColumns={preferences.reset}
+      scrollClassName="max-h-[70dvh]"
+      rowState={(credential) => ({ muted: credential.unreadable })}
+      renderControl={(credential, columnId) => {
+        if (columnId === SSH_NAME_COLUMN) {
+          return (
+            <DataTableIdentityCell
+              leading={
+                <CredentialIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+              }
+              primary={<span className="font-mono">{credential.name}</span>}
+              secondary={secondaryOf(credential)}
+              onOpen={() => context.onEdit(credential)}
+              label={`Editar ${credential.name}`}
+            />
+          )
+        }
+        return (
+          <RowActions
+            actions={credentialActions}
+            item={credential}
+            context={context}
+            accessibleLabel={credential.name}
+          />
+        )
+      }}
+    />
   )
 }
 
-function SharedCredentialCard({
-  credential,
+function SharedCredentials({
+  credentials,
 }: {
-  credential: SharedSshCredentialItem
+  credentials: SharedSshCredentialItem[]
 }) {
+  const { table, preferences } = useLocalDataTable({
+    tableId: "profile-ssh-shared-credentials",
+    rows: credentials,
+    columns: sharedSshCredentialColumns,
+    layout: sharedSshCredentialColumnLayout,
+    getRowId: (credential) => credential.reference,
+    sortValues: sharedSshCredentialSortValues,
+  })
   return (
-    <Card className="w-full gap-4 py-4">
-      <CardHeader className="px-4">
-        <CardTitle className="flex min-w-0 items-center gap-2">
-          <OrganizationIcon
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground"
-          />
-          <Text variant="title" className="truncate">
-            {credential.reference}
-          </Text>
-        </CardTitle>
-        <CardDescription>
-          <Text variant="compact" tone="muted">
-            De {credential.ownerName}, a través de{" "}
-            {credential.organization.name}
-          </Text>
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-3 px-4">
-        {credential.description !== null && (
-          <Text as="p" variant="compact" tone="muted">
-            {credential.description}
-          </Text>
-        )}
-        <CardDetail label="Usuario">
-          <Text variant="data">{credential.username}</Text>
-        </CardDetail>
-        <CardDetail label="Tipo">
-          <Text variant="compact">{kindLabel(credential)}</Text>
-        </CardDetail>
-      </CardContent>
-      <CardFooter className="flex-wrap gap-x-3 gap-y-1 border-t px-4 pt-3!">
-        <Unreadable unreadable={credential.unreadable} />
-      </CardFooter>
-    </Card>
+    <DataTableView
+      table={table}
+      label="Credenciales compartidas contigo"
+      idPrefix="profile-ssh-shared-credentials"
+      onResetColumns={preferences.reset}
+      scrollClassName="max-h-[70dvh]"
+      renderControl={(credential) => (
+        <DataTableIdentityCell
+          leading={
+            <OrganizationIcon
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground"
+            />
+          }
+          primary={<span className="font-mono">{credential.reference}</span>}
+          secondary={secondaryOf(credential)}
+        />
+      )}
+    />
   )
 }
 
@@ -91,105 +129,32 @@ function SharedCredentialCard({
 export function SshCredentialsTab({
   credentials,
   shared,
-  onEdit,
-  onDelete,
-  deletingId,
+  context,
 }: {
   credentials: SshCredentialItem[]
   shared: SharedSshCredentialItem[]
-  onEdit: (credential: SshCredentialItem) => void
-  onDelete: (credential: SshCredentialItem) => void
-  deletingId: string | null
+  context: SshEditRowContext<SshCredentialItem>
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {credentials.length === 0 && (
-        <StateCard title="Aún no tienes credenciales. Solo se crean aquí: tu IA nunca ve una contraseña ni una clave." />
+        <StateCard
+          icon={<CredentialIcon className="size-6" />}
+          title="Aún no tienes credenciales"
+          description="Solo se crean aquí: tu IA nunca ve una contraseña ni una clave."
+        />
       )}
       {credentials.length > 0 && (
-        <div className="@container">
-          <ul className="grid gap-3 @2xl:grid-cols-2 @3xl:grid-cols-3">
-            {credentials.map((credential) => (
-              <li key={credential.id} className="flex">
-                <Card className="w-full gap-4 py-4">
-                  <CardHeader className="px-4">
-                    <CardTitle className="flex min-w-0 items-center gap-2">
-                      <CredentialIcon
-                        aria-hidden
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                      <Text variant="title" className="truncate">
-                        {credential.name}
-                      </Text>
-                    </CardTitle>
-                    {credential.description !== null && (
-                      <CardDescription>
-                        <Text variant="compact" tone="muted">
-                          {credential.description}
-                        </Text>
-                      </CardDescription>
-                    )}
-                    <ItemActions
-                      name={credential.name}
-                      onEdit={() => onEdit(credential)}
-                      onDelete={() => onDelete(credential)}
-                      deleting={deletingId === credential.id}
-                    />
-                  </CardHeader>
-                  <CardContent className="flex flex-1 flex-col gap-3 px-4">
-                    <CardDetail label="Usuario">
-                      <Text variant="data">{credential.username}</Text>
-                    </CardDetail>
-                    <CardDetail label="Tipo">
-                      <Text variant="compact">{kindLabel(credential)}</Text>
-                    </CardDetail>
-                    {credential.publicKeyFingerprint !== null && (
-                      <CardDetail label="Clave pública">
-                        <Text variant="data" tone="muted" className="break-all">
-                          {credential.publicKeyFingerprint}
-                        </Text>
-                      </CardDetail>
-                    )}
-                    <CardDetail label="Servidores que la usan">
-                      <Text variant="data">
-                        {namesLabel(credential.servers, "Ninguno")}
-                      </Text>
-                    </CardDetail>
-                    <CardDetail label="Compartida con">
-                      <Text variant="compact">
-                        {sharingLabel(credential.organizations)}
-                      </Text>
-                    </CardDetail>
-                  </CardContent>
-                  <CardFooter className="flex-wrap gap-x-3 gap-y-1 border-t px-4 pt-3!">
-                    <Unreadable unreadable={credential.unreadable} />
-                  </CardFooter>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <OwnCredentials credentials={credentials} context={context} />
       )}
       {shared.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <SectionHeading as="h2" title="Compartidas contigo" />
-            <Text as="p" variant="compact" tone="muted">
-              Credenciales de otros miembros de tus organizaciones. Puedes
-              elegirlas para tus servidores sin verlas; solo su propietario las
-              edita.
-            </Text>
-          </div>
-          <div className="@container">
-            <ul className="grid gap-3 @2xl:grid-cols-2 @3xl:grid-cols-3">
-              {shared.map((credential) => (
-                <li key={credential.reference} className="flex">
-                  <SharedCredentialCard credential={credential} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <SshTableSection
+          title="Compartidas contigo"
+          count={shared.length}
+          description="Credenciales de otros miembros de tus organizaciones. Puedes elegirlas para tus servidores sin verlas; solo su propietario las edita."
+        >
+          <SharedCredentials credentials={shared} />
+        </SshTableSection>
       )}
     </div>
   )

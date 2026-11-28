@@ -1,7 +1,8 @@
 import { useState } from "react"
+import { Text } from "@/components/shared/brand/typography"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
-import { PageHero } from "@/components/shared/layout/page-hero"
+import { HeroCount, PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -10,6 +11,7 @@ import { SshCredentialsTab } from "@/features/profile/ssh/components/ssh-credent
 import { SshGroupsTab } from "@/features/profile/ssh/components/ssh-groups-tab"
 import { SshServersTab } from "@/features/profile/ssh/components/ssh-servers-tab"
 import {
+  type SharedSshCredentialItem,
   SshCredentialFormDialog,
   type SshCredentialItem,
   SshGroupFormDialog,
@@ -31,6 +33,31 @@ import { getIcon } from "@/lib/icon-registry"
 
 const AddIcon = getIcon("actions", "add")
 
+// Stable empty lists while a query loads, so the tables' rows keep their
+// identity between renders.
+const NO_GROUPS: SshGroupItem[] = []
+const NO_CREDENTIALS: SshCredentialItem[] = []
+const NO_SHARED_CREDENTIALS: SharedSshCredentialItem[] = []
+
+function groupsOf(data: { groups: SshGroupItem[] } | undefined) {
+  if (data === undefined) return NO_GROUPS
+  return data.groups
+}
+
+function ownCredentialsOf(
+  data: { credentials: SshCredentialItem[] } | undefined
+) {
+  if (data === undefined) return NO_CREDENTIALS
+  return data.credentials
+}
+
+function sharedCredentialsOf(
+  data: { shared: SharedSshCredentialItem[] } | undefined
+) {
+  if (data === undefined) return NO_SHARED_CREDENTIALS
+  return data.shared
+}
+
 const TABS = [
   { value: "servers", label: "Servidores", add: "Nuevo servidor" },
   { value: "groups", label: "Grupos", add: "Nuevo grupo" },
@@ -38,6 +65,25 @@ const TABS = [
 ] as const
 
 type Tab = (typeof TABS)[number]["value"]
+
+function countLabel(count: number, one: string, many: string): string {
+  if (count === 1) return one
+  return many
+}
+
+/** The count a tab's trigger shows, or nothing before its list loads. */
+function TabCount({ count }: { count: number | undefined }) {
+  if (count === undefined || count === 0) return null
+  return (
+    <Text
+      variant="data"
+      tone="muted"
+      className="rounded-sm bg-muted px-1.5 tabular-nums"
+    >
+      {count}
+    </Text>
+  )
+}
 
 function isTab(value: unknown): value is Tab {
   return TABS.some((tab) => tab.value === value)
@@ -47,15 +93,6 @@ function addLabel(tab: Tab): string {
   const found = TABS.find((each) => each.value === tab)
   if (found === undefined) return "Nuevo"
   return found.add
-}
-
-/** The id being deleted by `mutation`, or `null` when none is. */
-function deletingIdOf(mutation: {
-  isPending: boolean
-  variables: { id: string } | undefined
-}): string | null {
-  if (!mutation.isPending || mutation.variables === undefined) return null
-  return mutation.variables.id
 }
 
 /**
@@ -69,6 +106,12 @@ export function ProfileSshContent() {
   const groups = useSshGroupsList()
   const credentials = useSshCredentialsList()
   const enabled = servers.data?.enabled === true
+  const counts: Record<Tab, number | undefined> = {
+    servers: servers.data?.servers.length,
+    groups: groups.data?.groups.length,
+    credentials: credentials.data?.credentials.length,
+  }
+  const serverCount = servers.data?.servers.length ?? 0
 
   const deleteServer = useSshServerDelete()
   const deleteGroup = useSshGroupDelete()
@@ -117,6 +160,16 @@ export function ProfileSshContent() {
       <div className="flex flex-col gap-6">
         <PageHero
           surface="profile-ssh"
+          meta={
+            <HeroCount
+              segments={[
+                {
+                  count: serverCount,
+                  label: countLabel(serverCount, "servidor", "servidores"),
+                },
+              ]}
+            />
+          }
           action={
             enabled && (
               <Button variant="outline" onClick={openCreate}>
@@ -153,6 +206,7 @@ export function ProfileSshContent() {
                       className="flex-none"
                     >
                       {each.label}
+                      <TabCount count={counts[each.value]} />
                     </TabsTrigger>
                   ))}
                 </TabsList>
@@ -160,27 +214,30 @@ export function ProfileSshContent() {
                   <SshServersTab
                     servers={serverList.servers}
                     shared={serverList.shared}
-                    onUsage={usageSheet.open}
-                    onEdit={serverDialog.openEdit}
-                    onDelete={confirmServer.open}
-                    deletingId={deletingIdOf(deleteServer)}
+                    context={{
+                      onUsage: usageSheet.open,
+                      onEdit: serverDialog.openEdit,
+                      onDelete: confirmServer.open,
+                    }}
                   />
                 </TabsContent>
                 <TabsContent value="groups" className="pt-4">
                   <SshGroupsTab
-                    groups={groups.data?.groups ?? []}
-                    onEdit={groupDialog.openEdit}
-                    onDelete={confirmGroup.open}
-                    deletingId={deletingIdOf(deleteGroup)}
+                    groups={groupsOf(groups.data)}
+                    context={{
+                      onEdit: groupDialog.openEdit,
+                      onDelete: confirmGroup.open,
+                    }}
                   />
                 </TabsContent>
                 <TabsContent value="credentials" className="pt-4">
                   <SshCredentialsTab
-                    credentials={credentials.data?.credentials ?? []}
-                    shared={credentials.data?.shared ?? []}
-                    onEdit={credentialDialog.openEdit}
-                    onDelete={confirmCredential.open}
-                    deletingId={deletingIdOf(deleteCredential)}
+                    credentials={ownCredentialsOf(credentials.data)}
+                    shared={sharedCredentialsOf(credentials.data)}
+                    context={{
+                      onEdit: credentialDialog.openEdit,
+                      onDelete: confirmCredential.open,
+                    }}
                   />
                 </TabsContent>
               </Tabs>

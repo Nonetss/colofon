@@ -1,88 +1,81 @@
-import { Text } from "@/components/shared/brand/typography"
+import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
+import { DataTableView } from "@/components/shared/data-display/data-table-view"
+import { RowActions } from "@/components/shared/data-display/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  CardDetail,
-  ItemActions,
-} from "@/features/profile/ssh/components/item-actions"
-import {
-  namesLabel,
-  sharingLabel,
-} from "@/features/profile/ssh/model/ssh-labels"
+  editActions,
+  SSH_NAME_COLUMN,
+  type SshEditRowContext,
+  sshGroupColumnLayout,
+  sshGroupColumns,
+  sshGroupSortValues,
+} from "@/features/profile/ssh/definitions/ssh-columns.definition"
 import type { SshGroupItem } from "@/features/ssh/manage"
+import { useLocalDataTable } from "@/hooks/use-data-table"
 import { getIcon } from "@/lib/icon-registry"
 
 const GroupIcon = getIcon("entities", "sshGroup")
+const groupActions = editActions<SshGroupItem>()
 
 /** The user's server groups: what they share with their organizations. */
 export function SshGroupsTab({
   groups,
-  onEdit,
-  onDelete,
-  deletingId,
+  context,
 }: {
   groups: SshGroupItem[]
-  onEdit: (group: SshGroupItem) => void
-  onDelete: (group: SshGroupItem) => void
-  deletingId: string | null
+  context: SshEditRowContext<SshGroupItem>
 }) {
+  const { table, preferences } = useLocalDataTable({
+    tableId: "profile-ssh-groups",
+    rows: groups,
+    columns: sshGroupColumns,
+    layout: sshGroupColumnLayout,
+    getRowId: (group) => group.id,
+    sortValues: sshGroupSortValues,
+  })
+
   if (groups.length === 0) {
     return (
-      <StateCard title="Aún no tienes grupos. Un grupo reúne servidores tuyos para compartirlos con una organización." />
+      <StateCard
+        icon={<GroupIcon className="size-6" />}
+        title="Aún no tienes grupos"
+        description="Un grupo reúne servidores tuyos para compartirlos con una organización: sus agentes usan todos sus servidores, también los que añadas después."
+      />
     )
   }
   return (
-    <div className="@container">
-      <ul className="grid gap-3 @2xl:grid-cols-2 @3xl:grid-cols-3">
-        {groups.map((group) => (
-          <li key={group.id} className="flex">
-            <Card className="w-full gap-4 py-4">
-              <CardHeader className="px-4">
-                <CardTitle className="flex min-w-0 items-center gap-2">
-                  <GroupIcon
-                    aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                  <Text variant="title" className="truncate">
-                    {group.name}
-                  </Text>
-                </CardTitle>
-                {group.description !== null && (
-                  <CardDescription>
-                    <Text variant="compact" tone="muted">
-                      {group.description}
-                    </Text>
-                  </CardDescription>
-                )}
-                <ItemActions
-                  name={group.name}
-                  onEdit={() => onEdit(group)}
-                  onDelete={() => onDelete(group)}
-                  deleting={deletingId === group.id}
+    <DataTableView
+      table={table}
+      label="Tus grupos de servidores"
+      idPrefix="profile-ssh-groups"
+      onResetColumns={preferences.reset}
+      scrollClassName="max-h-[70dvh]"
+      renderControl={(group, columnId) => {
+        if (columnId === SSH_NAME_COLUMN) {
+          return (
+            <DataTableIdentityCell
+              leading={
+                <GroupIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
                 />
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col gap-3 px-4">
-                <CardDetail label="Servidores">
-                  <Text variant="data">
-                    {namesLabel(group.servers, "Ninguno")}
-                  </Text>
-                </CardDetail>
-                <CardDetail label="Compartido con">
-                  <Text variant="compact">
-                    {sharingLabel(group.organizations)}
-                  </Text>
-                </CardDetail>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </div>
+              }
+              primary={<span className="font-mono">{group.name}</span>}
+              secondary={group.description}
+              onOpen={() => context.onEdit(group)}
+              label={`Editar ${group.name}`}
+            />
+          )
+        }
+        return (
+          <RowActions
+            actions={groupActions}
+            item={group}
+            context={context}
+            accessibleLabel={group.name}
+          />
+        )
+      }}
+    />
   )
 }
