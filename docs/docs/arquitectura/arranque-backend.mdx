@@ -54,8 +54,9 @@ El backend no espera al ejecutor de MCP ni lo comprueba al arrancar, y en los
 compose no depende de él: si no está, todo lo demás funciona y solo fallan los
 servidores alojados.
 
-`apps/mcp-runner` arranca solo con `MCP_RUNNER_TOKEN`; sin un token de al menos
-32 caracteres da un error de validación y no atiende. No arranca ningún servidor hasta
+`apps/mcp-runner` arranca también sin `MCP_RUNNER_TOKEN`, pero entonces lo avisa
+en el log y rechaza todo menos `GET /health`; un token de menos de 32 caracteres
+da un error de validación y no atiende. No arranca ningún servidor hasta
 que se lo piden, y para los que llevan 15 minutos sin uso. Con `SIGINT` o
 `SIGTERM` deja de atender, para todos sus procesos y sale; si algo se cuelga,
 sale a los 8 segundos.

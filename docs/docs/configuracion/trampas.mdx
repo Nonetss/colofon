@@ -18,7 +18,7 @@ updated: 2026-11-28
 | Añadir un repositorio de un servidor git interno se rechaza | Su host resuelve a una dirección privada y no está en `TRUSTED_GIT_HOSTS` | Añade el nombre exacto del host a `TRUSTED_GIT_HOSTS` y reinicia el backend |
 | Los secretos, SSH, las APIs o las credenciales git aparecen desactivados | Falta `SECRETS_ENCRYPTION_KEY` | Defínela (ver [Configuración](index.mdx)) |
 | `/me/mcp` dice que el ejecutor de MCP no está configurado | El backend no tiene `MCP_RUNNER_URL` o `MCP_RUNNER_TOKEN` | Define las dos; `bun run setup:dev` las escribe en un `.env` nuevo |
-| El contenedor `mcp-runner` se reinicia sin parar, o `bun run dev:local` muestra un error de validación en `mcp-runner` | Falta `MCP_RUNNER_TOKEN` o tiene menos de 32 caracteres | Genera uno con `openssl rand -hex 32` y añádelo al `.env` |
+| El contenedor `mcp-runner` se reinicia sin parar, o `bun run dev:local` muestra un error de validación en `mcp-runner` | `MCP_RUNNER_TOKEN` tiene menos de 32 caracteres | Genera uno con `openssl rand -hex 32` y ponlo en el `.env`, o quítalo |
 | El backend no arranca y el error nombra `MCP_RUNNER_TOKEN` | Está definido con menos de 32 caracteres | Usa uno más largo, o quítalo para apagar los servidores alojados |
 | `/me/mcp` dice que el ejecutor no responde | `MCP_RUNNER_URL` no lleva a un ejecutor en marcha, o los dos no tienen el mismo token | Arráncalo, corrige la URL (`http://localhost:3100` en nativo) o iguala `MCP_RUNNER_TOKEN` |
 | `bun run postgres:start` falla porque el puerto 5432 está ocupado | Ya hay otro PostgreSQL en la máquina | Pon otro puerto en `POSTGRES_PORT` y el mismo en `DATABASE_URL` |

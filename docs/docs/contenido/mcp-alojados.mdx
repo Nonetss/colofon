@@ -115,7 +115,7 @@ herramientas exigen un administrador con sesión del navegador.
 
 `apps/mcp-runner` es un servicio aparte, **solo para el backend**: escucha en el
 puerto 3100, no publica puerto, el gateway no lo enruta y todo menos
-`GET /health` pide el token. No lee la base de datos: cada petición del backend
+`GET /health` pide el token (sin `MCP_RUNNER_TOKEN` arranca y lo rechaza todo). No lee la base de datos: cada petición del backend
 lleva la configuración del servidor. En los compose no recibe el `.env`, solo su
 token y el nivel de log, y comparte red solo con el backend.
 

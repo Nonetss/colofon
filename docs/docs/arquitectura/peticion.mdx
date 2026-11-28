@@ -43,7 +43,7 @@ y producción enrutan igual.
 | Ruta | Va a | Qué es |
 | --- | --- | --- |
 | `/rpc/*` | El backend | La API oRPC que usa la web |
-| `/api/auth/*` | El backend | Better Auth: inicio de sesión, sesión, API keys |
+| `/api/auth/*` | El backend | Better Auth: inicio de sesión, sesión, API keys. Con `x-api-key` solo `GET /api/auth/get-session` |
 | `/api/*` | El backend | La misma API en forma REST (OpenAPI), para clientes externos con API key |
 | `/api/v1/content/schemas/*` | El backend | Los schemas del editor, públicos y sin caché (ver [Editor](../contenido/editor.mdx)) |
 | `/mcp` | El backend | El MCP de documentación para agentes (ver [Agentes de IA](../contenido/agentes.mdx)) |

@@ -25,7 +25,7 @@ El servicio `mcp-runner` ejecuta programas de terceros (los [servidores MCP aloj
 
 - **Nunca recibe el `.env`**: su `environment` le pasa solo `MCP_RUNNER_TOKEN`, `LOG_LEVEL` y, fuera de desarrollo, `NODE_ENV`.
 - En `compose.yml` y `compose.prod.yml` está solo en la red `mcp`, que comparte únicamente con el backend: desde él no se resuelven la base de datos, el frontend ni el gateway. En `compose.dev.yml` hay una sola red.
-- El backend no espera a que esté sano. Sin `MCP_RUNNER_TOKEN` el ejecutor no arranca, y el resto de la pila funciona igual.
+- El backend no espera a que esté sano. Sin `MCP_RUNNER_TOKEN` el ejecutor arranca, pero rechaza todas las peticiones; el resto de la pila funciona igual.
 
 ## Dónde viven los datos
 

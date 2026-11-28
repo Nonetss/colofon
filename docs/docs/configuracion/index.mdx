@@ -79,7 +79,7 @@ Perderla o cambiarla deja ilegible todo lo guardado, que habría que volver a gu
 | Lector | Qué valida |
 | --- | --- |
 | `packages/env/src/server.ts` (`@nonete/env/server`) | Las variables del backend y de los paquetes, con zod. Si falta una obligatoria o no tiene el formato esperado, el backend no arranca. |
-| `packages/env/src/mcp-runner.ts` (`@nonete/env/mcp-runner`) | Lo único que lee el ejecutor de MCP: `MCP_RUNNER_TOKEN` (obligatorio para él), `NODE_ENV` y `LOG_LEVEL`. |
+| `packages/env/src/mcp-runner.ts` (`@nonete/env/mcp-runner`) | Lo único que lee el ejecutor de MCP: `MCP_RUNNER_TOKEN` (opcional; sin él rechaza todas las peticiones), `NODE_ENV` y `LOG_LEVEL`. |
 | `packages/db/drizzle.config.ts` | `DATABASE_URL`, para los comandos de Drizzle. |
 | `apps/frontend/astro.config.mjs` | Las variables de servidor del frontend (`BACKEND_URL` y `CORS_ORIGIN`), con `astro:env`. |
 | Los compose | Las suyas (`POSTGRES_PASSWORD`, `POSTGRES_PORT`, `FRONTEND_PORT` y las del gateway) y las que pasan una a una al ejecutor (`MCP_RUNNER_TOKEN`, `LOG_LEVEL`). |

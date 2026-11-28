@@ -33,7 +33,8 @@ Un middleware de Hono (`apps/backend/src/middlewares/auth.ts`) resuelve la
 sesión de cada petición a partir de la cookie o de una cabecera `x-api-key`,
 y la deja en el contexto de Hono, de donde la toman oRPC, `/mcp` y el log de
 la petición (que registra el id y el email del usuario). Se lo salta en dos
-rutas: `/api/auth/*`, donde Better Auth la resuelve por su cuenta, y
+rutas: `/api/auth/*`, donde Better Auth la resuelve por su cuenta (y donde una
+petición con API key recibe `403` salvo `GET /api/auth/get-session`), y
 `/git/*`, el servidor git de los repositorios alojados, que no usa sesión.
 
 Si llegan cookie y API key a la vez, gana la clave.

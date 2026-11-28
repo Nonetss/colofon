@@ -46,7 +46,7 @@ Lo demás (`BETTER_AUTH_SECRET`, `ADMIN_*`, `SECRETS_ENCRYPTION_KEY`, `TRUSTED_G
 | Síntoma | Causa | Qué hacer |
 | --- | --- | --- |
 | El backend no llega a estar sano y el gateway no arranca | Falta el `.env` o una variable obligatoria (`BETTER_AUTH_SECRET` de al menos 32 caracteres, por ejemplo) | Mira `bun run docker:logs`; crea el `.env` con `bun run setup:dev` o copiando `.env.example` |
-| `mcp-runner` se reinicia sin parar | Falta `MCP_RUNNER_TOKEN` en el `.env`, o es corto | Añádelo (`openssl rand -hex 32`); si no usas los servidores alojados, el resto funciona igual |
+| `mcp-runner` se reinicia sin parar | `MCP_RUNNER_TOKEN` tiene menos de 32 caracteres | Genera uno (`openssl rand -hex 32`), o quítalo si no usas los servidores alojados |
 | El puerto 4444 ya está en uso | Otro proceso lo ocupa | Pon otro `FRONTEND_PORT` en el `.env` |
 | No se puede iniciar sesión desde otra máquina | Las cookies de sesión son `Secure` y sobre `http` solo valen en `localhost` | Pruébalo desde el propio equipo, o pon el stack detrás de https |
 | Un repositorio de una red interna se rechaza al añadirlo | Su host resuelve a una dirección privada | Añade el host a `TRUSTED_GIT_HOSTS` en el `.env` y reinicia el backend |

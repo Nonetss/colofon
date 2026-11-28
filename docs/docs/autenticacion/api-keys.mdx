@@ -31,7 +31,8 @@ La lista muestra cada clave con su nombre, su estado, cuándo se creó y cuándo
 Desde ella se renombra (hasta 32 caracteres; la clave y la caducidad no
 cambian) o se borra. Todo esto son los procedimientos de `v1.apiKey`
 (`create`, `list`, `update`, `delete` y `search`), que solo tocan las claves
-de quien llama.
+de quien llama, y solo desde el navegador: con una API key no se pueden crear,
+listar ni borrar keys.
 
 ## Cómo funciona
 
@@ -45,9 +46,11 @@ de quien llama.
 - **Sin límite de peticiones.** Un agente lee muchas páginas y cada una
   valida la clave dos veces (frontend y backend), así que el límite por
   clave está desactivado.
-- Vale en todas las puertas: `/api`, `/rpc`, `/mcp` y las rutas de
-  Markdown del frontend. Con la clave de un admin, también `/scalar` y
-  `/openapi.json`.
+- Vale en `/api/v1`, `/rpc`, `/mcp` y las rutas de Markdown del frontend. Con
+  la clave de un admin, también `/scalar` y `/openapi.json`.
+- En las rutas propias de Better Auth (`/api/auth/*`) no: responden `403` a
+  cualquier petición con `x-api-key`, salvo `GET /api/auth/get-session`, con el
+  que el frontend comprueba la clave.
 
 ## Qué puede hacer un agente
 
@@ -74,6 +77,9 @@ Los procedimientos `sessionProcedure` y `adminSessionProcedure` rechazan
 cualquier petición con `x-api-key` con `FORBIDDEN` («Esta operación solo está
 disponible desde la web»), aunque la clave sea válida:
 
+- las API keys (`apiKey`) y la gestión de organizaciones de un admin
+  (`organization`);
+- la cuenta y todo lo demás de `/api/auth/*`;
 - las credenciales: crear, editar o borrar secretos, credenciales git y
   credenciales SSH;
 - **lo que se comparte** con una organización, sea lo que sea, y todo lo de

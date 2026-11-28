@@ -34,6 +34,7 @@ los metadatos (`access`); nunca se anota a mano.
 
   | Feature | Solo desde el navegador |
   | --- | --- |
+  | `apiKey` | Todo |
   | `secret` | Crear, editar, borrar, compartir y ver el historial de uso |
   | `gitCredential` | `save` y `delete` |
   | `sshCredential`, `sshGroup` | Crear, editar, borrar y compartir |
@@ -44,7 +45,8 @@ los metadatos (`access`); nunca se anota a mano.
 
 - **`adminSessionProcedure`** es lo mismo para lo que además es de admin: la
   configuración, la lista, las herramientas, el reparto y el reinicio de los
-  MCP alojados (`mcpServer`), y `content.setRepositoryEditing`.
+  MCP alojados (`mcpServer`), la gestión de organizaciones (`organization`) y
+  `content.setRepositoryEditing`.
 - **`permissionProcedure`** comprueba los recursos y acciones de
   `appStatements` en `packages/auth/src/permissions.ts` contra la
   organización activa de la sesión (ver

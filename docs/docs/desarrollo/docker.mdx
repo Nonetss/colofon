@@ -55,7 +55,8 @@ Las skills de la plataforma de `packages/api/skills/` que sirve el backend no ti
 
 | Síntoma | Causa | Qué hacer |
 | --- | --- | --- |
-| El servicio `mcp-runner` da un error de validación al arrancar | Tu `.env` no tiene `MCP_RUNNER_TOKEN` (de al menos 32 caracteres) | Añádelo con `openssl rand -hex 32`; el resto de la pila funciona sin él |
+| El servicio `mcp-runner` avisa de que rechazará todas las peticiones | Tu `.env` no tiene `MCP_RUNNER_TOKEN` | Si usas los servidores alojados, añádelo con `openssl rand -hex 32`; el resto de la pila funciona sin él |
+| El servicio `mcp-runner` da un error de validación al arrancar | `MCP_RUNNER_TOKEN` tiene menos de 32 caracteres | Genera uno con `openssl rand -hex 32`, o quítalo |
 | Un puerto está ocupado al arrancar | El modo nativo (o su gateway) está en marcha y usa los mismos puertos | Para el otro modo antes de arrancar este |
 | Cambias código y el contenedor no lo recoge | La carpeta no tiene entrada `sync` en `compose.dev.yml` | Añádela |
 | El backend tarda en arrancar o no arranca | Espera a que `db` pase su healthcheck (`pg_isready`) | Mira los logs de `db` en la salida de `bun run dev` |

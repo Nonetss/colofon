@@ -84,7 +84,7 @@ Cuando una versión cambia el propio compose (un servicio nuevo, un volumen), vu
 curl -fsSL https://raw.githubusercontent.com/Nonetss/colofon/main/compose.prod.yml -o compose.prod.yml
 ```
 
-Una instalación anterior a la 0.7.0 necesita además, antes del `up`, el compose nuevo (que trae `mcp-runner`) y el token del ejecutor:
+Una instalación anterior a la 0.7.0 necesita además, antes del `up`, el compose nuevo (que trae `mcp-runner`) y, para usar los servidores alojados, el token del ejecutor:
 
 ```bash
 printf 'MCP_RUNNER_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env

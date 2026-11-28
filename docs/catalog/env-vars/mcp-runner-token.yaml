@@ -1,7 +1,7 @@
 name: "MCP_RUNNER_TOKEN"
 area: "mcp"
 required: false
-meaning: "Token (al menos 32 caracteres) que el backend manda al ejecutor de MCP; el ejecutor no arranca sin él"
+meaning: "Token (al menos 32 caracteres) que el backend manda al ejecutor de MCP; sin él, el ejecutor arranca y rechaza todo"
 page: "configuracion"
 source: packages/env/src/mcp-runner.ts
 updated: 2026-11-28

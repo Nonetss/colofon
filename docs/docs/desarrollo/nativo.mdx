@@ -25,7 +25,7 @@ No puedes tener a la vez el modo nativo y el [de Docker](docker.mdx): usan los m
 
 ## El ejecutor de MCP en nativo
 
-Lee `MCP_RUNNER_TOKEN` del `.env` de la raíz, y el backend lo encuentra con `MCP_RUNNER_URL=http://localhost:3100`; `bun run setup:dev` escribe las dos. Sin token, el ejecutor da un error de validación y los servidores alojados quedan apagados.
+Lee `MCP_RUNNER_TOKEN` del `.env` de la raíz, y el backend lo encuentra con `MCP_RUNNER_URL=http://localhost:3100`; `bun run setup:dev` escribe las dos. Sin token, el ejecutor arranca pero rechaza todas las peticiones, y los servidores alojados quedan apagados.
 
 Sus procesos corren en tu máquina, así que `uvx`, `npx` o el comando que pida cada servidor tienen que estar en tu `PATH`. Lo que guarda queda en `apps/mcp-runner/.data` (ignorado por git).
 
