@@ -23,25 +23,25 @@ Pick the recipe for what you are drawing before planning coordinates:
 
 ```json
 {
-  "title": "Cómo despliega Vortex",
-  "desc": "Vortex le dice a Periphery, en cada servidor, que levante los stacks",
+  "title": "Cómo despliega Acme",
+  "desc": "El orquestador le dice al agente de cada servidor que levante los servicios",
   "width": 640,
   "height": 152,
   "zones": [
-    { "id": "home", "x": 16, "y": 16, "w": 424, "h": 120, "label": "ACME", "hue": "teal" }
+    { "id": "acme", "x": 16, "y": 16, "w": 424, "h": 120, "label": "ACME", "hue": "teal" }
   ],
   "nodes": [
-    { "id": "vortex", "name": "Vortex", "kind": "focal", "tag": "Núcleo",
-      "x": 40, "y": 48, "w": 160, "h": 72, "zone": "home" },
-    { "id": "periphery", "name": "Periphery", "sub": "agente en cada servidor",
-      "x": 256, "y": 48, "w": 160, "h": 72, "zone": "home", "needs": ["vortex"] },
-    { "id": "stacks", "name": "Stacks", "kind": "store", "shape": "cylinder",
+    { "id": "orchestrator", "name": "Orquestador", "kind": "focal", "tag": "Núcleo",
+      "x": 40, "y": 48, "w": 160, "h": 72, "zone": "acme" },
+    { "id": "agent", "name": "Agente", "sub": "uno en cada servidor",
+      "x": 256, "y": 48, "w": 160, "h": 72, "zone": "acme", "needs": ["orchestrator"] },
+    { "id": "services", "name": "Servicios", "kind": "store", "shape": "cylinder",
       "x": 480, "y": 48, "w": 140, "h": 72 }
   ],
   "edges": [
-    { "from": "vortex", "to": "periphery", "kind": "accent",
+    { "from": "orchestrator", "to": "agent", "kind": "accent",
       "points": [[200, 84], [256, 84]], "label": "DEPLOY", "at": [228, 74] },
-    { "from": "periphery", "to": "stacks", "points": [[416, 84], [480, 84]] }
+    { "from": "agent", "to": "services", "points": [[416, 84], [480, 84]] }
   ]
 }
 ```
@@ -79,7 +79,7 @@ Every box has `x`, `y`, `w` and `h` (top-left corner, pixels). Then:
 | `trace` | `true` on an origin: hovering lights everything it reaches along `accent` arrows. |
 | `needs` | Ids of the boxes it depends on; hovering a box lists everything that falls with it. |
 | `entity` | `<type>/<id>` of a catalog entity: takes its name, links to its page, and that page lists the diagram. **Use it whenever the piece exists in the catalog.** |
-| `page` | Otherwise, a page path of the site (`publishing`, `network/dns`) it links to. |
+| `page` | Otherwise, a page path of the site (`publishing`, `api/auth`) it links to. |
 
 **Tables.** A box with `rows` is a table and takes **no `h`**: its height is
 `36 + 14·rows (+14 with more) (+10 + 14·ops) + 6`. Each row is
@@ -126,13 +126,13 @@ A row of boxes joined left to right needs no coordinates:
 ```json
 {
   "title": "Copias",
-  "desc": "De la máquina al PBS y de ahí a la nube",
+  "desc": "De la base de datos al almacén de copias y de ahí a la nube",
   "items": [
-    { "id": "vm", "name": "VM" },
-    { "id": "pbs", "name": "PBS", "kind": "store" },
+    { "id": "db", "name": "Base de datos" },
+    { "id": "backups", "name": "Copias", "kind": "store" },
     { "id": "cloud", "name": "Nube", "kind": "external" }
   ],
-  "links": ["SNAPSHOT", null],
+  "links": ["VOLCADO", null],
   "accent": [0]
 }
 ```
@@ -232,15 +232,6 @@ with both ends ("API → PostgreSQL: SQL"; a badge reads "API → API: ×3"; a
 sub lines, table rows, notes, `info`, and any box outside every zone with no
 arrow. So give every box a zone or an arrow, and say in `desc` what only the
 picture shows.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/pipeline.json` (zones, focal, an accent run, `trace`, `needs`),
-`diagrams/repository.json` (entities as boxes, `kindNames`),
-`diagrams/sync-shapes.json` (shapes, a self-loop, a curve back) and
-`diagrams/diagram-forms.json` (tables with `ops`, `triangle` heads), in its
-`diagrams/drawn` page.
 
 The look of kinds and hues is in [style.md](style.md); checking a diagram, in
 [checking.md](checking.md).

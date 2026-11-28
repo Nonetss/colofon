@@ -111,8 +111,3 @@ accents.
 ## Text version
 
 A list with one line per flow: "Lecturas → Lector web: 940 lecturas".
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/sankey-guide-readings.json`, in its `diagrams/proportions` page.

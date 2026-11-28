@@ -13,7 +13,7 @@ chart explains ownership), or permissions per role (use `matrix`).
 ```json
 {
   "type": "org-chart",
-  "title": "Quién cuida la guía",
+  "title": "Quién cuida el sitio",
   "desc": "Quién responde del sitio, quién escribe, quién revisa y quién lee",
   "nodes": [
     { "id": "owner", "name": "Responsable del sitio", "role": "Persona", "focal": true },
@@ -91,8 +91,3 @@ es ninguno de los nodos"; that line is left out).
 
 The tree as a nested list, each line "Name (role)", and "· también reporta a
 X" after a node with `dotted`, with names linked.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/org-chart-guide-roles.json`, in its `diagrams/graphs` page.

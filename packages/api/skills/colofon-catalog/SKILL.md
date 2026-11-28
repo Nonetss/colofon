@@ -1,6 +1,6 @@
 ---
 name: colofon-catalog
-description: The catalog/ folder of a doc platform content repository, its structured data as types and entities. A decision guide for data vs page, finding the site's own types, writing a _type.yaml (keys, field kinds, title_field, view.columns) and an entity (id, YAML quoting, source/updated, refs and pages), and listing them on pages with <Entities>. Use before adding or changing a type, a field or an entity, before writing a table of repeated data on a page, and when the platform reports an entity or a type.
+description: The catalog/ folder of a doc platform content repository, its structured data as types and entities. A decision guide for data vs page, finding the site's own types, writing a _type.yaml (keys, field kinds, title_field, view.columns) and an entity (id, YAML quoting, source/updated, refs and pages), listing them on pages with <Entities>, and the catalog pages the platform generates. Use before adding or changing a type, a field or an entity, before writing a table of repeated data on a page, and when the platform reports an entity or a type.
 ---
 
 # Catalog (`catalog/`)
@@ -11,10 +11,9 @@ every site declares its own, so the tables of repeated data on its pages are
 entities rendered with `<Entities>`, never hand-written. The site's types are
 whatever `catalog/*/_type.yaml` declares; what each type's ids are and where
 its data is read from, when no `description` says it, is in `AGENTS.md`
-(«Este sitio»). The contract is explained in the guide's `data/types`,
-`data/entities` and `data/reader` pages; this skill is how **you** write
-types and entities well. The repository as a whole is in the
-`colofon-documentation` skill.
+(«Este sitio»). This skill holds the contract (the keys, the field kinds,
+the generated pages) and how **you** write types and entities well. The
+repository as a whole is in the `colofon-documentation` skill.
 
 ## 1. Philosophy
 
@@ -43,9 +42,10 @@ types and entities well. The repository as a whole is in the
 | Task | Read |
 | --- | --- |
 | Which types the site has and what each holds | `catalog/*/_type.yaml` (their `description`s) and `AGENTS.md` («Este sitio») |
-| Writing or changing a `_type.yaml`: keys, field kinds, `title_field`, `view.columns` | [writing-a-type.md](references/writing-a-type.md) |
+| Writing or changing a `_type.yaml`: keys, `title_field`, `view.columns`, choosing a kind | [writing-a-type.md](references/writing-a-type.md) |
+| Every field kind: what it accepts, how it is shown, its extra key, nesting | [field-kinds.md](references/field-kinds.md) |
 | Writing an entity: id, quoting, `source`/`updated`, `ref` and `page` | [writing-an-entity.md](references/writing-an-entity.md) |
-| Listing entities on a page with `<Entities>`, citing and linking them | [entities-tables.md](references/entities-tables.md) |
+| Listing entities on a page with `<Entities>`, citing and linking them, the generated `catalog` pages | [entities-tables.md](references/entities-tables.md) |
 
 ## 4. Always true
 
@@ -81,7 +81,7 @@ types and entities well. The repository as a whole is in the
 | A new type when an existing one fits | Two tables of the same thing; pick the type, add a field if needed |
 | A paragraph as a field value | The table becomes unreadable; the explanation goes on the page |
 | A new required field without filling every entity | Every old entity fails and leaves the tables |
-| Unquoted `tag: <Callout>` or `purpose: La vía: Skylight` | YAML misreads it; the entity is reported |
+| Unquoted `tag: <Callout>` or `purpose: La entrada: el balanceador` | YAML misreads it; the entity is reported |
 | `source` or `updated` declared in `fields` | Reserved: every entity has them; the declaration is rejected |
 | A hand-typed table of entities on a page | It goes stale the next time an entity changes |
 

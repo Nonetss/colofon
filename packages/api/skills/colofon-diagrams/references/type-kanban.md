@@ -14,8 +14,8 @@ releases (use `story-map`), or who owns what (use `org-chart`).
 ```json
 {
   "type": "kanban",
-  "title": "Las páginas de esta guía",
-  "desc": "En qué estado está cada página de la guía",
+  "title": "Las páginas de este sitio",
+  "desc": "En qué estado está cada página del sitio",
   "columns": [
     { "name": "Por escribir", "cards": [{ "name": "Plantillas", "sub": "propuesta" }] },
     {
@@ -94,8 +94,3 @@ and the accents.
 One line per column: "Escribiendo (2 / 2): Tipos de diagrama, Catálogo en el
 lector (bloqueada)", with ", por encima del límite" after the count of a
 column over it.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/kanban-guide.json`, in its `diagrams/time` page.

@@ -101,8 +101,3 @@ and the accents.
 One line per node, "Página depende de doc.config.yaml, Diagrama, Entidad" or
 "Tipo no depende de nada", then one line per cycle, "Ciclo: Página → Diagrama
 → Página", with names linked.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/dependency-content-files.json`, in its `diagrams/graphs` page.

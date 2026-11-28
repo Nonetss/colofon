@@ -1,8 +1,8 @@
 # Writing a module
 
-The rules behind each step are in the guide's `repository/styles` page.
-Read it first: it lists the modules, the theme variables and the classes of
-each module.
+The rules behind each step are in [contract.md](contract.md). Read it
+first: it lists the modules, the theme variables and the classes of each
+module.
 
 ## Which file
 
@@ -38,7 +38,7 @@ in the module of the piece it styles, so this order never matters.
   on the platform's value.
 - Write colours in `oklch()`, like the platform. Lightness is the first
   number, so tuning a colour for the dark theme is changing one number.
-- Only the variables the guide lists. The platform's other variables are
+- Only the variables the contract lists. The platform's other variables are
   internal and may be renamed.
 
 ## Rules on a piece
@@ -56,7 +56,7 @@ in the module of the piece it styles, so this order never matters.
   rewriting its borders and backgrounds: the platform builds the tints from
   it.
 - Write only what changes. Never paste a platform module whole.
-- No `!important`. A rule that doesn't apply needs the selector the guide
+- No `!important`. A rule that doesn't apply needs the selector the contract
   documents, not more force.
 
 ## Resources

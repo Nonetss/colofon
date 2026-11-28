@@ -119,9 +119,3 @@ carriles lleva como mucho 5 carriles…") and the accents.
 One line per lane with its steps, "Quien escribe: Escribe la página, Hace
 push", then one line per link, "Hace push → Sincroniza: GIT", with names
 linked.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/swimlane-publish.json` and, for the `process` variant,
-`diagrams/swimlane-process-page.json`, both in its `diagrams/time` page.

@@ -34,7 +34,7 @@ accepts these fields besides its own:
 | `hue` | Optional. `rose`, `blue`, `cyan`, `violet`, `green`, `indigo`, `fuchsia`, `slate`, `teal` or `lime`. Groups, never decorates. |
 | `focal` | Optional. `true`: drawn in the accent. Counts towards the two accents. |
 | `entity` | Optional. `<type>/<id>` of a catalog entity: the piece takes its label as name (when it has none), links to its page, and the entity's page lists the diagram. |
-| `page` | Optional. A page path of the site (`network/dns`, without `.mdx`) the piece links to. Never together with `entity`. |
+| `page` | Optional. A page path of the site (`api/auth`, without `.mdx`) the piece links to. Never together with `entity`. |
 
 Reported on the piece's path (`steps.2.entity`): an entity or page that
 doesn't exist (the piece stays, unlinked), a repeated id ("`a` ya es el id de

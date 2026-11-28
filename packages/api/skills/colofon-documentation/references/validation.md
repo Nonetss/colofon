@@ -1,8 +1,9 @@
 # Validation
 
 Content is checked twice: by the editor while you write, against schemas the
-platform serves, and by the platform on every sync. The contract pages are
-the guide's `publishing/editor` and `publishing` pages.
+platform serves, and by the platform on every sync. Those two are the
+contract's final word: when a reference of these skills and the platform
+disagree, the platform is right; tell the user so the skill gets fixed.
 
 ## In the editor
 
@@ -14,7 +15,16 @@ the guide's `publishing/editor` and `publishing` pages.
 | `json.schemas` with `fileMatch: ["/diagrams/*.json"]` → `…/schemas/<slug>/diagram` | Every diagram JSON | Nothing: the editor's own JSON support |
 
 They point at the platform and the slug this repository is registered
-under (`/admin/content` shows the address). What the editor knows:
+under: copy the exact address from the repository's card in `/admin/content`.
+The schema catalog is served without signing in.
+
+| Where the setting goes | When |
+| --- | --- |
+| The repository's `.vscode/settings.json`, committed | A repository of its own; whoever clones it gets completion |
+| The **repository's** `.vscode/`, not the content folder's, with `**/diagrams/*.json` as the diagrams' `fileMatch` | The site lives in a folder of a code repository |
+| The workspace settings | A multi-root workspace: the YAML extension ignores the setting in a folder's `.vscode/` |
+
+What the editor knows:
 
 | File | Completion and checks |
 | --- | --- |
@@ -26,7 +36,12 @@ under (`/admin/content` shows the address). What the editor knows:
 
 - Nothing is generated or committed: a new type, entity or page shows in the
   suggestions **after the sync that brings it**. Until then, a `ref` to an
-  entity you just created is marked; that is expected before the push.
+  entity you just created is marked; that is expected before the push. If it
+  still doesn't show after the sync, reopen the file or reload the window.
+- The setting replaces SchemaStore's public catalog in that window: files
+  like `compose.yml` lose their completion while it is on.
+- The catalog exposes names, descriptions, ids and page paths; never a
+  page's text, an entity's values or the repository's URL.
 - In development the editor doesn't trust the local certificate:
   `"http.proxyStrictSSL": false` in the **user** settings (never in
   `.vscode/`), or point at production.
@@ -37,7 +52,9 @@ under (`/admin/content` shows the address). What the editor knows:
 
 A sync happens on every push to a hosted repository, every five minutes and
 at start-up for an external one, and on **Sincronizar** in `/admin/content`.
-Each sync reads in two steps:
+Each sync leaves the platform's clone exactly as the branch is; if the remote
+doesn't answer, the last copy keeps being served and `/admin/content` shows
+the error. Each sync reads in two steps:
 
 1. **Declarations** (`doc.config.yaml`, `menu.yaml`, each `_type.yaml`). If
    one is broken, the last valid declarations are kept and each problem
@@ -52,13 +69,15 @@ Each sync reads in two steps:
 | Where | What | Who |
 | --- | --- | --- |
 | Above the page's body | That page's problems: file, line, message (header, MDX, links, components, menu overrides, "Otros") | Admins only |
-| The repository's home | `menu.yaml`, the diagrams, `styles/`, files under `docs/catalog/` | Admins |
+| The repository's home | `menu.yaml`, the diagrams, `styles/`, `skills/`, files under `docs/catalog/`, folders with former Spanish names, contract 1 | Admins |
 | The log | Every problem, once per commit, with repository and file | Whoever runs the platform |
 | `/admin/content` | A sync that failed (remote unreachable) | Admins |
 
 Messages are Spanish and quoted in the folder skills' references (`colofon-docs`:
 `mdx.md`, `links.md`, `header.md`; `colofon-catalog`: `writing-an-entity.md`;
-`menu.md` here).
+`menu.md` and `contract-names.md` here). Files the platform never reads
+(`AGENTS.md`, `CLAUDE.md`, `questions.md`, `.vscode/`) are never reported:
+a badly written `AGENTS.md` only makes the agent work worse.
 
 ## Reading a report
 

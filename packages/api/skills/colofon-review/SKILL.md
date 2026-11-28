@@ -29,8 +29,8 @@ ask me which one.
   form fits, the universal anti-patterns and those of its form's reference,
   the density (4/10) and the accent.
 - **A style module** (`colofon-styles` skill): a variable where one would do instead
-  of rules, both themes, only the classes and variables the guide's
-  `repository/styles` page documents, contrast in each theme, and the
+  of rules, both themes, only the classes and variables the `colofon-styles`
+  skill's `references/contract.md` documents, contrast in each theme, and the
   anti-patterns of the skill.
 - **Always**: the contract's names untouched (`colofon-documentation` skill,
   `references/contract-names.md`), and no secret anywhere.

@@ -89,8 +89,3 @@ all, and more than two accents.
 
 "Efecto: La página sale en «Otros»", then a tree: each category ("Menú (causa
 raíz)") with its causes under it.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/fishbone-others-group.json`, in its `diagrams/concepts` page.

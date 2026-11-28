@@ -1,8 +1,9 @@
 # The menu (`menu.yaml`)
 
 `menu.yaml` decides what the sidebar shows, grouped and ordered, wherever the
-pages are stored. The contract is the guide's `repository/menu` page. It is a **declaration**: while it is broken, the
-platform keeps its last valid version.
+pages are stored. Its keys are below; the platform's editor schema for it
+(`validation.md`) checks them and the paths an entry can name. It is a
+**declaration**: while it is broken, the platform keeps its last valid version.
 
 ## Keys
 
@@ -84,6 +85,8 @@ All on the repository's home, to admins:
 | A page or type no entry shows | "Esta página no está en menu.yaml: sale en «Otros»", on the page | Listed in a last group "Otros" |
 | An unknown key, a missing title, an icon Lucide lacks | The schema's message | Last valid `menu.yaml` kept |
 
-Without any `menu.yaml`, the sidebar is the folders of `docs/` ordered by
-their `index.mdx`'s `order`, with the catalog last. Keep one: it is what
-decides the groups.
+Without any `menu.yaml`, the sidebar is the folders of `docs/`, each one a
+section ordered by its `index.mdx`'s `order` and then by title, with the
+catalog last. It works, but grouping pages another way then means moving
+files, and moving a file changes its URL. Keep one: it is what decides the
+groups.

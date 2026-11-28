@@ -96,3 +96,12 @@ widen the box — in that order.
 A drawing is never shown wider than drawn and shrinks to the reading column;
 one 640px or wider keeps its size on a phone and scrolls sideways. Design for
 the column: 640–720px wide reads well; past ~900px everything shrinks.
+Every diagram has an "Ampliar" button that opens it full size.
+
+## In the reader
+
+Hovering a box, an arrow or a zone title lights what it touches, and a card
+says what it is (its `info`) and what it connects to. In a chart, hovering a
+bar, a point or a cell lights its series and the card gives its value. On a
+phone, the first tap shows the card and the second follows the piece's link.
+An illustration has no hover: its `<desc>` is all it says.

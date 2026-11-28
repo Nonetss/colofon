@@ -108,8 +108,3 @@ budget and the accents.
 A numbered line per message, "1. Quien escribe → Servidor git: git push",
 with "[alt: sin errores de contrato]" before a fragment's first message and
 "[else]" before its other branch; actor names linked.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/sequence-sync.json`, in its `diagrams/time` page.

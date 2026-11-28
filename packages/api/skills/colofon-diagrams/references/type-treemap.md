@@ -17,7 +17,7 @@ between stages (use `sankey`).
 {
   "type": "treemap",
   "title": "De qué está hecho este repositorio",
-  "desc": "El peso de cada clase de fichero de la guía, agrupado en contenido y configuración; las páginas son casi la mitad",
+  "desc": "El peso de cada clase de fichero del sitio, agrupado en contenido y configuración; las páginas son casi la mitad",
   "unit": "KB",
   "items": [
     { "entity": "files/page", "name": "Páginas", "value": 96, "group": "Contenido", "focal": true },
@@ -125,10 +125,3 @@ pártelo en dos diagramas"), and the accents.
 
 Treemap: a table "Parte", "Valor", "Parte del total", biggest first.
 Marimekko: a table "Columna", "Parte", "Valor", "En su columna".
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/treemap-repository-files.json` and
-`diagrams/treemap-reading-channels.json` (marimekko), in its
-`diagrams/proportions` page.

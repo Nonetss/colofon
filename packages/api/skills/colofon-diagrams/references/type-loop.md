@@ -95,8 +95,3 @@ accents.
 The cycle on one line, back to the first ("Escribir → Validar → Publicar →
 Leer → Preguntar → Escribir"), then "Centro: Repositorio" and "Escriben en
 Repositorio: Escribir, Preguntar", with linked names linked.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/loop-writing.json`, in its `diagrams/concepts` page.

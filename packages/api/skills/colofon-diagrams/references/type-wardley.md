@@ -101,8 +101,3 @@ One line per component with its stage and visibility in words ("Diagramas
 tipados: Génesis, visibilidad media; evoluciona hacia Producto"; visibility is
 alta from 67, media from 34, baja below), then one line per link ("Páginas
 depende de Diagramas tipados").
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/wardley-publishing.json`, in its `diagrams/concepts` page.

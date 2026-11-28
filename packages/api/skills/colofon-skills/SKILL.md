@@ -1,6 +1,6 @@
 ---
 name: colofon-skills
-description: The skills/ folder of a doc platform content repository, the skills the platform serves to other agents so they can work with the project this site documents (not the ones for you, which live in .agents/skills/). A guide to what a served skill is for, its format (Agent Skills front matter, thin, what it may and may not say, how the platform validates and publishes it), and keeping it current with the pages it points at. Use before writing or changing a served skill, and when a page or rule a served skill points at changes.
+description: The skills/ folder of a doc platform content repository, the skills the platform serves to other agents so they can work with the project this site documents (not the ones for you, which live in .agents/skills/). A decision guide for what a served skill is for, its format (Agent Skills front matter, thin, what it may and may not say, how the platform validates and publishes it), and keeping it current with the pages it points at. Use before writing or changing a served skill, and when a page or rule a served skill points at changes.
 ---
 
 # Served skills (`skills/`)
@@ -10,8 +10,9 @@ so they know how to work with **the project this site documents** (a
 personal project, a product, a team's procedures) from any project. They are not for
 you: the skills for **you**, the agent writing here, live in `.agents/skills/`
 and are the same in every content repository. Served skills are what varies
-from one site to another. What a served skill is and how it is written is
-explained in the guide's `publishing/agents` page. The site's served skills
+from one site to another. Its format, what the platform checks and how it
+reaches agents are in [served-skill-format.md](references/served-skill-format.md).
+The site's served skills
 are whatever `skills/` holds (`ls skills/`); what each is for is its
 `description`.
 
@@ -35,7 +36,7 @@ writing skills to every agent itself.
 
 | Task | Read |
 | --- | --- |
-| The format: front matter, folder, what a served skill may and may not say | [served-skill-format.md](references/served-skill-format.md) |
+| The format: front matter, folder, what a served skill may and may not say, what is reported, how agents get it | [served-skill-format.md](references/served-skill-format.md) |
 
 ## 3. Always true
 

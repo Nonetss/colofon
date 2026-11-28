@@ -1,8 +1,7 @@
 # Sections and naming
 
 Where a page goes, what it is called, and what moving or renaming one drags
-along. The contract behind it is in the guide's `pages` and `repository`
-pages ("Nombres y rutas").
+along. This file is the contract for page files and their paths.
 
 ## A file is a page, its path is its URL
 
@@ -10,14 +9,16 @@ pages ("Nombres y rutas").
 | --- | --- | --- |
 | `docs/index.mdx` | `""` | The repository's home (never a menu entry) |
 | `docs/getting-started.mdx` | `getting-started` | A loose page at the top |
-| `docs/network/index.mdx` | `network` | A section's entry page |
-| `docs/network/dns.mdx` | `network/dns` | A page of that section |
+| `docs/api/index.mdx` | `api` | A section's entry page |
+| `docs/api/auth.mdx` | `api/auth` | A page of that section |
 
 - Every folder is a **section**, titled by its `index.mdx` (or by the folder
   name when it has none). The section's page lists its pages and subsections
   as cards after its body.
-- The page path is what links, `page` fields (`page: network/dns`) and menu
-  entries name.
+- The page path is the file's path under `docs/` without `.mdx`; the site
+  publishes it under the repository's slug (`<slug>/api/auth`).
+- The page path is what `page` fields (`page: api/auth`) and menu entries
+  name; links name the file, with `.mdx` (`links.md`).
 
 ## The site's sections
 
@@ -71,7 +72,7 @@ Renaming changes the URL. In the same change, update:
 
 | What names it | Where |
 | --- | --- |
-| Relative links `[…](….mdx)` | Every page under `docs/` (`grep -rn "dns.mdx" docs`) |
+| Relative links `[…](….mdx)` | Every page under `docs/` (`grep -rn "auth.mdx" docs`) |
 | `page` fields (`page:`) | Entities under `catalog/` |
 | Menu entries | `menu.yaml`, when it names the page or its folder |
 | Diagram pieces with `"page"` | `diagrams/*.json` |

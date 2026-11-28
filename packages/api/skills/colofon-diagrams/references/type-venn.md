@@ -14,8 +14,8 @@ side by side with nothing shared (write two lists).
 ```json
 {
   "type": "venn",
-  "title": "Una buena página de la guía",
-  "desc": "Lo que tiene que ser a la vez una página de esta guía",
+  "title": "Una buena página del sitio",
+  "desc": "Lo que tiene que ser a la vez una página de este sitio",
   "sets": [
     { "id": "useful", "name": "Útil", "sub": "responde a su pregunta" },
     { "id": "faithful", "name": "Fiel", "sub": "dice lo que hace la plataforma" },
@@ -25,7 +25,7 @@ side by side with nothing shared (write two lists).
     { "sets": ["useful", "faithful"], "label": "Referencia" },
     { "sets": ["faithful", "maintainable"], "label": "Catálogo" },
     { "sets": ["useful", "maintainable"], "label": "Ejemplos" },
-    { "sets": ["useful", "faithful", "maintainable"], "label": "Guía viva", "focal": true }
+    { "sets": ["useful", "faithful", "maintainable"], "label": "Página viva", "focal": true }
   ]
 }
 ```
@@ -89,9 +89,4 @@ de los conjuntos"; the region is left out), and more than two accents.
 ## Text version
 
 A list of the set names, then a list of regions as "Útil ∩ Fiel: Referencia",
-"Útil ∩ Fiel ∩ Mantenible: Guía viva".
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/venn-good-page.json`, in its `diagrams/concepts` page.
+"Útil ∩ Fiel ∩ Mantenible: Página viva".

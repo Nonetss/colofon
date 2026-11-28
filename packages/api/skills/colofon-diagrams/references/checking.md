@@ -35,6 +35,8 @@ shows it, with the field path:
 | "Como mucho 2 elementos van en el color de acento …" | Too many accents | Keep only what the reader must see first |
 | "Se ha quitado … N veces" | An illustration had something outside the whitelist | Use role classes; drop what isn't allowed |
 | `<Diagram id="x">: no hay ningún diagrams/x.json ni …` | The page names a diagram that doesn't exist | Fix the id or create the file |
+| A `diagrams/<id>.yaml` reported | Diagrams are JSON (or an `.svg` illustration) | Rewrite it as `diagrams/<id>.json` |
+| A code block with the language `diagram` reported on a page | Diagrams live in `diagrams/`, not inside a page | Move it to its own file and show it with `<Diagram id="…" />` |
 
 Everything valid is still drawn, so a diagram that "looks fine" can still
 carry problems: always look at the report.

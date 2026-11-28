@@ -11,9 +11,9 @@ pages, cleans them (no `@import`, no resource from outside, nothing it cannot
 parse) and applies them **after** its own styles, only on the site's pages.
 Where both set the same thing with the same selector, the site wins. How
 `styles/` works (the modules, the theme variables, the classes of each
-module, what is removed, the limits) is explained in the guide's
-`repository/styles` page. This skill is how **you** write the site's styles
-well; why the site styles what it does, when it says, is in `AGENTS.md`
+module, what is removed, the limits) is the contract in
+[contract.md](references/contract.md). This skill is how **you** write the
+site's styles well; why the site styles what it does, when it says, is in `AGENTS.md`
 («Este sitio»). The repository as a whole is in the `colofon-documentation` skill.
 
 ## 1. Philosophy
@@ -29,9 +29,9 @@ well; why the site styles what it does, when it says, is in `AGENTS.md`
   restyling the site on your own initiative.
 - **Readable first.** A style that hurts contrast in either theme is a bug,
   however good it looks in one.
-- **Only the documented names.** The classes and variables listed in the
-  guide's `repository/styles` page are the contract. Anything else the platform
-  may rename without notice.
+- **Only the documented names.** The classes and variables listed in
+  [contract.md](references/contract.md) are the contract. Anything else the
+  platform may rename without notice.
 
 ## 2. Variable or rule?
 
@@ -49,7 +49,7 @@ well; why the site styles what it does, when it says, is in `AGENTS.md`
 | --- | --- |
 | What the site's `styles/` holds and why | `styles/` itself and `AGENTS.md` («Este sitio») |
 | Writing or changing a module: names, order, both themes, resources, checking | [writing-a-module.md](references/writing-a-module.md) |
-| The modules, the theme variables, each module's classes, what is removed, the limits | The guide's `repository/styles` page |
+| The modules, the theme variables, each module's classes, what is removed, the limits | [contract.md](references/contract.md) |
 
 ## 4. Always true
 
@@ -60,8 +60,8 @@ well; why the site styles what it does, when it says, is in `AGENTS.md`
   read.
 - **Every theme variable goes in both themes**: `:root` (light) and `.dark`
   (dark), with a value tuned for each.
-- **Selectors use only the classes and variables the guide documents**, and
-  start at `.typeset.doc` for the page body, like the platform's own.
+- **Selectors use only the classes and variables the contract documents**,
+  and start at `.typeset.doc` for the page body, like the platform's own.
 - **No `@import` and no URL from outside** (`https://…`, `//…`): the
   platform removes them. Images come from `docs/` (`url(../docs/img/x.png)`,
   written from `styles/`); fonts, as `data:`.
@@ -88,8 +88,8 @@ well; why the site styles what it does, when it says, is in `AGENTS.md`
 
 - Every file in `styles/` is a module name, and every variable you set is
   in `:root` and `.dark`.
-- Every class and variable you used is in the guide's `repository/styles`
-  page.
+- Every class and variable you used is in
+  [contract.md](references/contract.md).
 - After the push and the sync, open the repository's home as an admin: no
   problem on `styles/` (`references/writing-a-module.md`, "Checking").
 - Look at a page with links, bold, code, a table, a callout and a diagram,

@@ -1,10 +1,10 @@
 # Writing a type
 
-A type is a folder `catalog/<type>/` with its declaration `_type.yaml`. The
-contract is the guide's `data/types` page, whose «Referencia» lists every
-field kind. `_type.yaml` is a **declaration**: while it is
-broken, the platform keeps its last valid version and nothing that depends on
-it changes.
+A type is a folder `catalog/<type>/` with its declaration `_type.yaml`: its
+name, its fields and the kind of each one. The platform knows no type; every
+site declares its own. Every field kind is in [field-kinds.md](field-kinds.md).
+`_type.yaml` is a **declaration**: while it is broken, the platform keeps its
+last valid version and nothing that depends on it changes.
 
 ## Before adding one
 
@@ -17,49 +17,54 @@ it changes.
 ## A declaration
 
 ```yaml
-# catalog/components/_type.yaml (from the guide)
-name: Componente
-plural: Componentes
-icon: component
-description: Los componentes que una página puede usar, el único JSX que lee la plataforma. Cada uno va en un bloque propio
-title_field: tag
+# catalog/services/_type.yaml
+name: Servicio
+plural: Servicios
+icon: server
+description: Los servicios que forman el producto. El id es el nombre del servicio tal como aparece en el despliegue
+title_field: name
 
 fields:
-  tag:
+  name:
     type: text
-    description: Cómo se escribe en una página
-  purpose:
-    type: text
-    description: Qué muestra
-  attributes:
+    optional: true
+    description: Solo cuando se escribe distinto del id (Billing API)
+  kind:
+    type: enum
+    values: [api, worker, frontend]
+    description: "api: atiende peticiones; worker: procesa colas; frontend: sirve la interfaz"
+  host:
+    type: ref
+    to: machines
+  endpoints:
     type: list
-    description: Los atributos que acepta, siempre como cadenas literales
+    optional: true
+    description: Las rutas públicas que expone
     of:
       type: object
       fields:
-        name: { type: text }
-        required: { type: boolean }
-        meaning: { type: text }
+        path: { type: text }
+        public: { type: boolean }
   page:
     type: page
     optional: true
     description: La página que lo explica
 
 view:
-  columns: [tag, purpose]
+  columns: [name, kind, host]
 ```
 
 ## Type keys
 
 | Key | What it is |
 | --- | --- |
-| `name` | Required. Singular name, Spanish ("Componente"). |
-| `plural` | Required. Plural name ("Componentes"); the catalog page's title and the empty-table text. |
+| `name` | Required. Singular name, in the site's prose language ("Servicio"). |
+| `plural` | Required. Plural name ("Servicios"); the catalog page's title and the empty-table text. |
 | `icon` | Optional. A Lucide icon name. |
-| `description` | Optional, always written here. What goes in the type and **what its id is** ("El id es el tipo tal como se escribe en `type`"). |
+| `description` | Optional, always written here. What goes in the type and **what its id is** ("El id es el nombre del servicio tal como aparece en el despliegue"). |
 | `title_field` | Optional. The declared field shown as each entity's name, sorted and linked in tables; without it, the id. Use it when the id is not what a reader recognises (`path`, `tag`, `name`). |
 | `fields` | Required. The fields, at least one, each with its `type`. |
-| `view.columns` | Optional. The type's table columns, in order: declared fields plus `id`, `source`, `updated`. Also the default of every `<Entities>` without `columns`. |
+| `view.columns` | Optional. The type's table columns, in order: declared fields plus `id`, `source`, `updated`. Also the default of every `<Entities>` without `columns` and the table of the type's generated `catalog/<type>` page. |
 
 Anything else is rejected. The type id is the folder name: lowercase, digits
 and hyphens ("El nombre de un tipo va en minúsculas, sin acentos y con
@@ -78,21 +83,17 @@ guiones").
 | `of` | Required for `list`: the field that repeats (a whole field declaration). |
 | `fields` | Required for `object`: its named fields. |
 
-Field names: lowercase, digits and underscores, starting with a letter
-(`public_ip`). `source` and `updated` can't be declared: "`source` no se
+Every field is required unless it says `optional: true`. Field names:
+lowercase, digits and underscores, starting with a letter (`public_ip`). `source` and `updated` can't be declared: "`source` no se
 puede declarar: toda entidad lo admite sin declararlo".
 
 ## Field kinds
 
-| Family | Kinds | Extra key |
-| --- | --- | --- |
-| scalar | `text` (one non-empty line), `number`, `integer`, `boolean` (shown "Sí"/"No"), `date` (`YYYY-MM-DD`), `url`, `email`, `ip` (v4 or v6) | — |
-| choice | `enum` | `values` |
-| reference | `ref` (an entity id of type `to`, shown as its `title_field`, linked), `page` (a page path under `docs/` without `.mdx`, shown as a link with its title) | `to` for `ref` |
-| composite | `list` (shown joined by commas), `object` (shown as `name: value` pairs) | `of`, `fields` |
-
-Kinds nest: a `list` of `object`, each with another `list`, is valid. The
-same kinds declare `doc.config.yaml`'s `header` fields.
+`text`, `number`, `integer`, `boolean`, `date`, `url`, `email`, `ip`, `enum`,
+`ref`, `page`, `list` and `object`: what each accepts, how it is shown, its
+extra key and an example are in [field-kinds.md](field-kinds.md). Kinds nest
+(a `list` of `object`, each with another `list`). The same kinds declare
+`doc.config.yaml`'s `header` fields.
 
 ## Choosing a kind
 

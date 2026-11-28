@@ -18,7 +18,7 @@ three or four numbers the text can just say.
 {
   "type": "bar",
   "title": "Páginas por sección",
-  "desc": "Cuántas páginas tiene cada sección de esta guía; Páginas es la más larga",
+  "desc": "Cuántas páginas tiene cada sección de este sitio; Páginas es la más larga",
   "unit": "páginas",
   "focal": "Páginas",
   "categories": ["Repositorio", "Páginas", "Catálogo", "Diagramas", "Publicar"],
@@ -113,9 +113,3 @@ than 12 categories, and the accents.
 ## Text version
 
 A table: one row per category, one column per series, values with their unit.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/bar-pages-per-section.json` and
-`diagrams/bar-dumbbell-problems.json`, in its `diagrams/charts` page.

@@ -94,9 +94,3 @@ categorías"), more than 8 categories, and the accents.
 ## Text version
 
 A table "Categoría", "Valor", one row per category in order.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/polar-sync-hours.json` and
-`diagrams/polar-sync-hours-lollipop.json`, in its `diagrams/proportions` page.

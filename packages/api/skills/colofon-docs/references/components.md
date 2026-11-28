@@ -1,9 +1,14 @@
 # Components
 
 The only JSX the platform reads: `<Callout>`, `<Entities>` and `<Diagram>`.
-The contract is the guide's `pages/components` page; the guide's catalog
-also lists them, with every attribute, as its `components` type
-(`catalog:components` in repository `doc-example`).
+This file is the contract for them: every component, its attributes and
+what they do.
+
+| Component | What it shows | Attributes |
+| --- | --- | --- |
+| `<Callout>` | A highlighted note around Markdown | `type`, `title` (both optional) |
+| `<Entities>` | The table of the valid entities of a catalog type | `type` (required), `columns`, `group` |
+| `<Diagram>` | A diagram from `diagrams/`, where the component is | `id` (required) |
 
 ## Rules for all three
 
@@ -41,12 +46,12 @@ The table of a catalog type, rebuilt from its entities every time the site is
 read, so it never goes stale.
 
 ```mdx
-<Entities type="machines" group="role" columns="id,ip,os" />
+<Entities type="services" group="tier" columns="id,owner,port" />
 ```
 
 | Attribute | What it is |
 | --- | --- |
-| `type` | Required. The type, as its folder name in `catalog/` (`machines` for `catalog/machines/`). |
+| `type` | Required. The type, as its folder name in `catalog/` (`services` for `catalog/services/`). |
 | `columns` | Optional. The fields shown, comma-separated, `id` included. Without it, the type's `view.columns`; without that, its label and every field. |
 | `group` | Optional. A field that splits the table into one block per value, in `values` order for an `enum`, entities without it last. The group field is not repeated as a column. |
 
@@ -65,7 +70,7 @@ A diagram written in its own file under `diagrams/`, shown where the page
 needs it.
 
 ```mdx
-<Diagram id="knowhow" />
+<Diagram id="architecture" />
 ```
 
 | Attribute | What it is |

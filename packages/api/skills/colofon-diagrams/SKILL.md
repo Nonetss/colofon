@@ -8,8 +8,9 @@ description: The diagrams/ folder of this content repository, one diagram per fi
 One diagram per file in `diagrams/`, the file name as its id, shown in any
 page with `<Diagram id="…" />` in a block of its own. The platform reads it,
 checks it, lays it out when it has a `type`, and draws it with its own look in
-light or dark. The guide explains the contract for writers in its
-`diagrams` section; this skill is how **you** pick and write a diagram well.
+light or dark. The contract (every form's keys, what the platform reports,
+the look) is in this skill's references; the rest of this file is how
+**you** pick and write a diagram well.
 The repository as a whole is in the `colofon-documentation` skill.
 
 The typed forms are ported from

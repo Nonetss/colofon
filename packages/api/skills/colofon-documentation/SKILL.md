@@ -1,6 +1,6 @@
 ---
 name: colofon-documentation
-description: Map and conventions of a colofon content repository as a whole. A decision guide for what goes where and which writing skill to load (colofon-docs, colofon-catalog, colofon-diagrams, colofon-styles, colofon-skills, and the task skills colofon-new-page, colofon-new-diagram, colofon-check, colofon-review, colofon-pending, colofon-questions), the root files doc.config.yaml and menu.yaml, contract names vs the site's own names, where the contract is explained (the «Escribir documentación» guide) and where the site's own conventions are (its declarations and the «Este sitio» section of AGENTS.md), the rules that always apply, how content is validated (editor schemas, the platform's sync and reports) and question rounds (colofon-questions). Use before any change, to check where something belongs, before touching doc.config.yaml or menu.yaml, when the platform reports a problem, and before a question round.
+description: Map and conventions of a colofon content repository as a whole. A decision guide for what goes where and which writing skill to load (colofon-docs, colofon-catalog, colofon-diagrams, colofon-styles, colofon-skills, and the task skills colofon-new-page, colofon-new-diagram, colofon-check, colofon-review, colofon-pending, colofon-questions), the root files doc.config.yaml and menu.yaml, contract names vs the site's own names, where the contract is stated (these skills' references and what the platform validates) and where the site's own conventions are (its declarations and the «Este sitio» section of AGENTS.md), the rules that always apply, how content is validated (editor schemas, the platform's sync and reports) and question rounds (colofon-questions). Use before any change, to check where something belongs, before touching doc.config.yaml or menu.yaml, when the platform reports a problem, and before a question round.
 ---
 
 # Documentation
@@ -33,11 +33,11 @@ whole user with the setup prompt on the platform's `/me/skills` page (or the
 `AGENTS.md`. Their only source is `packages/api/skills/`, in the platform's
 repository; they change only there.
 
-- **The contract is explained in the guide «Escribir documentación»**, the
-  site published on the platform as repository `doc-example`. When you need a
-  rule (a header field, a menu key, a field kind, a diagram key), read the
-  guide's page for it; these skills cite pages by route ("the guide's
-  `repository/menu` page") and hold how to write well with the contract.
+- **The contract is stated in these skills' references** and enforced by
+  the platform itself. When you need a rule (a header field, a menu key, a
+  field kind, a diagram key), read the reference that owns it (section 4);
+  the platform's editor schemas and sync reports are its final word
+  (section 3).
 - **The site is read from its own files.** Which header fields exist
   (`doc.config.yaml`, `header`), the sidebar's groups (`menu.yaml`), the
   catalog types and their fields (`catalog/*/_type.yaml`), its sections
@@ -79,20 +79,18 @@ what the platform **serves to agents that read** the site (about the
 documented project, so it differs per site); the `colofon-*` skills are what
 **you, the agent writing here**, load (the same for every site).
 
-## 3. Reading the guide
+## 3. Where the contract is
 
-The guide is published like any site. Read a page by its route (the path
-under its `docs/` without `.mdx`; a folder's `index.mdx` is the folder):
+| Source | What it settles |
+| --- | --- |
+| These skills' references (section 4, and each folder skill's) | Every rule: the files, their keys, the field kinds, the header, the components, the diagrams, and how to write well with them |
+| The editor schemas at `<site>/api/v1/content/schemas/<slug>` (and `…/<slug>/diagram`) | Which keys, field kinds, icons, ids and paths this repository accepts right now ([validation.md](references/validation.md)) |
+| The platform's sync reports (on each page, on the repository's home) | What actually failed, with file, line and message |
 
-- with the documentation MCP, the `read` tool on `/doc-example/<route>`;
-- or at `<site>/doc-example/<route>/llm.txt`, with the user's API key in
-  `x-api-key` (`<site>/doc-example/llms.txt` lists every page);
-- in the `doc-example` repository itself, the file `docs/<route>.mdx`.
-
-Its "Referencia" pages (`catalog/files`, `catalog/field-kinds`,
-`catalog/header-fields`, `catalog/components`, `catalog/diagram-types`) are
-the contract's tables. If you can't reach the guide, say so instead of
-guessing a rule; the skills' references still hold the common rules.
+The platform is the final word: when a reference and a schema or a report
+disagree, follow the platform and tell the user, so the skill gets fixed in
+the platform's `packages/api/skills/`. Never guess a rule no reference
+states: say what is missing.
 
 ## 4. Where to look
 
@@ -109,11 +107,11 @@ loads several. Repeated tasks have their own skill too, invoked by name
 | Restyling the site's pages with `styles/` (theme variables, a module) | the `colofon-styles` skill |
 | Writing a skill under `skills/` for agents that read the site | the `colofon-skills` skill |
 | What the site documents, its own conventions and procedures | `AGENTS.md`, «Este sitio» |
-| Where a file goes, the repository tree, naming | [layout.md](references/layout.md) |
+| Where a file goes, what each file is, the repository tree, naming, `AGENTS.md` | [layout.md](references/layout.md) |
 | `menu.yaml`: its keys, adding an entry, "Otros" | [menu.md](references/menu.md) |
 | `doc.config.yaml`: its keys, `header` fields and their kinds, `contract` | [doc-config.md](references/doc-config.md) |
-| Which names are the contract's and which are the site's | [contract-names.md](references/contract-names.md) |
-| The editor's schemas, the platform's sync, where problems show, final checks | [validation.md](references/validation.md) |
+| Which names are the contract's and which are the site's; contract 1 | [contract-names.md](references/contract-names.md) |
+| The editor's schemas and settings, the platform's sync, where problems show, final checks | [validation.md](references/validation.md) |
 | Running a question round (`colofon-questions`) | [question-rounds.md](references/question-rounds.md) |
 | Writing a new page with its header and menu entry | the `colofon-new-page` skill |
 | Drawing a new diagram | the `colofon-new-diagram` skill |
@@ -154,7 +152,7 @@ loads several. Repeated tasks have their own skill too, invoked by name
 | Anti-pattern | Why it fails |
 | --- | --- |
 | Copying the writing skills into a site's repository, or editing them to fit it | The next install overwrites the installed copy, and the copy in the repository drifts from the platform's; the site's convention goes in `AGENTS.md` «Este sitio» |
-| Writing a rule of the contract into `AGENTS.md` or a page instead of reading the guide | Two sources; the copy goes stale first |
+| Writing a rule of the contract into `AGENTS.md` or a page instead of reading these skills | Two sources; the copy goes stale first |
 | Assuming the types, header fields or menu groups of another site | Each site declares its own: read its `doc.config.yaml`, `menu.yaml` and `_type.yaml` |
 | Translating `title`, `catalog/`, `_type.yaml`, or a diagram's `nodes` | The platform no longer reads it; the file fails validation |
 | Renaming an existing id, field or folder | Breaks every link, `ref`, `page`, menu entry and header citing it |

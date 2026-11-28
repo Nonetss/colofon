@@ -1,18 +1,23 @@
 # Writing an entity
 
 One YAML file per entity in its type's folder, with only the fields its type
-declares. The contract is the guide's `data/entities` page. An entity that fails
-its type is left out of every table and reported; the rest of the catalog is
-published.
+declares (its fields and their kinds: [writing-a-type.md](writing-a-type.md),
+[field-kinds.md](field-kinds.md)). An entity that fails its type is left out
+of every table and reported; the rest of the catalog is published.
 
 ## An entity
 
 ```yaml
-# catalog/header-fields/icon.yaml → id: icon (from the guide)
-required: false
-kind: text
-meaning: El icono de la página, en la barra lateral, la cabecera de la página y su tarjeta
-rule: Un nombre de icono de Lucide (server, map-pin); menu.yaml puede dar otro, y entonces prevalece ese
+# catalog/services/billing-api.yaml → id: billing-api
+name: Billing API
+kind: api
+host: app-01
+endpoints:
+  - path: /invoices
+    public: true
+  - path: /internal/sync
+    public: false
+page: services/billing
 source: manual
 updated: 2026-10-15
 ```
@@ -44,9 +49,9 @@ updated: 2026-10-15
 
 Every entity accepts them without declaring them:
 
-- `source`: where the data was read from: the panel, API or command (`vortex`,
-  `proxmox`), or `manual` when it is written by hand. When the entity and its
-  source disagree, the source wins. Which sources a site uses is in
+- `source`: where the data was read from: the panel, API or command (`github`,
+  `kubectl`), or `manual` when it is written by hand. When the entity and its
+  source disagree, the source wins: correct the entity. Which sources a site uses is in
   `AGENTS.md` («Este sitio»).
 - `updated:` the date the entity was **last checked against its
   source**, `YYYY-MM-DD`. Update it whenever you re-check, even with no
@@ -56,18 +61,19 @@ Every entity accepts them without declaring them:
 
 | Kind | Write | Must exist |
 | --- | --- | --- |
-| `ref` | The target's id: `host: pve-01` | `catalog/<a>/<id>.yaml` |
-| `page` | A page path under `docs/`, no `.mdx`, no `docs/`: `page: network/dns`, `page: network` for a section's `index.mdx` | `docs/network/dns.mdx`, `docs/network/index.mdx` |
+| `ref` | The target's id: `host: app-01` | `catalog/<a>/<id>.yaml` |
+| `page` | A page path under `docs/`, no `.mdx`, no `docs/`: `page: services/billing`, `page: services` for a section's `index.mdx` | `docs/services/billing.mdx`, `docs/services/index.mdx` |
 
-A `ref` makes the target's page list this entity under its references; a
-`page` makes this entity's label link to that page instead of its generated
-catalog page.
+A `ref` makes the target's generated page list this entity under its
+references; a `page` makes this entity's label and `catalog:` links lead to
+that page instead of its generated catalog page
+([entities-tables.md](entities-tables.md)).
 
 ## YAML traps
 
 Quote the value when it:
 
-- contains `: ` → `purpose: "La vía de entrada: Skylight"`;
+- contains `: ` → `purpose: "La entrada pública: el balanceador"`;
 - starts with `<` (`tag: "<Callout>"`), or with `[`, `{`,
   `*`, `&`, `!`, `%` or `@`, which YAML reads as syntax; a `<` mid-string
   (`path: diagrams/<id>.json`) needs nothing;
@@ -81,18 +87,16 @@ as you type.
 ## Lists of objects
 
 ```yaml
-# catalog/components/entities.yaml (part, from the guide)
-attributes:
-  - name: type
-    required: true
-    meaning: El tipo, como el nombre de su carpeta en catalog/
-  - name: columns
-    required: false
-    meaning: Los campos que se muestran, separados por comas (también id); sin él, las view.columns del tipo
+# catalog/services/billing-api.yaml (part)
+endpoints:
+  - path: /invoices
+    public: true
+  - path: /internal/sync
+    public: false
 ```
 
 Each item has exactly the `object`'s `fields`, all required unless declared
-`optional`.
+`optional`. A `list` of scalars is a YAML list: `tags: [billing, public]`.
 
 ## Then
 

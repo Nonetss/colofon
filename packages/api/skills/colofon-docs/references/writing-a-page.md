@@ -67,7 +67,7 @@ Section entry pages (and the home) end, or nearly end, with one:
 
 | Quiero… | Página |
 | --- | --- |
-| Restaurar una VM desde una copia | [Restaurar](restore.mdx) |
+| Cambiar la clave de la API sin cortar el servicio | [Rotar la clave](rotate-key.mdx) |
 ```
 
 One row per question a reader brings, phrased as they would ("Quiero…" or

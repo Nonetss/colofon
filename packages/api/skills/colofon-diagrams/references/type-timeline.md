@@ -15,7 +15,7 @@ between them (use `state`), or how something changes before and after (use
 {
   "type": "timeline",
   "title": "La vida de una página",
-  "desc": "Una página de esta guía desde su primer borrador hasta su última revisión",
+  "desc": "Una página de este sitio desde su primer borrador hasta su última revisión",
   "events": [
     { "name": "Primer borrador", "date": "2026-09-01", "entity": "files/page" },
     { "name": "Ronda de preguntas", "date": "2026-09-08" },
@@ -97,8 +97,3 @@ the accents.
 ## Text version
 
 One line per event in date order: "1 sep 2026: Primer borrador".
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/timeline-page-life.json`, in its `diagrams/time` page.

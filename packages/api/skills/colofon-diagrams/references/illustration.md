@@ -165,9 +165,3 @@ Nothing is checked but the whitelist; this is advice.
 | Parts exploding along two axes, or uneven gaps | The assembly order stops reading |
 | Labels tilted onto a face, or numbered with a key | Labels stay horizontal, on the part they name |
 | Gradients, shadows, glow | Removed, and not this look |
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/repository-exploded.svg` (the three folders of a repository as
-layers, `docs/` focal), in its `diagrams/illustrations` page.

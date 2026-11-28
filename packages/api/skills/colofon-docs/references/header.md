@@ -2,38 +2,51 @@
 
 The YAML block every page starts with: the five fields every page of every
 site has, plus the ones the site declares in `doc.config.yaml` under
-`header`. The contract is the guide's `pages/header` page.
+`header`. This file is the contract for it.
 
 ## An example
 
 ```mdx
 ---
-title: El DNS
-description: Qué resuelve cada servidor DNS de Acme, cómo se reparten las zonas y dónde se cambia un registro
-machines: [opnsense, adguard-01]
+title: La autenticación
+description: Cómo se identifica un cliente ante la API de Acme, qué clave usa cada entorno y qué responde cuando falla
+services: [billing-api, web-app]
 order: 3
 updated: 2026-10-15
 ---
 ```
 
-`machines` here is a header field the site declared under `header`; the
-other five are the common ones.
+`services` here is a header field the site declared under `header`; the
+other four are common ones.
 
 ## The common fields
 
-| Field | Kind | How to fill it |
-| --- | --- | --- |
-| `title` | `text` | Required. Short, Spanish, a noun phrase ("El DNS", "Restaurar una VM"). If the menu sets a title for the page, it must be the same. |
-| `description` | `text` | Required. One sentence that says **what the reader learns or can do**, not "Esta página explica…". It shows under the title, on the card and in search. |
-| `icon` | `text` (Lucide name) | **Never.** Icons of the pages the menu shows go in `menu.yaml`; a different header value is reported and never shown. |
-| `order` | `number` | On every page that is not a section's `index.mdx`: its place in its folder. |
-| `updated` | `date` | The date the page was last **checked against what it describes** (`YYYY-MM-DD`), not of the last edit. After six months the page shows "Revisar". |
+Every page accepts these without declaring them:
+
+| Field | Required | Kind | What it is and where it shows | How to fill it |
+| --- | --- | --- | --- | --- |
+| `title` | Yes | `text` | The page's title, in the sidebar, the page header, the cards and search. | Short, Spanish, a noun phrase ("La autenticación", "Rotar una clave"). If `menu.yaml` sets a title for the page, that one wins (see below). |
+| `description` | Yes | `text` | One sentence on what the page holds, under its title, on its card and in search. | Say **what the reader learns or can do**, not "Esta página explica…". |
+| `icon` | No | `text` | The page's icon, in the sidebar, the page header and its card. | **Leave it out.** A Lucide icon name (`server`, `map-pin`); a name Lucide doesn't have is reported and not drawn. Icons of the pages the menu shows go in `menu.yaml`. |
+| `order` | No | `number` | The page's place in its folder. | On every page that is not a section's `index.mdx`. Pages without it go last, then by title. It orders only within a folder; the top level of the menu is ordered by `menu.yaml`. |
+| `updated` | No | `date` | The date of the page's **data**, not of its last edit. | `YYYY-MM-DD`, the day it was last checked against what it describes. After six months the page header shows "Revisar". |
+
+## The menu wins
+
+When `menu.yaml` gives a page a title or an icon, that is the one shown
+everywhere, and a header that disagrees is reported. So:
+
+- Put the icons of the pages the menu shows in the menu, and keep `icon` out
+  of their headers.
+- `title` stays in every header, since it is required. Set a title in the
+  menu only when the sidebar needs a different one; the page then shows the
+  menu's, and its header must say the same.
 
 ## The site's fields
 
-Read `header` in `doc.config.yaml` before writing a header: it lists every
-extra field the site's pages accept, each with its kind and a `description`
-that says what it is for (`colofon-documentation` skill, `references/doc-config.md`).
+Any other field must be declared under `header` in `doc.config.yaml`, with
+its kind and a `description` that says what it is for (`colofon-documentation`
+skill, `references/doc-config.md`). Read that block before writing a header.
 The «Este sitio» section of `AGENTS.md` says which pages use which, when it
 is not obvious.
 
@@ -42,8 +55,8 @@ is not obvious.
   entities as links, and each entity's page lists this page under "Páginas
   que la citan". Cite the entities the page **is about**, not every one it
   mentions.
-- Ids are the entity file names: `machines: [docker-01]` for
-  `catalog/machines/docker-01.yaml`.
+- Ids are the entity file names: `services: [billing-api]` for
+  `catalog/services/billing-api.yaml`.
 - A field `doc.config.yaml` doesn't declare is reported ("La cabecera no
   admite `…`: solo title, description, icon, order, updated y los campos
   de cabecera de doc.config.yaml"): declare it first, or don't use it.
@@ -56,7 +69,7 @@ instead of a guess in the prose:
 
 ```yaml
 open_questions:
-  - ¿Qué VM usa la IP 192.168.1.40?
+  - ¿Cuántas peticiones por minuto admite la clave de pruebas?
 ```
 
 A question round closes them (`colofon-documentation` skill,

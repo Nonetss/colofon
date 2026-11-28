@@ -17,7 +17,7 @@ which reuses this nesting); overlapping sets (`venn`).
 - **Hues step through the levels**: a quiet one outside (`slate`), others
   inward (`teal`, `violet`). Hues group; they are not the accent.
 - **Every level holds at least one box**: the text version lists each zone
-  with the boxes *directly* in it ("RED DE ACME: Router"), so a level with
+  with the boxes *directly* in it ("PLATAFORMA ACME: Pasarela"), so a level with
   no box of its own disappears from it. Set each box's `zone` to its
   innermost zone.
 - To leave room for a level's own boxes, push the inner zone to one side
@@ -32,24 +32,24 @@ which reuses this nesting); overlapping sets (`venn`).
 
 ```json
 {
-  "title": "Qué ve cada red",
-  "desc": "Internet solo llega al router de Acme; dentro de la red de Acme, la VLAN de servicios guarda el NAS y Vortex",
+  "title": "Qué ve cada zona de Acme",
+  "desc": "Desde internet solo se llega a la pasarela de Acme; dentro de la plataforma, la zona de datos guarda la API de pedidos y su base de datos",
   "width": 640,
   "height": 304,
   "zones": [
     { "id": "internet", "x": 16, "y": 16, "w": 608, "h": 272, "label": "INTERNET", "hue": "slate" },
-    { "id": "home", "x": 40, "y": 48, "w": 416, "h": 224, "label": "RED DE ACME", "hue": "teal" },
-    { "id": "services", "x": 64, "y": 80, "w": 224, "h": 176, "label": "VLAN DE SERVICIOS", "hue": "violet" }
+    { "id": "platform", "x": 40, "y": 48, "w": 416, "h": 224, "label": "PLATAFORMA ACME", "hue": "teal" },
+    { "id": "data", "x": 64, "y": 80, "w": 224, "h": 176, "label": "ZONA DE DATOS", "hue": "violet" }
   ],
   "nodes": [
-    { "id": "provider", "name": "Proveedor", "kind": "external", "x": 480, "y": 112, "w": 120, "h": 56, "zone": "internet" },
-    { "id": "router", "name": "Router", "sub": "cortafuegos", "x": 312, "y": 112, "w": 120, "h": 56, "zone": "home" },
-    { "id": "nas", "name": "NAS", "sub": "copias y ficheros", "kind": "focal", "x": 88, "y": 112, "w": 176, "h": 56, "zone": "services" },
-    { "id": "vortex", "name": "Vortex", "sub": "despliegues", "x": 88, "y": 184, "w": 176, "h": 56, "zone": "services", "needs": ["nas"] }
+    { "id": "clients", "name": "Clientes", "sub": "app.example.com", "kind": "external", "x": 480, "y": 112, "w": 120, "h": 56, "zone": "internet" },
+    { "id": "gateway", "name": "Pasarela", "sub": "api.example.com", "x": 312, "y": 112, "w": 120, "h": 56, "zone": "platform" },
+    { "id": "orders", "name": "API de pedidos", "sub": "acme-orders", "kind": "focal", "x": 88, "y": 112, "w": 176, "h": 56, "zone": "data", "needs": ["db"] },
+    { "id": "db", "name": "Base de datos", "sub": "pedidos y clientes", "kind": "store", "x": 88, "y": 184, "w": 176, "h": 56, "zone": "data" }
   ],
   "edges": [
-    { "from": "provider", "to": "router", "points": [[480, 140], [432, 140]], "label": "FIBRA", "at": [456, 130] },
-    { "from": "router", "to": "nas", "points": [[312, 140], [264, 140]] }
+    { "from": "clients", "to": "gateway", "points": [[480, 140], [432, 140]], "label": "HTTPS", "at": [456, 130] },
+    { "from": "gateway", "to": "orders", "points": [[312, 140], [264, 140]] }
   ]
 }
 ```

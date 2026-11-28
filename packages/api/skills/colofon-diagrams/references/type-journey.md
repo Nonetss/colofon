@@ -16,9 +16,9 @@ journey.
 {
   "type": "journey",
   "title": "El primer repositorio de contenido",
-  "desc": "Cómo vive quien escribe su primer repositorio, de descubrir la guía a publicarlo",
+  "desc": "Cómo vive quien escribe su primer repositorio, de descubrir el sitio a publicarlo",
   "stages": [
-    { "name": "Descubre", "sentiment": "bien", "actions": ["Lee la guía"], "page": "getting-started" },
+    { "name": "Descubre", "sentiment": "bien", "actions": ["Lee el inicio"], "page": "getting-started" },
     { "name": "Configura", "sentiment": "neutral", "actions": ["doc.config.yaml", "menu.yaml"] },
     { "name": "Primer push", "sentiment": "mal", "thoughts": ["¿Por qué falla?"], "pain": "muchos avisos" },
     { "name": "Corrige", "sentiment": "bien", "actions": ["Sigue los avisos"] },
@@ -56,7 +56,7 @@ journey.
   everywhere is no signal.
 - **Don't add `focal`**: the trough and the pain already take the two
   accents, and a focal stage is counted but not drawn differently.
-- Texts are short (they are measured against the column): «Lee la guía», not
+- Texts are short (they are measured against the column): «Lee el inicio», not
   a sentence. Use `info` for the rest.
 
 ## Complexity budget
@@ -89,8 +89,3 @@ dolor…") and the accents.
 
 One entry per stage, "Primer push: Mal", with its rows under it: "hace: …",
 "piensa: ¿Por qué falla?", "dónde: …", "dolor: muchos avisos".
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/journey-first-repo.json`, in its `diagrams/time` page.

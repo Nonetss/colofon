@@ -84,8 +84,3 @@ than 7 layers, more than 6 chips in a layer and more than two accents.
 A numbered list of the layers, top to bottom, with their `sub` in brackets and
 their chips after a colon: "Lector (web y llms.txt): páginas, catálogo,
 llm.txt".
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/layers-content-stack.json`, in its `diagrams/concepts` page.

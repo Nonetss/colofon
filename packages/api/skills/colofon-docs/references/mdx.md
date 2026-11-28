@@ -2,8 +2,9 @@
 
 The platform parses each page as MDX (GitHub Markdown plus MDX syntax) but
 **never runs it**: ESM, expressions and JSX are only recognised so they can be
-reported with their line. The contract is the guide's `pages/markdown` page
-("Qué acepta", "Qué rechaza").
+reported with their line. What it can't read it reports and renders the
+rest: a broken page never takes the others down. This file is the contract
+for the body of a page; links and images are in `links.md`.
 
 ## What a page may hold
 
@@ -12,10 +13,31 @@ reported with their line. The contract is the guide's `pages/markdown` page
 - **Headings from `##`.** `##` and `###` build the "En esta página" index;
   `##` to `####` get anchors.
 - **Code blocks**, which keep their language and get a copy button.
+- **Tables**, which the reader makes interactive (below).
 - **Alerts:** a quote starting with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
-  `[!WARNING]` or `[!CAUTION]`.
+  `[!WARNING]` or `[!CAUTION]`:
+
+  ```mdx
+  > [!WARNING]
+  > Esto reinicia el servicio.
+  ```
+
 - **Comments:** `{/* … */}` is dropped without a problem.
 - **The three components**, each in a block of its own (`components.md`).
+
+## Tables in the reader
+
+A Markdown table is not static on the site:
+
+| Rows | What the reader adds |
+| --- | --- |
+| Any | Sorting by any column, each by what it holds (IPs, dates, sizes, versions, numbers or text) |
+| 2 or more | A filter box that also takes `columna:valor`, a filter per column, a columns menu, "Copiar en Markdown", CSV and a link to the view |
+| More than 50 | Pages |
+
+A table whose **first header cell is empty** is a key/value table and stays
+as written. Use it for the properties of one thing; use a normal table for
+a list of things.
 
 ## What MDX reads as code
 

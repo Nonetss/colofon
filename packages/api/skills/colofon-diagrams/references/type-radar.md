@@ -15,7 +15,7 @@ table).
 ```json
 {
   "type": "radar",
-  "title": "Tres formas de leer la guía",
+  "title": "Tres formas de leer el sitio",
   "desc": "El lector web, llm.txt y el editor puntuados de 0 a 5 en lo que ofrece cada uno; el lector web es el más completo para una persona",
   "axes": ["Navegación", "Búsqueda", "Diagramas", "Para agentes", "Validación"],
   "max": 5,
@@ -92,8 +92,3 @@ en 0"), more than 6 axes or 5 series, and the accents.
 ## Text version
 
 A table: one row per series, one column per axis.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/radar-reading-surfaces.json`, in its `diagrams/proportions` page.

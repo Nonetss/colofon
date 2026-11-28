@@ -126,8 +126,3 @@ One line per change, "AÑADIDO: menu.yaml. Agrupa carpetas y páginas…",
 "CAMBIADO: Carpetas (líneas: una sección cada una → guardan las páginas)",
 "RECONECTADO: A → B (antes A → C)", ending with "SIN CAMBIOS: …" listing the
 pieces that stay the same.
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/architecture-delta-menu.json`, in its `diagrams/comparison` page.

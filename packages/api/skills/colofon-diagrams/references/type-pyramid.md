@@ -15,7 +15,7 @@ narrow in order (use `bar`), or a flow that splits and merges (use `sankey`).
 {
   "type": "pyramid",
   "title": "Lo que necesita quien lee",
-  "desc": "De lo que sostiene la guía a lo que el lector viene a buscar",
+  "desc": "De lo que sostiene el sitio a lo que el lector viene a buscar",
   "levels": [
     { "name": "Su respuesta", "sub": "en una página", "focal": true },
     { "name": "Ejemplos que copiar" },
@@ -30,10 +30,10 @@ narrow in order (use `bar`), or a flow that splits and merges (use `sankey`).
   "type": "pyramid",
   "variant": "funnel",
   "title": "De la visita a la primera página",
-  "desc": "De cuántos visitan la guía a cuántos publican su primera página",
+  "desc": "De cuántos visitan el sitio a cuántos publican su primera página",
   "unit": "personas",
   "levels": [
-    { "name": "Visitan la guía", "value": 1200 },
+    { "name": "Visitan el sitio", "value": 1200 },
     { "name": "Leen Primeros pasos", "value": 640 },
     { "name": "Crean su repositorio", "value": 180, "focal": true },
     { "name": "Publican una página", "value": 120 }
@@ -105,10 +105,3 @@ no cabe en 140px: acórtalo`), more than 6 levels and more than two accents.
 
 A numbered list of the levels, top to bottom, with each value and drop:
 "Leen Primeros pasos: 640 personas (−47 %)".
-
-## Working example
-
-The guide shows it working (repository `doc-example`):
-`diagrams/pyramid-reader-needs.json` (pyramid) and
-`diagrams/pyramid-funnel-first-page.json` (funnel), both in its
-`diagrams/concepts` page.

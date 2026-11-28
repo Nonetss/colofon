@@ -8,9 +8,9 @@ description: The docs/ folder of a doc platform content repository, its pages in
 Every `docs/**/*.mdx` file is a page of the site. Its path is its URL, every
 folder is a section with an `index.mdx`, and the platform reads it **without
 running anything**: Markdown plus three components, nothing else. The rules
-every page of every site follows are in the guide «Escribir documentación»
-(its `pages/header`, `pages/markdown` and `pages/components` pages); this
-skill is how to write pages well. What is particular to this site (its
+every page of every site follows (header, body, components, links, file
+names) are in this skill's references; the skill itself is how to write
+pages well. What is particular to this site (its
 sections, its header fields, its own conventions) is read from
 `doc.config.yaml`, `menu.yaml` and the «Este sitio» section of `AGENTS.md`.
 The repository as a whole (the menu, the contract's names, validation) is in
