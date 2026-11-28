@@ -11,7 +11,7 @@ Serves Agent Skills that an agent can discover and install from the site's addre
 The platform SHALL ship its own skills, each a folder holding a `SKILL.md` in the Agent Skills format (YAML front matter with `name` and `description`, then the instructions) and, optionally, other text files (such as `references/*.md`) that the `SKILL.md` points at. It SHALL serve them on every site to every caller, with or without a credential. Every platform skill's name SHALL be `colofon` or start with `colofon-`. The platform skills SHALL come from two folders of the platform's repository, and each SHALL be served with every file of its folder:
 
 - `packages/api/skills/`, which holds `colofon`: how an agent works with the platform (the `llms.txt` indexes, the `llm.txt` routes, the MCP and every tool it can serve, `secrets`, `request` and `sync` included, the skills, how to refresh installed skills and the API key), and that writing a content repository starts by loading `colofon-documentation`;
-- `doc-example/.agents/skills/`, the writing skills common to every content repository, which SHALL be the only copy of them in the platform's repository. It holds at least:
+- `packages/api/skills/colofon-*/`, the writing skills common to every content repository, which SHALL be the only copy of them in the platform's repository. It holds at least:
   - one skill per part of a content repository: `colofon-documentation` (the repository as a whole), `colofon-docs`, `colofon-catalog`, `colofon-diagrams`, `colofon-styles` and `colofon-skills`;
   - one skill per repeated writing task: `colofon-questions`, `colofon-pending`, `colofon-check`, `colofon-review`, `colofon-new-page` and `colofon-new-diagram`.
 
@@ -29,7 +29,7 @@ The platform SHALL NOT serve a skill named `doc-writing`. Platform skills SHALL 
 
 #### Scenario: One source
 
-- **WHEN** a reference under `doc-example/.agents/skills/colofon-diagrams/references/` changes and the backend restarts
+- **WHEN** a reference under `packages/api/skills/colofon-diagrams/references/` changes and the backend restarts
 - **THEN** the served `colofon-diagrams` SHALL carry the changed file, with no other copy edited
 
 ### Requirement: Content skills
@@ -38,12 +38,12 @@ The skills of a content repository (its `skills/<name>/SKILL.md`, `content-contr
 
 #### Scenario: Two projects with the same skill name
 
-- **WHEN** the repositories `casa` and `trabajo` both hold `skills/deploy/SKILL.md` and a user who can read both lists the skills
-- **THEN** the list SHALL hold `casa-deploy` and `trabajo-deploy`, each with its own repository's text and `name` rewritten to its published name
+- **WHEN** the repositories `acme` and `trabajo` both hold `skills/deploy/SKILL.md` and a user who can read both lists the skills
+- **THEN** the list SHALL hold `acme-deploy` and `trabajo-deploy`, each with its own repository's text and `name` rewritten to its published name
 
 #### Scenario: No credential
 
-- **WHEN** a request without session or API key asks for `/.well-known/agent-skills/casa-deploy/SKILL.md`
+- **WHEN** a request without session or API key asks for `/.well-known/agent-skills/acme-deploy/SKILL.md`
 - **THEN** the response SHALL be status 404
 
 ### Requirement: Skills discovery index
@@ -57,8 +57,8 @@ It SHALL answer without a credential, listing then only the platform skills.
 
 #### Scenario: Signed-in user
 
-- **WHEN** a user who can read `casa` (holding `skills/deploy/SKILL.md`) requests the index with an API key
-- **THEN** it SHALL list the platform skills ordered by name, then `casa-deploy`, each with its full `url` and a digest that matches the bytes served at that `url`
+- **WHEN** a user who can read `acme` (holding `skills/deploy/SKILL.md`) requests the index with an API key
+- **THEN** it SHALL list the platform skills ordered by name, then `acme-deploy`, each with its full `url` and a digest that matches the bytes served at that `url`
 
 #### Scenario: Skill with references
 
@@ -96,7 +96,7 @@ The web SHALL serve `/.well-known/agent-skills/<name>.tar.gz` for every skill th
 #### Scenario: Downloading an archive
 
 - **WHEN** an agent downloads `/.well-known/agent-skills/colofon-diagrams.tar.gz` and extracts it into an empty folder
-- **THEN** the folder SHALL hold `SKILL.md` and `references/` exactly as in `doc-example/.agents/skills/colofon-diagrams/`, and the SHA-256 of the downloaded bytes SHALL match the index's digest
+- **THEN** the folder SHALL hold `SKILL.md` and `references/` exactly as in `packages/api/skills/colofon-diagrams/`, and the SHA-256 of the downloaded bytes SHALL match the index's digest
 
 #### Scenario: Stable digest
 

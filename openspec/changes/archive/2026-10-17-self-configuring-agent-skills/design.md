@@ -14,7 +14,7 @@
 
 **Non-Goals:**
 - Multi-file content skills: a content repository's `skills/` stays one `SKILL.md` per skill (`content-contract` unchanged).
-- Migrating existing site repositories (homelab) off their `.agents/` copies.
+- Migrating existing site repositories (knowhow) off their `.agents/` copies.
 - Any change to who can read what (`/git/*`, sign-up), handled separately.
 
 ## Decisions
@@ -92,6 +92,6 @@ The dev stack mounts the repository, so it already sees the folder.
 2. Deploy the backend and frontend together: the routes and the index change at once.
 3. Users run the new setup prompt once. Old `doc-writing` copies are replaced or removed as `colofon` instructs.
 4. Push the `doc-example` subtree.
-5. Homelab drops its `.agents/` in its own change.
+5. Knowhow drops its `.agents/` in its own change.
 
 Rollback is redeploying the previous images. Nothing is stored, so there is no data migration.

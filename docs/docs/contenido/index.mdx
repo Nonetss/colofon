@@ -13,10 +13,8 @@ agentes de IA. No sabe nada del dominio: los tipos (máquinas, frutas,
 proveedores…) y sus campos los decide cada repositorio.
 
 Cómo se **escribe** un repositorio de contenido (cabeceras, componentes,
-menú, catálogo, diagramas, estilos) lo explica el sitio de ejemplo
-`doc-example/`, «Escribir documentación», que es a la vez un repositorio de
-contenido y se lee publicado en la plataforma como el repositorio
-`doc-example`. Esta sección cuenta lo que la plataforma **hace** con él. Las
+menú, catálogo, diagramas, estilos) lo explican las skills de escritura `colofon-*` que sirve la plataforma
+(`packages/api/skills/`). Esta sección cuenta lo que la plataforma **hace** con él. Las
 reglas exactas están en las specs `content-*`, `documentation-*`,
 `agent-skills`, `secret-*`, `git-credentials` y `user-content-repositories` de
 `openspec/specs/`, y en `packages/content`.
@@ -126,4 +124,4 @@ sirve el frontend.
 | Conectar el MCP y saber qué hace cada herramienta | [El MCP](mcp.mdx) |
 | Saber qué skills se sirven y cómo las instala un agente | [Skills](skills.mdx) |
 | Que un agente llame a un servicio con mis credenciales sin verlas | [Secretos](secretos.mdx) |
-| Cómo se escribe un repositorio de contenido | El sitio «Escribir documentación» (`doc-example/`) |
+| Cómo se escribe un repositorio de contenido | Las skills de escritura `colofon-*` (`packages/api/skills/`) |

@@ -27,10 +27,9 @@ Un workspace de Bun nuevo necesita, en el mismo cambio:
 | --- | --- |
 | `git` y `ca-certificates` (con `apt-get`) | Clonar y actualizar los repositorios de contenido, también por HTTPS, y servir los que aloja la plataforma |
 | `packages/db/src/migrations` | Las migraciones que aplica al arrancar |
-| `packages/api/skills` | Las skills propias de la plataforma que sirve a los agentes |
-| `doc-example/.agents/skills` | Las skills de escritura `colofon-*`, cuya única copia vive en el repositorio de ejemplo |
+| `packages/api/skills` | Las skills de la plataforma que sirve a los agentes: `colofon` y las de escritura `colofon-*` |
 
-Las tres carpetas se leen en tiempo de ejecución con rutas relativas al directorio de trabajo (`/app/apps/backend`), así que la imagen reproduce la estructura del repositorio: `/app/packages/…` y `/app/doc-example/…`. Por la misma razón, los clones de contenido acaban en `/app/.content` y los repositorios alojados en `/app/.hosted`, que es donde los compose montan sus volúmenes.
+Las dos carpetas se leen en tiempo de ejecución con rutas relativas al directorio de trabajo (`/app/apps/backend`), así que la imagen reproduce la estructura del repositorio: `/app/packages/…`. Por la misma razón, los clones de contenido acaban en `/app/.content` y los repositorios alojados en `/app/.hosted`, que es donde los compose montan sus volúmenes.
 
 ### `Dockerfile.dev`
 
@@ -54,4 +53,4 @@ Cada app tiene un `Dockerfile.dev` para `compose.dev.yml`, con la misma capa de 
 
 ## Lo que no entra en el contexto
 
-`.dockerignore` deja fuera `node_modules`, `.git`, las salidas de compilación (todo `dist/`, `.astro`, `.turbo`…), los Dockerfiles, `compose.yml`, los `.content` y `.hosted` del desarrollo en nativo, todo `.env*` salvo `.env.example`, y de `doc-example/` todo menos `.agents/skills`.
+`.dockerignore` deja fuera `node_modules`, `.git`, las salidas de compilación (todo `dist/`, `.astro`, `.turbo`…), los Dockerfiles, `compose.yml`, los `.content` y `.hosted` del desarrollo en nativo y todo `.env*` salvo `.env.example`.

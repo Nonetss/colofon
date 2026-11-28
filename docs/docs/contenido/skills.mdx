@@ -14,10 +14,10 @@ Hay dos clases:
 
 | Clase | Qué son | De dónde salen | Quién las ve |
 | --- | --- | --- | --- |
-| **De la plataforma** | Las mismas en todos los sitios: `colofon` (cómo usar el sitio: `llms.txt`, `llm.txt`, el MCP y sus herramientas, las skills y la API key) y las `colofon-*` (cómo escribir un repositorio de contenido) | `packages/api/skills/` (`colofon`) y `doc-example/.agents/skills/` (las `colofon-*`), con todos sus ficheros | Todo el mundo, con o sin credencial |
+| **De la plataforma** | Las mismas en todos los sitios: `colofon` (cómo usar el sitio: `llms.txt`, `llm.txt`, el MCP y sus herramientas, las skills y la API key) y las `colofon-*` (cómo escribir un repositorio de contenido) | `packages/api/skills/` (`colofon` y las `colofon-*`), con todos sus ficheros | Todo el mundo, con o sin credencial |
 | **De un repositorio** | Las de su carpeta `skills/`: cómo trabajar con el proyecto que documenta | El `skills/<nombre>/SKILL.md` del repositorio, en su último commit | Solo quien puede leer ese repositorio, con credencial |
 
-`doc-example/.agents/skills/` es la **única copia** de las skills de escritura
+`packages/api/skills/` es la **única copia** de las skills de escritura
 en el repositorio de la plataforma: se cambian ahí y llegan a todos los sitios
 con la siguiente instalación. Una skill de la plataforma rota hace fallar los
 tests de la plataforma en lugar de servirse.
@@ -25,7 +25,7 @@ tests de la plataforma en lugar de servirse.
 ## Las skills de un repositorio
 
 Se sirven con el nombre **`<slug>-<nombre>`**: `skills/deploy/` del repositorio
-`casa` es `casa-deploy`. El `SKILL.md` servido es el del repositorio con el
+`acme` es `acme-deploy`. El `SKILL.md` servido es el del repositorio con el
 `name` cambiado a ese nombre, y el resto idéntico. Los demás ficheros de la
 carpeta se ignoran: una skill de repositorio es solo su `SKILL.md`.
 

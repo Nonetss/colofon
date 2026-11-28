@@ -30,7 +30,6 @@ This repo was started from a **template**, so it ships with a lot of features (B
 - `apps/gateway` — Caddy (Docker assets only, not a workspace) and the only place that maps requests to apps: the public HTTP entry point (backend API + frontend on one origin, the only published port).
 - `packages/api` (oRPC contract + handlers), `packages/db` (Drizzle schema, seed, migrations), `packages/auth` (Better Auth), `packages/cron`, `packages/content` (content contract: meta-schema, catalog loader, editor schemas, clones of the content repositories stored in the database, the git server for the ones the platform hosts, and the page parser: MDX to a sanitized HTML tree, the navigation from the folders or `menu.yaml`, the generated catalog pages, the diagrams and the repository's cleaned `styles/` stylesheet, without executing anything), `packages/logger`, `packages/env`, `packages/config`.
 - `docs/` — the human documentation (Spanish), a colofon content repository registered with content folder `docs`; see "Documentation site (`docs/`)".
-- `doc-example/` — a sample content repository (git subtree of its own GitHub repo, not a workspace): the kind of documentation this platform renders. Look at it before changing anything content-facing; how to sync it is in `references/workspaces.md`.
 
 Details and conventions: `stack` skill.
 
@@ -90,7 +89,7 @@ Before writing a new React/UI component, hook, client-side helper or `packages/a
 
 ## Documentation site (`docs/`)
 
-`docs/` is a **colofon content repository** (content folder `docs`) documenting this monorepo. Before writing or changing anything under it, load the `colofon-documentation` skill and the one for the folder you touch (`colofon-docs`, `colofon-catalog`, `colofon-diagrams`…). Those writing skills belong to the platform: never copy them into this repo or edit an installed copy. Every path below is relative to `docs/`. This section is the site's «Este sitio».
+`docs/` is a **colofon content repository** (content folder `docs`) documenting this monorepo. Before writing or changing anything under it, load the `colofon-documentation` skill and the one for the folder you touch (`colofon-docs`, `colofon-catalog`, `colofon-diagrams`…). Those writing skills belong to the platform (their source is `packages/api/skills/colofon-*/`): never copy them into `docs/` or edit an installed copy. Every path below is relative to `docs/`. This section is the site's «Este sitio».
 
 - **Contract:** version 2 (`contract: "2"`), every key in English.
 - **What it documents:** how colofon works inside and how to work with it (architecture, local development, configuration, the content platform, API, auth, crons, frontend, cross-cutting features, deployment, conventions). Prose, titles and menu groups in Spanish; section folders and page files in Spanish (lowercase, hyphens, no accents); catalog type, field, enum and entity ids in English, the same as garabato's documentation so both sites stay comparable.

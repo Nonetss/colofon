@@ -46,7 +46,7 @@ Levanta con `compose.dev.yml` (proyecto `colofon-dev`) el frontend (`astro dev` 
 > [!WARNING]
 > Cuando un servicio empieza a importar un paquete o una carpeta nueva, hay que añadir su entrada `sync` en `compose.dev.yml`, o los cambios no llegarán al contenedor.
 
-Las skills de escritura de `doc-example/.agents/skills/` que sirve el backend no tienen entrada `sync`: se copian al construir la imagen, así que un cambio en ellas pide reconstruirla.
+Las skills de la plataforma de `packages/api/skills/` que sirve el backend no tienen entrada `sync`: se copian al construir la imagen, así que un cambio en ellas pide reconstruirla.
 
 ## Si algo falla
 

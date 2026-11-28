@@ -2,7 +2,7 @@
 
 > What this project is for, the decisions behind it and what comes next (documentation site, diagrams, skills, MCP and the secrets broker): [VISION.md](VISION.md), in Spanish.
 
-**A platform to document systems** (work infrastructure, a homelab or
+**A platform to document systems** (work infrastructure, a personal project or
 anything else) that serves **people** and **AI agents** alike.
 
 The name comes from the *colofón*, the last page of a book with the printing
@@ -227,7 +227,6 @@ one replaces the public SchemaStore catalog in that window. In dev the
 extension doesn't trust the local CA of `https://localhost:4321`: set
 `"http.proxyStrictSSL": false` in the editor's **user** settings (it is
 ignored in `.vscode/`) and remove it once the catalog comes from production.
-`doc-example/.vscode/settings.json` is a working example.
 
 The full guide (in Spanish) is [`docs/human/contenido.md`](docs/human/contenido.md).
 
@@ -314,7 +313,6 @@ colofon/
 │   └── config/         # Shared tsconfig base
 ├── docs/               # human/ guides (Spanish), diagrams/ HTML sources, img/ exported SVGs
 ├── openspec/           # Capability specs (openspec/specs) and change proposals
-├── doc-example/        # Sample content repository (git subtree, not a workspace)
 └── scripts/
     ├── setup-dev.sh    # Generates the local root .env with real secrets
     └── bootstrap.sh    # Interactive installer: .env + docker compose (prod)
@@ -344,11 +342,7 @@ bun run dev         # Docker dev stack at https://localhost:4321
 ```
 
 Then sign in as the admin `setup:dev` printed and register a content
-repository at `/admin/content`. A sample content repository lives in
-`doc-example/`, a git subtree of `git@github.com:Nonetss/doc-example.git`;
-register that URL to see it rendered. Sync it with
-`git subtree pull --prefix=doc-example <url> main --squash` and publish
-local edits with `git subtree push --prefix=doc-example <url> main`.
+repository at `/admin/content`.
 
 ### Configuration
 

@@ -36,10 +36,6 @@ bun run dev:cert   # escribe caddy-local-root.crt
 
 El backend aplica las migraciones y crea el administrador del `.env` al arrancar, igual que en producción.
 
-## Contenido para mirar
-
-`doc-example/` contiene un repositorio de contenido de ejemplo, el tipo de documentación que muestra la plataforma. La plataforma nunca lo lee del disco: para verlo, regístralo como repositorio de contenido en `/admin/content`.
-
 ## Comprobaciones
 
 | Comando | Comprueba |

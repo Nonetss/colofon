@@ -35,19 +35,6 @@ El gateway manda `/rpc`, `/api`, `/git`, `/mcp`, `/scalar` y `/openapi.json` al 
 
 No hay git hooks: nada se ejecuta solo al hacer commit.
 
-## Contenido de ejemplo
-
-`doc-example/` es un repositorio de contenido real, la guía «Escribir documentación», guardado en el monorepo como *git subtree* de su propio repositorio de GitHub. No es un workspace y la plataforma nunca lo lee del disco: para verlo en tu entorno, regístralo como repositorio de contenido desde `/admin/content` (ver [Repositorios](../contenido/repositorios.mdx)). Sirve para comprobar contra él cualquier cambio en cómo se leen o pintan las páginas, los menús o los diagramas.
-
-Sus cambios se commitean en este repositorio, nunca mezclados con cambios de código en el mismo commit, y se sincronizan con el suyo desde la raíz, con el árbol de trabajo limpio:
-
-```bash
-git subtree pull --prefix=doc-example git@github.com:Nonetss/doc-example.git main --squash  # traer sus commits
-git subtree push --prefix=doc-example git@github.com:Nonetss/doc-example.git main           # publicar los hechos aquí
-```
-
-El `pull` siempre lleva `--squash`, porque el subtree se añadió así.
-
 ## ¿Dónde encuentro…?
 
 | Quiero… | Página |

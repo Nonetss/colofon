@@ -1,6 +1,6 @@
 ## Why
 
-A user who signs up should be able to copy one text from `/me`, paste it into their AI and have it configure itself: links to the site, how to read it, what each documented project is about, and how to write documentation for the platform. Today that doesn't work. The text only installs single `SKILL.md` files. The writing skills (`doc-example/.agents/skills/`, with their `references/`) can't be served. The platform serves `doc-writing`, a thin, stale copy of those skills, so every site ends up holding its own editable copy of `.agents/`, as the homelab repository did. `colofon` doesn't know the newer MCP tools either.
+A user who signs up should be able to copy one text from `/me`, paste it into their AI and have it configure itself: links to the site, how to read it, what each documented project is about, and how to write documentation for the platform. Today that doesn't work. The text only installs single `SKILL.md` files. The writing skills (`doc-example/.agents/skills/`, with their `references/`) can't be served. The platform serves `doc-writing`, a thin, stale copy of those skills, so every site ends up holding its own editable copy of `.agents/`, as the knowhow repository did. `colofon` doesn't know the newer MCP tools either.
 
 ## What Changes
 
@@ -14,7 +14,7 @@ A user who signs up should be able to copy one text from `/me`, paste it into th
   - then, only if the user wants tools, connect the MCP.
   
   The `/me` text becomes a short prompt pointing at that procedure. The dialog that shows a newly created API key offers the same prompt with the key already in it.
-- **Content repositories no longer copy `.agents/`.** A site's `AGENTS.md` keeps the common rules and its «Este sitio» section, and tells the agent to use the installed `colofon-*` skills. `doc-example`'s `AGENTS.md`, README and guide pages (`publishing/agents`, `publishing/writing-agents`) say so. Migrating existing site repositories (homelab) is left to each repository.
+- **Content repositories no longer copy `.agents/`.** A site's `AGENTS.md` keeps the common rules and its «Este sitio» section, and tells the agent to use the installed `colofon-*` skills. `doc-example`'s `AGENTS.md`, README and guide pages (`publishing/agents`, `publishing/writing-agents`) say so. Migrating existing site repositories (knowhow) is left to each repository.
 
 ## Capabilities
 

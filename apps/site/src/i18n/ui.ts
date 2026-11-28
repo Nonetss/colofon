@@ -162,7 +162,7 @@ const en = {
     principles: [
       {
         term: "The platform knows nothing about your domain.",
-        text: "Types and their fields are declared by the content, so the same platform documents a company's infrastructure, a homelab or a greengrocer. Platform and content live in separate repositories, bound by a versioned contract.",
+        text: "Types and their fields are declared by the content, so the same platform documents a company's infrastructure, a personal project or a greengrocer. Platform and content live in separate repositories, bound by a versioned contract.",
       },
       {
         term: "MDX executes no code.",
@@ -355,7 +355,7 @@ const es: Dictionary = {
     principles: [
       {
         term: "La plataforma no sabe nada de tu dominio.",
-        text: "Los tipos y sus campos los declara el contenido, así que la misma plataforma documenta la infraestructura de una empresa, un homelab o una frutería. Plataforma y contenido viven en repositorios separados, unidos por un contrato versionado.",
+        text: "Los tipos y sus campos los declara el contenido, así que la misma plataforma documenta la infraestructura de una empresa, un proyecto personal o una frutería. Plataforma y contenido viven en repositorios separados, unidos por un contrato versionado.",
       },
       {
         term: "El MDX no ejecuta código.",

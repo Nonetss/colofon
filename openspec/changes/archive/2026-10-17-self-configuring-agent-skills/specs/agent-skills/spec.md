@@ -37,8 +37,8 @@ It SHALL answer without a credential, listing then only the platform skills.
 
 #### Scenario: Signed-in user
 
-- **WHEN** a user who can read `casa` (holding `skills/deploy/SKILL.md`) requests the index with an API key
-- **THEN** it SHALL list the platform skills ordered by name, then `casa-deploy`, each with its full `url` and a digest that matches the bytes served at that `url`
+- **WHEN** a user who can read `acme` (holding `skills/deploy/SKILL.md`) requests the index with an API key
+- **THEN** it SHALL list the platform skills ordered by name, then `acme-deploy`, each with its full `url` and a digest that matches the bytes served at that `url`
 
 #### Scenario: Skill with references
 
