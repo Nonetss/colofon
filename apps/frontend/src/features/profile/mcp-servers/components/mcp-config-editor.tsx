@@ -1,7 +1,7 @@
 import { type SyntheticEvent, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
+import { JsonEditor } from "@/components/shared/form/json-editor"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
 import { useMcpConfigSave } from "@/features/profile/mcp-servers/hooks/use-mcp-servers"
 
 const PLACEHOLDER = `{
@@ -47,18 +47,15 @@ export function McpConfigEditor({ saved }: { saved: string }) {
       <label htmlFor="mcp-config" className="sr-only">
         Configuración de los servidores MCP
       </label>
-      <Textarea
+      <JsonEditor
         id="mcp-config"
         value={text}
-        onChange={(event) => {
-          setDraft(event.target.value)
+        onChange={(next) => {
+          setDraft(next)
           save.reset()
         }}
         placeholder={PLACEHOLDER}
-        rows={16}
-        className="font-mono text-xs"
-        spellCheck={false}
-        autoComplete="off"
+        className="min-h-80"
         aria-invalid={save.isError ? true : undefined}
         aria-describedby="mcp-config-help"
       />
