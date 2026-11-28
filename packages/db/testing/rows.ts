@@ -11,6 +11,10 @@ import type {
   secret,
   secretUsage,
   session,
+  sshCredential,
+  sshServer,
+  sshServerGroup,
+  sshUsage,
   team,
   user,
 } from "#schema"
@@ -31,6 +35,10 @@ export type GitCredentialRow = typeof gitCredential.$inferSelect
 export type SecretRow = typeof secret.$inferSelect
 export type SecretUsageRow = typeof secretUsage.$inferSelect
 export type McpServerRow = typeof mcpServer.$inferSelect
+export type SshCredentialRow = typeof sshCredential.$inferSelect
+export type SshServerRow = typeof sshServer.$inferSelect
+export type SshServerGroupRow = typeof sshServerGroup.$inferSelect
+export type SshUsageRow = typeof sshUsage.$inferSelect
 
 export const NOW = new Date("2026-01-01T00:00:00.000Z")
 
@@ -275,6 +283,78 @@ export function mcpServerRow(
     env: { TICKETS_URL: "https://tickets.example", TICKETS_TOKEN: "abc" },
     createdAt: NOW,
     updatedAt: NOW,
+    ...overrides,
+  }
+}
+
+export function sshCredentialRow(
+  overrides: Partial<SshCredentialRow> = {}
+): SshCredentialRow {
+  return {
+    id: "00000000-0000-4000-8000-0000000000c1",
+    userId: "user-id",
+    name: "deploy",
+    description: null,
+    username: "deploy",
+    kind: "password",
+    publicKeyFingerprint: null,
+    hasPassphrase: false,
+    ciphertext: "",
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  }
+}
+
+export function sshServerRow(
+  overrides: Partial<SshServerRow> = {}
+): SshServerRow {
+  return {
+    id: "00000000-0000-4000-8000-0000000000d1",
+    userId: "user-id",
+    name: "web-1",
+    description: null,
+    host: "10.0.0.12",
+    port: 22,
+    hostKeyFingerprint: "SHA256:I520qRN87MRSrUtwVFKCqMuJFs9m1UzuW8O2DcReEE8",
+    hostKeyAlgorithm: "ssh-ed25519",
+    credentialId: "00000000-0000-4000-8000-0000000000c1",
+    lastUsedAt: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  }
+}
+
+export function sshServerGroupRow(
+  overrides: Partial<SshServerGroupRow> = {}
+): SshServerGroupRow {
+  return {
+    id: "00000000-0000-4000-8000-0000000000e1",
+    userId: "user-id",
+    name: "produccion",
+    description: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  }
+}
+
+export function sshUsageRow(overrides: Partial<SshUsageRow> = {}): SshUsageRow {
+  return {
+    id: "00000000-0000-4000-8000-0000000000f1",
+    userId: "user-id",
+    apiKeyId: null,
+    serverId: "00000000-0000-4000-8000-0000000000d1",
+    serverOwnerId: "user-id",
+    serverName: "web-1",
+    command: "uptime",
+    outcome: "ran",
+    exitCode: 0,
+    signal: null,
+    detail: null,
+    durationMs: 40,
+    createdAt: NOW,
     ...overrides,
   }
 }

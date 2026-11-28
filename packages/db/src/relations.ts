@@ -45,6 +45,8 @@ export const relations = defineRelations(schema, (r) => ({
     repositoryShares: r.many.contentRepositoryShare(),
     secretShares: r.many.secretShare(),
     mcpServerShares: r.many.mcpServerShare(),
+    sshCredentialShares: r.many.sshCredentialShare(),
+    sshServerGroupShares: r.many.sshServerGroupShare(),
   },
   organizationRole: {
     organization: r.one.organization({
@@ -163,6 +165,63 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     organization: r.one.organization({
       from: r.mcpServerShare.organizationId,
+      to: r.organization.id,
+    }),
+  },
+  sshCredential: {
+    owner: r.one.user({
+      from: r.sshCredential.userId,
+      to: r.user.id,
+    }),
+    shares: r.many.sshCredentialShare(),
+  },
+  sshCredentialShare: {
+    credential: r.one.sshCredential({
+      from: r.sshCredentialShare.credentialId,
+      to: r.sshCredential.id,
+    }),
+    organization: r.one.organization({
+      from: r.sshCredentialShare.organizationId,
+      to: r.organization.id,
+    }),
+  },
+  sshServer: {
+    owner: r.one.user({
+      from: r.sshServer.userId,
+      to: r.user.id,
+    }),
+    credential: r.one.sshCredential({
+      from: r.sshServer.credentialId,
+      to: r.sshCredential.id,
+      optional: true,
+    }),
+    groupMembers: r.many.sshServerGroupMember(),
+  },
+  sshServerGroup: {
+    owner: r.one.user({
+      from: r.sshServerGroup.userId,
+      to: r.user.id,
+    }),
+    members: r.many.sshServerGroupMember(),
+    shares: r.many.sshServerGroupShare(),
+  },
+  sshServerGroupMember: {
+    group: r.one.sshServerGroup({
+      from: r.sshServerGroupMember.groupId,
+      to: r.sshServerGroup.id,
+    }),
+    server: r.one.sshServer({
+      from: r.sshServerGroupMember.serverId,
+      to: r.sshServer.id,
+    }),
+  },
+  sshServerGroupShare: {
+    group: r.one.sshServerGroup({
+      from: r.sshServerGroupShare.groupId,
+      to: r.sshServerGroup.id,
+    }),
+    organization: r.one.organization({
+      from: r.sshServerGroupShare.organizationId,
       to: r.organization.id,
     }),
   },
