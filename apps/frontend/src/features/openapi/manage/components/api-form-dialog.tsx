@@ -16,6 +16,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { ApiKeyParts } from "@/features/openapi/manage/components/api-key-parts"
+import { ApiReadTagsField } from "@/features/openapi/manage/components/api-read-tags-field"
 import {
   useOpenApiCreate,
   useOpenApiShare,
@@ -56,6 +58,8 @@ const PROBLEM_FIELDS = [
   "value",
   "username",
   "password",
+  "parts",
+  "readTags",
 ] as const
 
 function dialogCopy(api: OpenApiItem | null) {
@@ -150,6 +154,16 @@ function CredentialFields({ form, keeps }: { form: Form; keeps: boolean }) {
   const { values, errors } = form
   const kind = values.credentialKind
   if (kind === "none") return null
+  if (kind === "custom") {
+    return (
+      <ApiKeyParts
+        parts={values.parts}
+        onChange={(next) => form.set("parts", next)}
+        keeps={keeps}
+        problem={errors.parts}
+      />
+    )
+  }
   if (kind === "bearer") {
     return (
       <SecretInput
@@ -321,7 +335,7 @@ export function ApiFormDialog({
             value={values.specUrl}
             onChange={(next) => form.set("specUrl", next)}
             problem={errors.specUrl}
-            hint="JSON o YAML; OpenAPI 3.0, 3.1 o Swagger 2.0."
+            hint="JSON o YAML; OpenAPI 3.0, 3.1 o Swagger 2.0. También vale una página de referencia que lo lleve dentro, como la de Scalar."
           />
           <TextInput
             id="api-base-url"
@@ -383,9 +397,15 @@ export function ApiFormDialog({
             </span>
             <Text variant="compact" tone="muted">
               Sin ella, el agente solo puede llamar a operaciones GET, HEAD y
-              OPTIONS.
+              OPTIONS, y a las de sus etiquetas de lectura.
             </Text>
           </label>
+          <ApiReadTagsField
+            api={api}
+            value={values.readTags}
+            onChange={(next) => form.set("readTags", next)}
+            problem={errors.readTags}
+          />
         </FormSection>
 
         <FormSection title="Compartir">

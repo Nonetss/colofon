@@ -27,7 +27,36 @@ export const CREDENTIAL_OPTIONS: { value: CredentialChoice; label: string }[] =
     { value: "header", label: "Cabecera con la key" },
     { value: "query", label: "Parámetro de la URL" },
     { value: "basic", label: "Usuario y contraseña (Basic)" },
+    { value: "custom", label: "Varias cabeceras y parámetros" },
   ]
+
+export type PartLocation = "header" | "query"
+
+export const PART_LOCATION_OPTIONS: { value: PartLocation; label: string }[] = [
+  { value: "header", label: "Cabecera" },
+  { value: "query", label: "Parámetro" },
+]
+
+export function isPartLocation(value: string): value is PartLocation {
+  return value === "header" || value === "query"
+}
+
+/**
+ * One row of a "custom" key: where it goes and its write-only value, with
+ * a key that identifies the row while it is edited.
+ */
+export interface PartFormValues {
+  key: string
+  location: PartLocation
+  name: string
+  value: string
+}
+
+export const MAX_PARTS = 10
+
+export function emptyPart(): PartFormValues {
+  return { key: crypto.randomUUID(), location: "header", name: "", value: "" }
+}
 
 export function isCredentialChoice(value: string): value is CredentialChoice {
   return CREDENTIAL_OPTIONS.some((option) => option.value === value)
@@ -45,7 +74,10 @@ export interface ApiFormValues {
   value: string
   username: string
   password: string
+  parts: PartFormValues[]
   allowWrite: boolean
+  /** The read tags, comma-separated as typed. */
+  readTags: string
   organizationIds: string[]
 }
 
@@ -62,7 +94,9 @@ export function emptyApiForm(): ApiFormValues {
     value: "",
     username: "",
     password: "",
+    parts: [emptyPart()],
     allowWrite: false,
+    readTags: "",
     organizationIds: [],
   }
 }
@@ -70,6 +104,20 @@ export function emptyApiForm(): ApiFormValues {
 function credentialKindOf(api: OpenApiItem): CredentialChoice {
   if (api.credential === null) return "none"
   return api.credential.kind
+}
+
+/** The stored parts as rows with empty values, or one empty row. */
+function storedPartRows(api: OpenApiItem): PartFormValues[] {
+  const parts = api.credential?.parts
+  if (parts === null || parts === undefined || parts.length === 0) {
+    return [emptyPart()]
+  }
+  return parts.map((part) => ({
+    key: crypto.randomUUID(),
+    location: part.location,
+    name: part.name,
+    value: "",
+  }))
 }
 
 export function apiFormFrom(api: OpenApiItem): ApiFormValues {
@@ -83,7 +131,9 @@ export function apiFormFrom(api: OpenApiItem): ApiFormValues {
     headerName: api.credential?.headerName ?? "",
     paramName: api.credential?.paramName ?? "",
     username: api.credential?.username ?? "",
+    parts: storedPartRows(api),
     allowWrite: api.allowWrite,
+    readTags: api.readTags.join(", "),
     organizationIds: api.organizations.map((each) => each.id),
   }
 }
@@ -128,10 +178,82 @@ export type ApiProblems = Partial<
     | "paramName"
     | "value"
     | "username"
-    | "password",
+    | "password"
+    | "parts"
+    | "readTags",
     string
   >
 >
+
+/** The tags typed, trimmed, without empty ones. */
+export function readTagsOf(text: string): string[] {
+  return text
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter((tag) => tag !== "")
+}
+
+/** `tags` as the comma-separated text the input holds. */
+export function readTagsText(tags: string[]): string {
+  return tags.join(", ")
+}
+
+function readTagsProblem(text: string): string | undefined {
+  const tags = readTagsOf(text)
+  if (new Set(tags).size !== tags.length) return "Hay etiquetas repetidas"
+  if (tags.length > 20) return "Como mucho 20 etiquetas"
+  return undefined
+}
+
+function partKey(part: { location: PartLocation; name: string }): string {
+  if (part.location === "header") return `header:${part.name.toLowerCase()}`
+  return `query:${part.name}`
+}
+
+/** The stored places of a "custom" key, by part key. */
+function storedPartKeys(api: OpenApiItem | null): Set<string> {
+  const parts = api?.credential?.parts
+  if (parts === null || parts === undefined) return new Set()
+  return new Set(parts.map(partKey))
+}
+
+function partNameProblem(part: PartFormValues): string | null {
+  const name = part.name.trim()
+  if (part.location === "header" && !HEADER_PATTERN.test(name)) {
+    return "escribe el nombre de la cabecera, como X-Api-Key"
+  }
+  if (part.location === "query" && !PARAM_PATTERN.test(name)) {
+    return "escribe el nombre del parámetro, sin espacios, & = ni #"
+  }
+  return null
+}
+
+/**
+ * The first problem of a "custom" key's rows, naming the row: a bad name,
+ * a repeated place, or a missing value where none is stored for it (or all
+ * of them, when `allValues`).
+ */
+function partsProblem(
+  api: OpenApiItem | null,
+  parts: PartFormValues[],
+  allValues: boolean
+): string | undefined {
+  if (parts.length === 0) return "Añade al menos una cabecera o parámetro"
+  if (parts.length > MAX_PARTS) return "Como mucho 10 cabeceras y parámetros"
+  const stored = storedPartKeys(api)
+  const seen = new Set<string>()
+  for (const [index, part] of parts.entries()) {
+    const row = `Fila ${index + 1}`
+    const nameProblem = partNameProblem(part)
+    if (nameProblem !== null) return `${row}: ${nameProblem}`
+    const key = partKey({ location: part.location, name: part.name.trim() })
+    if (seen.has(key)) return `${row}: ya hay otra con ese nombre`
+    seen.add(key)
+    const keepsStored = !allValues && stored.has(key)
+    if (part.value === "" && !keepsStored) return `${row}: escribe su valor`
+  }
+  return undefined
+}
 
 /** The secret part typed for the chosen kind. */
 function secretText(values: ApiFormValues): string {
@@ -141,6 +263,7 @@ function secretText(values: ApiFormValues): string {
 }
 
 function secretProblem(values: ApiFormValues): ApiProblems {
+  if (values.credentialKind === "custom") return {}
   if (values.credentialKind === "none" || secretText(values) !== "") return {}
   if (values.credentialKind === "bearer") return { token: "Escribe el token" }
   if (values.credentialKind === "basic") {
@@ -183,6 +306,12 @@ export function apiFormProblems(
   if (kind === "basic" && !/^[^:]+$/.test(values.username.trim())) {
     problems.username = "Escribe el usuario, sin dos puntos"
   }
+  if (kind === "custom") {
+    const parts = partsProblem(api, values.parts, needsSecret(api, values))
+    if (parts !== undefined) problems.parts = parts
+  }
+  const readTags = readTagsProblem(values.readTags)
+  if (readTags !== undefined) problems.readTags = readTags
   if (!needsSecret(api, values)) return problems
   return { ...problems, ...secretProblem(values) }
 }
@@ -198,7 +327,39 @@ function credentialOf(values: ApiFormValues): OpenApiCreateInput["credential"] {
   if (kind === "query") {
     return { kind, paramName: values.paramName.trim(), value: values.value }
   }
+  if (kind === "custom") {
+    return {
+      kind,
+      parts: values.parts.map((part) => ({
+        location: part.location,
+        name: part.name.trim(),
+        value: part.value,
+      })),
+    }
+  }
   return { kind, username: values.username.trim(), password: values.password }
+}
+
+/** Every row, with its value only where one was typed. */
+function partsUpdate(parts: PartFormValues[]) {
+  return parts.map((part) => ({
+    location: part.location,
+    name: part.name.trim(),
+    value: typed(part.value),
+  }))
+}
+
+/** Whether the rows name the same places, in order, as `stored`. */
+function sameParts(
+  parts: PartFormValues[],
+  stored: { location: PartLocation; name: string }[] | null
+): boolean {
+  if (stored === null || stored.length !== parts.length) return false
+  return parts.every(
+    (part, index) =>
+      part.location === stored[index]?.location &&
+      part.name.trim() === stored[index]?.name
+  )
 }
 
 export function apiCreateInput(values: ApiFormValues): OpenApiCreateInput {
@@ -209,6 +370,7 @@ export function apiCreateInput(values: ApiFormValues): OpenApiCreateInput {
     baseUrl: orNull(values.baseUrl),
     credential: credentialOf(values),
     allowWrite: values.allowWrite,
+    readTags: readTagsOf(values.readTags),
   }
 }
 
@@ -236,6 +398,11 @@ function credentialUpdate(
     return null
   }
   if (stored === null || needsSecret(api, values)) return credentialOf(values)
+  if (values.credentialKind === "custom") {
+    const typedAny = values.parts.some((part) => part.value !== "")
+    if (!typedAny && sameParts(values.parts, stored.parts)) return undefined
+    return { kind: "custom", parts: partsUpdate(values.parts) }
+  }
   if (values.credentialKind === "bearer") {
     const token = typed(values.token)
     if (token === undefined) return undefined
@@ -275,5 +442,9 @@ export function apiUpdateInput(
   const credential = credentialUpdate(api, values)
   if (credential !== undefined) input.credential = credential
   if (values.allowWrite !== api.allowWrite) input.allowWrite = values.allowWrite
+  const readTags = readTagsOf(values.readTags)
+  if (readTagsText(readTags) !== readTagsText(api.readTags)) {
+    input.readTags = readTags
+  }
   return input
 }

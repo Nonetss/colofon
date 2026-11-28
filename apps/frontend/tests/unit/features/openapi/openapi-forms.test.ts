@@ -6,7 +6,10 @@ import {
   apiUpdateInput,
   emptyApiForm,
 } from "@/features/openapi/manage/model/openapi-forms"
-import { filterOperations } from "@/features/openapi/manage/model/operations-filter"
+import {
+  filterOperations,
+  groupOperationsByTag,
+} from "@/features/openapi/manage/model/operations-filter"
 import type {
   OpenApiItem,
   OpenApiOperation,
@@ -23,6 +26,7 @@ const grafana: OpenApiItem = {
   fetchedAt: "2026-01-01T00:00:00.000Z",
   hasCredential: true,
   allowWrite: false,
+  readTags: [],
   status: "usable",
   lastUsedAt: null,
   specUrl: "https://grafana.acme.lan/public/openapi.json",
@@ -34,6 +38,7 @@ const grafana: OpenApiItem = {
     headerName: "X-Api-Key",
     paramName: null,
     username: null,
+    parts: null,
   },
   organizations: [],
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -90,6 +95,7 @@ describe("a new API", () => {
       baseUrl: null,
       credential: null,
       allowWrite: false,
+      readTags: [],
     })
     expect(
       apiCreateInput({
@@ -169,6 +175,134 @@ describe("an edited API", () => {
   })
 })
 
+const komodo: OpenApiItem = {
+  ...grafana,
+  id: "00000000-0000-4000-8000-0000000000b2",
+  name: "komodo",
+  description: null,
+  readTags: ["read"],
+  credential: {
+    kind: "custom",
+    headerName: null,
+    paramName: null,
+    username: null,
+    parts: [
+      { location: "header", name: "X-Api-Key" },
+      { location: "header", name: "X-Api-Secret" },
+    ],
+  },
+}
+
+/** A row of a "custom" key. */
+function row(location: "header" | "query", name: string, value: string) {
+  return { key: `${location}-${name}`, location, name, value }
+}
+
+/** The rows without their keys, as the API sees them. */
+function places(rows: { location: string; name: string; value: string }[]) {
+  return rows.map(({ location, name, value }) => ({ location, name, value }))
+}
+
+describe("a key in several headers and parameters", () => {
+  const custom = {
+    ...tiempo,
+    credentialKind: "custom" as const,
+    parts: [row("header", " X-Api-Key ", "clave"), row("query", "org", "acme")],
+  }
+
+  test("creates with every row, names trimmed", () => {
+    expect(apiCreateInput(custom).credential).toEqual({
+      kind: "custom",
+      parts: [
+        { location: "header", name: "X-Api-Key", value: "clave" },
+        { location: "query", name: "org", value: "acme" },
+      ],
+    })
+  })
+
+  test("a new key needs every value, valid names and no repeated place", () => {
+    expect(
+      apiFormProblems(null, {
+        ...custom,
+        parts: [row("header", "X-Api-Key", "")],
+      }).parts
+    ).toBe("Fila 1: escribe su valor")
+    expect(
+      apiFormProblems(null, {
+        ...custom,
+        parts: [row("header", "X Api", "v")],
+      }).parts
+    ).toContain("Fila 1")
+    expect(
+      apiFormProblems(null, {
+        ...custom,
+        parts: [
+          row("header", "X-Api-Key", "a"),
+          row("header", "x-api-key", "b"),
+        ],
+      }).parts
+    ).toBe("Fila 2: ya hay otra con ese nombre")
+    expect(apiFormProblems(null, { ...custom, parts: [] }).parts).toBe(
+      "Añade al menos una cabecera o parámetro"
+    )
+  })
+
+  test("an edit starts with the stored places and empty values, and left alone changes nothing", () => {
+    const values = apiFormFrom(komodo)
+
+    expect(places(values.parts)).toEqual([
+      { location: "header", name: "X-Api-Key", value: "" },
+      { location: "header", name: "X-Api-Secret", value: "" },
+    ])
+    expect(values.readTags).toBe("read")
+    expect(apiFormProblems(komodo, values)).toEqual({})
+    expect(apiUpdateInput(komodo, values).credential).toBeUndefined()
+  })
+
+  test("an added row needs its value, and the edit sends every row with values only where typed", () => {
+    const values = {
+      ...apiFormFrom(komodo),
+      parts: [...apiFormFrom(komodo).parts, row("query", "org", "")],
+    }
+
+    expect(apiFormProblems(komodo, values).parts).toBe(
+      "Fila 3: escribe su valor"
+    )
+    const withValue = {
+      ...values,
+      parts: values.parts.map((part, index) =>
+        index === 2 ? { ...part, value: "acme" } : part
+      ),
+    }
+    expect(apiUpdateInput(komodo, withValue).credential).toEqual({
+      kind: "custom",
+      parts: [
+        { location: "header", name: "X-Api-Key", value: undefined },
+        { location: "header", name: "X-Api-Secret", value: undefined },
+        { location: "query", name: "org", value: "acme" },
+      ],
+    })
+  })
+})
+
+describe("read tags", () => {
+  test("are sent parsed from the comma-separated text, and only when they change", () => {
+    expect(
+      apiCreateInput({ ...tiempo, readTags: " read, query ,, " }).readTags
+    ).toEqual(["read", "query"])
+    expect(apiUpdateInput(komodo, apiFormFrom(komodo)).readTags).toBeUndefined()
+    expect(
+      apiUpdateInput(komodo, { ...apiFormFrom(komodo), readTags: "" }).readTags
+    ).toEqual([])
+  })
+
+  test("refuses repeated tags", () => {
+    expect(
+      apiFormProblems(null, { ...tiempo, readTags: "read, read" }).readTags
+    ).toBe("Hay etiquetas repetidas")
+  })
+})
+
 describe("filterOperations", () => {
   const operations: OpenApiOperation[] = [
     {
@@ -178,6 +312,7 @@ describe("filterOperations", () => {
       summary: "Buscar paneles",
       tags: ["search"],
       deprecated: false,
+      reading: true,
     },
     {
       id: "getAlert",
@@ -186,6 +321,7 @@ describe("filterOperations", () => {
       summary: null,
       tags: ["Alertas"],
       deprecated: false,
+      reading: true,
     },
   ]
 
@@ -197,5 +333,38 @@ describe("filterOperations", () => {
       "getAlert",
     ])
     expect(filterOperations(operations, "  ")).toHaveLength(2)
+  })
+})
+
+describe("groupOperationsByTag", () => {
+  function op(id: string, tags: string[]): OpenApiOperation {
+    return {
+      id,
+      method: "GET",
+      path: `/${id}`,
+      summary: null,
+      tags,
+      deprecated: false,
+      reading: true,
+    }
+  }
+
+  test("groups by tag in first-seen order, repeats a multi-tag operation and puts untagged last", () => {
+    const groups = groupOperationsByTag([
+      op("loose", []),
+      op("list", ["read"]),
+      op("deploy", ["execute", "read"]),
+    ])
+
+    expect(
+      groups.map((group) => [
+        group.tag,
+        group.operations.map((each) => each.id),
+      ])
+    ).toEqual([
+      ["read", ["list", "deploy"]],
+      ["execute", ["deploy"]],
+      [null, ["loose"]],
+    ])
   })
 })
