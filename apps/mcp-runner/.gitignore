@@ -1,0 +1,3 @@
+# The hosted servers' working folders and the uv/npm caches in native dev.
+.data/
+dist/
