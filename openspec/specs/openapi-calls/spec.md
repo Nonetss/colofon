@@ -157,7 +157,7 @@ The request SHALL be sent, and its response returned and masked, exactly as `req
 
 ### Requirement: Saving and deleting APIs
 
-While the APIs are on, the MCP SHALL serve an `api_save` tool that creates or updates one of the caller's own APIs by `name`, taking the optional `description`, `specUrl`, `baseUrl`, `credential`, `allowWrite` and `readTags` of `v1.openApi.update` (`openapi-apis`). When the caller has no API of that name it SHALL create one, which SHALL need `specUrl` and, with a `credential`, every part of its kind; otherwise it SHALL update it, keeping what the call leaves out, exactly as `v1.openApi.update` does (a new `specUrl` downloads the document again, an omitted credential is kept, `null` removes it, omitted secret parts keep the stored ones). It SHALL go through the same checks and downloads as the procedures, and SHALL NOT change the API's sharing. Its text SHALL say whether the API was created or saved, its document's title, base URL, operation count, where its key goes (never the key), its methods and its read tags, and that sharing is managed only on the profile page. It SHALL be declared not read-only, not destructive, not idempotent and open-world.
+While the APIs are on, the MCP SHALL serve an `api_save` tool that creates or updates one of the caller's own APIs by `name`, taking the optional `description`, `specUrl`, `document` (or `uploadDocument`, see `Uploading a document`), `baseUrl`, `credential`, `allowWrite` and `readTags` of `v1.openApi.update` (`openapi-apis`). When the caller has no API of that name it SHALL create one, which SHALL need one of `specUrl`, `document` and `uploadDocument` and, with a `credential`, every part of its kind; otherwise it SHALL update it, keeping what the call leaves out, exactly as `v1.openApi.update` does (a new `specUrl` downloads the document again, an omitted credential is kept, `null` removes it, omitted secret parts keep the stored ones). It SHALL go through the same checks and downloads as the procedures, and SHALL NOT change the API's sharing. Its text SHALL say whether the API was created or saved, its document's title, base URL, operation count, where its key goes (never the key), its methods and its read tags, and that sharing is managed only on the profile page. It SHALL be declared not read-only, not destructive, not idempotent and open-world.
 
 The MCP SHALL serve an `api_delete` tool that deletes one of the caller's own APIs by `name`, with its credential and shares, declared destructive, idempotent and closed-world. A name the caller has no API of SHALL be a tool error saying so; a shared API SHALL NOT be deleted.
 
@@ -175,8 +175,8 @@ A refusal (a document that can't be read, a name taken, a missing part of the ke
 
 #### Scenario: Creating without a document
 
-- **WHEN** an agent calls `api_save` with a name the caller has no API of and no `specUrl`
-- **THEN** the result SHALL be a tool error saying to give the document's URL, and nothing SHALL be stored
+- **WHEN** an agent calls `api_save` with a name the caller has no API of and no `specUrl`, `document` or `uploadDocument`
+- **THEN** the result SHALL be a tool error saying to give the document's URL or the document, and nothing SHALL be stored
 
 #### Scenario: Updating keeps the key
 
@@ -209,7 +209,7 @@ While the APIs are on, the MCP SHALL serve an `api_upload` tool that takes `api_
 
 ### Requirement: Upload tickets
 
-A ticket SHALL be unguessable, last 5 minutes, work once, and be bound to its user, API, operation and parameters. A user SHALL hold at most 20 pending tickets; asking for another SHALL drop the oldest. The ticket SHALL travel in the `x-upload-ticket` header and SHALL NOT be logged.
+A ticket SHALL be unguessable, last 5 minutes, work once, and be bound to its user and to what it was asked for: a call (API, operation and parameters), a document to save (the `api_save` fields) or a document to download (the API). A ticket SHALL NOT serve any other of those. A user SHALL hold at most 20 pending tickets; asking for another SHALL drop the oldest. The ticket SHALL travel in the `x-upload-ticket` header and SHALL NOT be logged.
 
 #### Scenario: Used twice
 
@@ -218,7 +218,7 @@ A ticket SHALL be unguessable, last 5 minutes, work once, and be bound to its us
 
 ### Requirement: Uploading a body
 
-`POST` or `PUT` on `/mcp/upload` with a valid ticket SHALL send the received bytes unchanged, with their `content-type`, to the request `api_call` would build for the ticket, with the operation's method and the API's credential. No other header of the upload SHALL be forwarded. It SHALL resolve the API again and apply the checks again. The response SHALL be `200` with the API's response as `api_call` writes it, masked, whatever the API's status. The request SHALL follow no redirect, have a 4-minute budget, and record the API's last use.
+`POST` or `PUT` on `/mcp/upload` with a valid ticket of a call SHALL send the received bytes unchanged, with their `content-type`, to the request `api_call` would build for the ticket, with the operation's method and the API's credential. No other header of the upload SHALL be forwarded. It SHALL resolve the API again and apply the checks again. The response SHALL be `200` with the API's response as `api_call` writes it, masked, whatever the API's status. The request SHALL follow no redirect, have a 4-minute budget, and record the API's last use.
 
 It SHALL refuse, sending nothing to the API: without a valid ticket (`401`); when a check no longer passes (`403`); without a body or a `content-type` (`400`); when the operation declares request media types and the `content-type` matches none (`415`); when the body is over 100 MB (`413`). A failure to reach the API SHALL answer `502` with its masked reason.
 
@@ -231,3 +231,35 @@ It SHALL refuse, sending nothing to the API: without a valid ticket (`401`); whe
 
 - **WHEN** the owner turns writing off after the ticket was issued
 - **THEN** the upload SHALL answer `403` and send nothing
+
+### Requirement: Uploading a document
+
+`api_save` with `uploadDocument` SHALL store nothing and SHALL return a ticket and a `curl` command that sends a file to `<origin>/mcp/upload`. It SHALL NOT be combined with `document` or `specUrl`. `POST` or `PUT` there with that ticket SHALL save the API as `api_save` would with the received text as its `document`, and answer `200` with `api_save`'s text. It SHALL refuse, storing nothing: an empty body (`400`), one over 10 MB (`413`), and a save the checks refuse (`422`, with the message).
+
+#### Scenario: A document too big for a tool call
+
+- **WHEN** an agent calls `api_save` with name `nas` and `uploadDocument`, and runs the command with a 3 MB document
+- **THEN** `nas` SHALL be stored with that document, and the command's output SHALL show its operation count
+
+#### Scenario: A document ticket can't call
+
+- **WHEN** a ticket from `api_upload` is used with `GET`
+- **THEN** the answer SHALL be `405` and nothing SHALL be sent or returned
+
+### Requirement: Document tool
+
+While the APIs are on, the MCP SHALL serve an `api_document` tool that takes the `name` of one of the caller's own APIs and returns its stored document: the text itself up to 100 KB, else a `curl` command with a ticket whose `GET` on `<origin>/mcp/upload` returns it. An API with a spec URL SHALL be a tool error saying where its document comes from, and a name the caller has no API of (a shared one included) a tool error saying so. It SHALL be declared read-only and idempotent.
+
+#### Scenario: Editing from the agent
+
+- **WHEN** an agent calls `api_document` on `otf`, changes the text and saves it with `api_save`
+- **THEN** `otf` SHALL list the changed operations
+
+### Requirement: Calls to unverified certificates
+
+`api_call` and uploads of an API with `allowSelfSigned` SHALL NOT verify its certificate, for the owner and for members it is shared with. `api_save` SHALL take `allowSelfSigned`, and `apis` and `api_save` SHALL say when an API's certificate is not verified.
+
+#### Scenario: A member calls it
+
+- **WHEN** a member calls a shared API whose owner turned `allowSelfSigned` on
+- **THEN** the call SHALL be sent without verifying the certificate
