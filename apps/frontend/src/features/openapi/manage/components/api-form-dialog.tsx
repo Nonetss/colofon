@@ -32,6 +32,7 @@ import {
   apiFormProblems,
   apiUpdateInput,
   CREDENTIAL_OPTIONS,
+  documentServerOf,
   emptyApiForm,
   isCredentialChoice,
   needsSecret,
@@ -273,11 +274,20 @@ function OptionCard({
 }
 
 /** What the base URL field asks for, by where the document comes from. */
-function baseUrlHint(values: ApiFormValues): string {
+function baseUrlHint(values: ApiFormValues, server: string | null): string {
+  if (server !== null && values.baseUrl === "") {
+    return `Vacía: las llamadas van a ${server}, el servidor del documento. Escribe otra para cambiarlo.`
+  }
   if (values.source === "document") {
     return "A dónde van las llamadas. Opcional solo si el documento declara un servidor con la dirección completa."
   }
   return "Opcional: a dónde van las llamadas, si no es el primer servidor del documento. La API key solo se envía al descargar el documento si está en ese mismo origen."
+}
+
+/** The address in use, or an example when there is none yet. */
+function baseUrlPlaceholder(server: string | null): string {
+  if (server !== null) return server
+  return "https://grafana.acme.lan/api"
 }
 
 /** Where the document comes from, with its URL or its text. */
@@ -420,11 +430,11 @@ export function ApiFormDialog({
           <TextInput
             id="api-base-url"
             label="URL base"
-            placeholder="https://grafana.acme.lan/api"
+            placeholder={baseUrlPlaceholder(documentServerOf(api))}
             value={values.baseUrl}
             onChange={(next) => form.set("baseUrl", next)}
             problem={errors.baseUrl}
-            hint={baseUrlHint(values)}
+            hint={baseUrlHint(values, documentServerOf(api))}
           />
           <OptionCard
             id="api-self-signed"

@@ -170,6 +170,15 @@ function orNull(value: string): string | null {
   return trimmed
 }
 
+/**
+ * The document's server an edited API is calling because it has no base URL
+ * of its own, or `null`: the field is empty and must still say where.
+ */
+export function documentServerOf(api: OpenApiItem | null): string | null {
+  if (api === null || api.baseUrl !== null) return null
+  return api.effectiveBaseUrl
+}
+
 /** Whether `value` is an absolute http(s) URL. */
 export function isHttpUrl(value: string): boolean {
   try {

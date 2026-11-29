@@ -4,6 +4,7 @@ import {
   apiFormFrom,
   apiFormProblems,
   apiUpdateInput,
+  documentServerOf,
   emptyApiForm,
 } from "@/features/openapi/manage/model/openapi-forms"
 import {
@@ -462,5 +463,18 @@ describe("accepting an unverified certificate", () => {
       apiUpdateInput(grafana, { ...values, allowSelfSigned: true })
         .allowSelfSigned
     ).toBe(true)
+  })
+})
+
+describe("an empty base URL field", () => {
+  test("names the document's server the calls go to", () => {
+    expect(documentServerOf(grafana)).toBe("https://grafana.acme.lan/api")
+  })
+
+  test("has nothing to name with its own base URL or on a new API", () => {
+    expect(
+      documentServerOf({ ...grafana, baseUrl: "https://otra.acme.lan" })
+    ).toBeNull()
+    expect(documentServerOf(null)).toBeNull()
   })
 })
