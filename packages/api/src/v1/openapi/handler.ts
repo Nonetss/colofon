@@ -27,6 +27,7 @@ import { countsAsReading, operationsOf } from "#v1/openapi/operations"
 import {
   createApi,
   deleteApi,
+  documentOfApi,
   findOwned,
   refreshApi,
   toApi,
@@ -137,6 +138,18 @@ export const openApiHandler = {
         reading: countsAsReading(operation, api.readTags),
       })),
     }
+  },
+
+  async document({
+    context,
+    input,
+  }: {
+    context: Context
+    input: z.infer<typeof openApiInput.document>
+  }) {
+    assertOpenApiEnabled()
+    const userId = requireUserId(context)
+    return await documentOfApi(userId, input.id)
   },
 
   async share({

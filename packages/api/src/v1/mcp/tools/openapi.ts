@@ -13,6 +13,7 @@ import {
   baseUrl as baseUrlInput,
   credentialUpdate,
   description as descriptionInput,
+  documentText,
   name as nameInput,
   readTags,
   specUrl as specUrlInput,
@@ -20,10 +21,10 @@ import {
 import type { MultipartField } from "#v1/openapi/operations"
 
 // The MCP's API tools. `apis` reads through `v1.openApi.list` as the caller,
-// like every other tool. `api_operations`, `api_operation`, `api_call` and
-// `api_upload` run the executor bound to the caller (`v1/openapi/executor.ts`), which
-// reads the stored document and sends calls; it has no procedure, because
-// the MCP is its only consumer.
+// like every other tool. The rest run the executor bound to the caller
+// (`v1/openapi/executor.ts`), which reads the stored document, sends calls
+// and saves the caller's APIs; it has no procedure, because the MCP is its
+// only consumer.
 
 /** How many operations `api_operations` shows at most. */
 export const MAX_LISTED_OPERATIONS = 100
@@ -115,7 +116,18 @@ export const apiSaveInput = z.object({
   specUrl: specUrlInput
     .optional()
     .describe(
-      "The URL of its OpenAPI document (JSON or YAML); needed to create, and a new one downloads the document again"
+      "The URL of its OpenAPI document (JSON or YAML); a new one downloads the document again. To create, give this, document or uploadDocument"
+    ),
+  document: documentText
+    .optional()
+    .describe(
+      "The OpenAPI document itself (3.0, 3.1 or Swagger 2.0, JSON or YAML), for a service that publishes none: it is stored here and replaces the API's document or URL. Its server must be a full address, or give baseUrl"
+    ),
+  uploadDocument: z
+    .boolean()
+    .optional()
+    .describe(
+      "True to send the document as a file instead, for one too big to write here: nothing is saved until you run the returned curl command"
     ),
   baseUrl: baseUrlInput
     .optional()
@@ -138,6 +150,10 @@ export const apiSaveInput = z.object({
     .describe(
       "Tags of its document whose operations count as reading whatever their method, so they can be called without allowWrite (such as read for an API whose reads are POST); omit to keep them"
     ),
+})
+
+export const apiDocumentInput = z.object({
+  name: z.string().min(1).describe("The name of one of the user's own APIs"),
 })
 
 export const apiDeleteInput = z.object({
@@ -559,7 +575,7 @@ function methodsText(allowWrite: boolean, readTags: string[]): string {
   return `${reading}, plus any operation tagged ${readTags.join(", ")}`
 }
 
-function savedText(saved: SavedApi): string {
+export function savedText(saved: SavedApi): string {
   const { api } = saved
   const verb = saved.created ? "Created" : "Saved"
   const baseUrl = api.effectiveBaseUrl ?? "none"
@@ -582,16 +598,83 @@ function savedText(saved: SavedApi): string {
   return lines.join("\n")
 }
 
-/** `api_save`: one of the caller's APIs created or updated by name. */
-export async function apiSaveTool({
-  openapi,
-  input,
-}: OpenApiToolScope & {
+function documentCommand(arguments_: string[], url: string, ticket: string) {
+  return [
+    "```sh",
+    [
+      "curl -sS",
+      `-H 'x-upload-ticket: ${ticket}'`,
+      ...arguments_,
+      `'${url}'`,
+    ].join(" "),
+    "```",
+  ]
+}
+
+/** The `api_save` whose document comes as a file: a ticket and its command. */
+async function saveByUpload(
+  { openapi, origin }: OpenApiToolScope,
   input: z.infer<typeof apiSaveInput>
-}): Promise<CallToolResult> {
-  const outcome = await openapi.executor.save(input)
+): Promise<CallToolResult> {
+  const { specUrl, document, uploadDocument: _flag, ...fields } = input
+  if (specUrl !== undefined || document !== undefined) {
+    return errorResult(
+      "With uploadDocument the document comes from the file: don't give specUrl or document"
+    )
+  }
+  const outcome = await openapi.executor.saveByUpload(fields)
+  if (!outcome.ok) return errorResult(outcome.message)
+  const { ticket, expiresInSeconds } = outcome.value
+  const lines = [
+    `Nothing is saved yet. Run this within ${expiresInSeconds / 60} minutes, with the document's path:`,
+    "",
+    ...documentCommand(
+      ["-T '/path/to/openapi.json'"],
+      `${origin}/mcp/upload`,
+      ticket
+    ),
+    "",
+    `The ticket works once, even if the upload fails. The answer says whether ${input.name} was saved. At most 10 MB.`,
+  ]
+  return textResult(lines.join("\n"))
+}
+
+/** `api_save`: one of the caller's APIs created or updated by name. */
+export async function apiSaveTool(
+  scope: OpenApiToolScope & { input: z.infer<typeof apiSaveInput> }
+): Promise<CallToolResult> {
+  const { openapi, input } = scope
+  if (input.uploadDocument === true) return await saveByUpload(scope, input)
+  const { uploadDocument: _flag, ...fields } = input
+  const outcome = await openapi.executor.save(fields)
   if (!outcome.ok) return errorResult(outcome.message)
   return textResult(savedText(outcome.value))
+}
+
+/** `api_document`: a written document, or the command that downloads it. */
+export async function apiDocumentTool({
+  openapi,
+  input,
+  origin,
+}: OpenApiToolScope & {
+  input: z.infer<typeof apiDocumentInput>
+}): Promise<CallToolResult> {
+  const outcome = await openapi.executor.document(input.name)
+  if (!outcome.ok) return errorResult(outcome.message)
+  const found = outcome.value
+  if (found.kind === "text") return textResult(found.text)
+  const lines = [
+    `The document of ${input.name} is too big to show here. Download it within ${found.expiresInSeconds / 60} minutes:`,
+    "",
+    ...documentCommand(
+      ["-o 'openapi.json'"],
+      `${origin}/mcp/upload`,
+      found.ticket
+    ),
+    "",
+    "The ticket works once. To change the API's document, edit the file and send it with api_save and uploadDocument.",
+  ]
+  return textResult(lines.join("\n"))
 }
 
 /** `api_delete`: one of the caller's APIs deleted by name. */

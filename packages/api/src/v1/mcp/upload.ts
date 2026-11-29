@@ -1,23 +1,28 @@
-import { mkdtemp, open, rm } from "node:fs/promises"
+import { mkdtemp, open, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { child } from "@nonete/logger"
-import { callResponseText } from "#v1/mcp/tools/openapi"
+import { callResponseText, savedText } from "#v1/mcp/tools/openapi"
 import {
   type PreparedCall,
   preparedCall,
+  saveApi,
   sendPreparedCall,
   uploadProblem,
+  writtenText,
 } from "#v1/openapi/executor"
+import { MAX_DOCUMENT_BYTES } from "#v1/openapi/input"
 import { requestMediaTypes } from "#v1/openapi/operations"
 import { takeTicket, type UploadTicket } from "#v1/openapi/tickets"
 import { DEFAULT_SEND_OPTIONS, type SendOptions } from "#v1/secret/request/send"
 
-// `/mcp/upload`: the second step of `api_upload`. The ticket header is the
-// whole authentication; it is a header, not part of the URL, so no log holds
-// it. The body is spooled to a temporary file, so the size limit applies
-// before anything reaches the API, and forwarded byte for byte with its
-// content type to the call the ticket was issued for, checked again.
+// `/mcp/upload`: the second step of `api_upload`, of an `api_save` whose
+// document is a file, and of an `api_document` too large for its text. The
+// ticket header is the whole authentication; it is a header, not part of the
+// URL, so no log holds it. A body is spooled to a temporary file, so the
+// size limit applies before anything is done with it. A call's is forwarded
+// byte for byte with its content type, checked again; a document is saved as
+// `api_save` saves it; a download ticket answers its `GET` with the text.
 
 export const UPLOAD_TICKET_HEADER = "x-upload-ticket"
 
@@ -92,8 +97,12 @@ async function spool(
   }
 }
 
+type CallTicket = Extract<UploadTicket, { kind: "call" }>
+type SaveTicket = Extract<UploadTicket, { kind: "save" }>
+type DownloadTicket = Extract<UploadTicket, { kind: "download" }>
+
 type Upload = {
-  ticket: UploadTicket
+  ticket: CallTicket
   call: PreparedCall
   body: ReadableStream<Uint8Array>
   contentType: string
@@ -132,9 +141,11 @@ async function forward(
   return answer(200, callResponseText(sent.value))
 }
 
+const METHODS = ["GET", "POST", "PUT"]
+
 /** The ticket `request` carries, spent, or why it is refused. */
 function ticketOf(request: Request): UploadTicket | Response {
-  if (request.method !== "POST" && request.method !== "PUT") {
+  if (!METHODS.includes(request.method)) {
     return answer(405, "Upload with POST or PUT")
   }
   const value = request.headers.get(UPLOAD_TICKET_HEADER)
@@ -142,16 +153,25 @@ function ticketOf(request: Request): UploadTicket | Response {
   if (ticket !== null) return ticket
   return answer(
     401,
-    `No valid ticket in ${UPLOAD_TICKET_HEADER}: a ticket works once and for a few minutes. Ask api_upload for another`
+    `No valid ticket in ${UPLOAD_TICKET_HEADER}: a ticket works once and for a few minutes. Ask for another with the tool that gave it`
   )
 }
 
-export async function serveUpload(
+/** `run` with a temporary path that is removed afterwards. */
+async function withSpoolPath<T>(run: (path: string) => Promise<T>): Promise<T> {
+  const directory = await mkdtemp(join(tmpdir(), "colofon-upload-"))
+  try {
+    return await run(join(directory, "body"))
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+}
+
+async function serveCall(
   request: Request,
-  options: UploadOptions = DEFAULT_UPLOAD_OPTIONS
+  ticket: CallTicket,
+  options: UploadOptions
 ): Promise<Response> {
-  const ticket = ticketOf(request)
-  if (ticket instanceof Response) return ticket
   const contentType = request.headers.get("content-type")
   const { body } = request
   if (body === null || contentType === null) {
@@ -180,14 +200,61 @@ export async function serveUpload(
     )
   }
 
-  const directory = await mkdtemp(join(tmpdir(), "colofon-upload-"))
-  try {
-    return await forward(
-      { ticket, call, body, contentType },
-      join(directory, "body"),
-      options
-    )
-  } finally {
-    await rm(directory, { recursive: true, force: true })
+  return await withSpoolPath((path) =>
+    forward({ ticket, call, body, contentType }, path, options)
+  )
+}
+
+/** Saves the API a save ticket describes with the received document. */
+async function serveSave(
+  request: Request,
+  ticket: SaveTicket
+): Promise<Response> {
+  const { body } = request
+  if (body === null) return answer(400, "The body is empty")
+  if (Number(request.headers.get("content-length")) > MAX_DOCUMENT_BYTES) {
+    return tooLarge(MAX_DOCUMENT_BYTES)
   }
+  return await withSpoolPath(async (path) => {
+    const size = await spool(body, path, MAX_DOCUMENT_BYTES)
+    if (size === null) return tooLarge(MAX_DOCUMENT_BYTES)
+    if (size === 0) return answer(400, "The body is empty")
+    const document = await readFile(path, "utf8")
+    const { userId, input } = ticket
+    const saved = await saveApi(userId, { ...input, document })
+    if (!saved.ok) return answer(422, saved.message)
+    uploadLogger.info(
+      { userId, api: input.name, bytes: size },
+      "document saved"
+    )
+    return answer(200, savedText(saved.value))
+  })
+}
+
+/** The written document, byte for byte. */
+async function serveDownload(ticket: DownloadTicket): Promise<Response> {
+  const found = await writtenText(ticket.userId, ticket.apiId)
+  if (!found.ok) return answer(403, found.message)
+  return new Response(found.value.text, {
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  })
+}
+
+export async function serveUpload(
+  request: Request,
+  options: UploadOptions = DEFAULT_UPLOAD_OPTIONS
+): Promise<Response> {
+  const ticket = ticketOf(request)
+  if (ticket instanceof Response) return ticket
+  const downloads = request.method === "GET"
+  if (ticket.kind === "download") {
+    if (!downloads) return answer(405, "Download with GET")
+    return await serveDownload(ticket)
+  }
+  if (downloads) return answer(405, "Upload with POST or PUT")
+  if (ticket.kind === "save") return await serveSave(request, ticket)
+  return await serveCall(request, ticket, options)
 }

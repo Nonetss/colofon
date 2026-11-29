@@ -28,6 +28,8 @@ import {
 } from "#v1/openapi/operations"
 import {
   deleteApiByName,
+  documentOfApi,
+  ownedApiByName,
   type SaveApiInput,
   saveApiByName,
 } from "#v1/openapi/store"
@@ -35,6 +37,7 @@ import {
   issueTicket,
   TICKET_TTL_MS,
   type UploadInput,
+  type UploadSaveInput,
 } from "#v1/openapi/tickets"
 import { createMasker } from "#v1/secret/request/mask"
 import { isForbiddenHeader, type Json } from "#v1/secret/request/plan"
@@ -55,8 +58,12 @@ import {
 // API's base URL, so the agent can't send the credential anywhere else, is
 // checked against the operation before anything leaves, and is sent and
 // masked as `request` does. The credential exists decrypted only inside a
-// call. A body too big for a tool call (a file) goes in two steps: a ticket
-// here, then `/mcp/upload` (`v1/mcp/upload.ts`).
+// call. What is too big for a tool call (a file to send, a document to save
+// or read back) goes in two steps: a ticket here, then `/mcp/upload`
+// (`v1/mcp/upload.ts`).
+
+/** The largest written document `api_document` answers inline, in bytes. */
+export const MAX_INLINE_DOCUMENT = 100 * 1024
 
 type Scalar = string | number | boolean
 
@@ -443,7 +450,7 @@ export async function requestUpload(
   return {
     ok: true,
     value: {
-      ticket: issueTicket({ userId, apiId: api.id, input }),
+      ticket: issueTicket({ kind: "call", userId, apiId: api.id, input }),
       expiresInSeconds: TICKET_TTL_MS / 1000,
       method: operation.method,
       mediaTypes: requestMediaTypes(operation),
@@ -498,6 +505,80 @@ async function outcomeOf<T>(work: () => Promise<T>): Promise<Outcome<T>> {
 
 export type SavedApi = Awaited<ReturnType<typeof saveApiByName>>
 
+/** Creates or updates `userId`'s API by name, refusals as messages. */
+export function saveApi(
+  userId: string,
+  input: SaveApiInput
+): Promise<Outcome<SavedApi>> {
+  return outcomeOf(() => {
+    assertOpenApiEnabled()
+    return saveApiByName(userId, input)
+  })
+}
+
+export type DocumentTicket = { ticket: string; expiresInSeconds: number }
+
+/** A ticket to send the document `input`'s API is saved with. */
+export function requestDocumentSave(
+  userId: string,
+  input: UploadSaveInput
+): Promise<Outcome<DocumentTicket>> {
+  return outcomeOf(async () => {
+    assertOpenApiEnabled()
+    return {
+      ticket: issueTicket({ kind: "save", userId, input }),
+      expiresInSeconds: TICKET_TTL_MS / 1000,
+    }
+  })
+}
+
+/** A written document: its text, or a ticket to download a large one. */
+export type StoredDocument =
+  | { kind: "text"; text: string }
+  | ({ kind: "download" } & DocumentTicket)
+
+export async function apiDocument(
+  userId: string,
+  name: string
+): Promise<Outcome<StoredDocument>> {
+  const found = await outcomeOf(async () => {
+    assertOpenApiEnabled()
+    return await ownedApiByName(userId, name)
+  })
+  if (!found.ok) return found
+  const { id, specUrl } = found.value
+  if (specUrl !== null) {
+    return refused(
+      `${name}'s document is downloaded from ${specUrl}: there is no written one here`
+    )
+  }
+  const written = await writtenText(userId, id)
+  if (!written.ok) return written
+  const { text } = written.value
+  if (Buffer.byteLength(text) <= MAX_INLINE_DOCUMENT) {
+    return { ok: true, value: { kind: "text", text } }
+  }
+  return {
+    ok: true,
+    value: {
+      kind: "download",
+      ticket: issueTicket({ kind: "download", userId, apiId: id }),
+      expiresInSeconds: TICKET_TTL_MS / 1000,
+    },
+  }
+}
+
+/** The written text of an API of `userId`'s, or why it can't be had. */
+export function writtenText(
+  userId: string,
+  apiId: string
+): Promise<Outcome<{ text: string }>> {
+  return outcomeOf(async () => {
+    assertOpenApiEnabled()
+    return await documentOfApi(userId, apiId)
+  })
+}
+
 /** The API tools' access, bound to one caller. */
 export type OpenApiExecutor = {
   operations: (
@@ -513,6 +594,10 @@ export type OpenApiExecutor = {
   upload: (input: UploadInput) => Promise<Outcome<UploadGrant>>
   /** Creates or updates one of the caller's APIs by name. */
   save: (input: SaveApiInput) => Promise<Outcome<SavedApi>>
+  /** A single-use ticket to send the document an API is saved with. */
+  saveByUpload: (input: UploadSaveInput) => Promise<Outcome<DocumentTicket>>
+  /** The written document of one of the caller's APIs. */
+  document: (name: string) => Promise<Outcome<StoredDocument>>
   /** Deletes one of the caller's APIs by name. */
   remove: (name: string) => Promise<Outcome<{ id: string }>>
 }
@@ -523,11 +608,9 @@ export function createOpenApiExecutor(userId: string): OpenApiExecutor {
     operation: (address, id) => apiOperation(userId, address, id),
     call: (input) => executeApiCall(userId, input),
     upload: (input) => requestUpload(userId, input),
-    save: (input) =>
-      outcomeOf(() => {
-        assertOpenApiEnabled()
-        return saveApiByName(userId, input)
-      }),
+    save: (input) => saveApi(userId, input),
+    saveByUpload: (input) => requestDocumentSave(userId, input),
+    document: (name) => apiDocument(userId, name),
     remove: (name) =>
       outcomeOf(() => {
         assertOpenApiEnabled()

@@ -236,7 +236,19 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.openApiCredential.apiId,
       optional: true,
     }),
+    // Not `document`: that is the column with the parsed one.
+    writtenDocument: r.one.openApiDocument({
+      from: r.openApi.id,
+      to: r.openApiDocument.apiId,
+      optional: true,
+    }),
     shares: r.many.openApiShare(),
+  },
+  openApiDocument: {
+    api: r.one.openApi({
+      from: r.openApiDocument.apiId,
+      to: r.openApi.id,
+    }),
   },
   openApiCredential: {
     api: r.one.openApi({

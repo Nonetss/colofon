@@ -65,6 +65,7 @@ function queue(api: OpenApiRow = apiRow()) {
 
 function ticket(apiId = API_ID): string {
   return issueTicket({
+    kind: "call",
     userId: USER_ID,
     apiId,
     input: {
@@ -275,5 +276,104 @@ describe("acceptsMediaType", () => {
     [["application/zip"], "application/pdf", false],
   ])("%p takes %s: %p", (declared, given, expected) => {
     expect(acceptsMediaType(declared, given)).toBe(expected)
+  })
+})
+
+describe("a document's tickets", () => {
+  const TEXT = JSON.stringify({
+    openapi: "3.1.0",
+    info: { title: "NAS", version: "1" },
+    servers: [{ url: "https://nas.example/api" }],
+    paths: { "/pools": { get: {} } },
+  })
+
+  function saveTicket(): string {
+    return issueTicket({
+      kind: "save",
+      userId: USER_ID,
+      input: { name: "nas" },
+    })
+  }
+
+  function downloadTicket(): string {
+    return issueTicket({ kind: "download", userId: USER_ID, apiId: API_ID })
+  }
+
+  function send(value: string, body: string, method = "PUT"): Request {
+    return new Request("https://docs.example.org/mcp/upload", {
+      method,
+      headers: { "x-upload-ticket": value },
+      body,
+    })
+  }
+
+  function get(value: string): Request {
+    return new Request("https://docs.example.org/mcp/upload", {
+      headers: { "x-upload-ticket": value },
+    })
+  }
+
+  test("a received document saves the API", async () => {
+    fakeDb.queue("query.openApi.findFirst", undefined)
+    fakeDb.queue("select", [])
+    fakeDb.queue("insert", [apiRow({ name: "nas", specUrl: null })], [])
+
+    const response = await serveUpload(send(saveTicket(), TEXT))
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain("Created the API nas")
+    expect(fakeDb.calls("insert")).toHaveLength(2)
+  })
+
+  test("a refused save is 422 and stores nothing", async () => {
+    fakeDb.queue("query.openApi.findFirst", undefined)
+    fakeDb.queue("select", [])
+
+    const response = await serveUpload(send(saveTicket(), "hola"))
+
+    expect(response.status).toBe(422)
+    expect(await response.text()).toContain("no es un documento OpenAPI")
+    expect(fakeDb.calls("insert")).toEqual([])
+  })
+
+  test("an empty document is 400 and one over 10 MB is 413", async () => {
+    const empty = await serveUpload(send(saveTicket(), ""))
+    const huge = await serveUpload(
+      send(saveTicket(), "a".repeat(10 * 1024 * 1024 + 1))
+    )
+
+    expect(empty.status).toBe(400)
+    expect(huge.status).toBe(413)
+    expect(fakeDb.calls()).toEqual([])
+  })
+
+  test("a download answers the written text", async () => {
+    fakeDb.queue("query.openApi.findFirst", {
+      ...apiRow({ specUrl: null }),
+      writtenDocument: { text: TEXT },
+    })
+
+    const response = await serveUpload(get(downloadTicket()))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    expect(await response.text()).toBe(TEXT)
+  })
+
+  test("a download of an API since deleted is 403", async () => {
+    fakeDb.queue("query.openApi.findFirst", undefined)
+
+    const response = await serveUpload(get(downloadTicket()))
+
+    expect(response.status).toBe(403)
+  })
+
+  test("each ticket serves only what it was asked for", async () => {
+    const call = await serveUpload(get(ticket()))
+    const save = await serveUpload(get(saveTicket()))
+    const download = await serveUpload(send(downloadTicket(), TEXT))
+
+    expect([call.status, save.status, download.status]).toEqual([405, 405, 405])
+    expect(fakeDb.calls()).toEqual([])
   })
 })

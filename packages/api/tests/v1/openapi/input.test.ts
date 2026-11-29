@@ -109,3 +109,33 @@ describe("read tags input", () => {
     ).toBe(false)
   })
 })
+
+describe("the document's source", () => {
+  const id = "00000000-0000-4000-8000-0000000000b1"
+  const document = "openapi: 3.1.0"
+  const specUrl = "https://api.example/openapi.json"
+
+  test("a new API takes the document or its URL", () => {
+    expect(
+      openApiInput.create.safeParse({ name: "otf", document }).success
+    ).toBe(true)
+    expect(
+      openApiInput.create.safeParse({ name: "otf", specUrl }).success
+    ).toBe(true)
+  })
+
+  test("a new API needs one of them, and not both", () => {
+    expect(openApiInput.create.safeParse({ name: "otf" }).success).toBe(false)
+    expect(
+      openApiInput.create.safeParse({ name: "otf", specUrl, document }).success
+    ).toBe(false)
+  })
+
+  test("an update takes at most one", () => {
+    expect(openApiInput.update.safeParse({ id }).success).toBe(true)
+    expect(openApiInput.update.safeParse({ id, document }).success).toBe(true)
+    expect(
+      openApiInput.update.safeParse({ id, specUrl, document }).success
+    ).toBe(false)
+  })
+})

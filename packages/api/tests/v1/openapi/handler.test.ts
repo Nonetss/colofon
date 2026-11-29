@@ -936,3 +936,31 @@ describe("read tags", () => {
     ])
   })
 })
+
+describe("openApi.document", () => {
+  const text = "openapi: 3.1.0"
+
+  test("another user's API is NOT_FOUND", async () => {
+    fakeDb.queue("query.openApi.findFirst", undefined)
+
+    await expectErrorCode(
+      openApiHandler.document({ context, input: { id: API_ID } }),
+      "NOT_FOUND"
+    )
+  })
+
+  test("returns the written text and accepts an API key", async () => {
+    fakeDb.queue("query.openApi.findFirst", {
+      ...openApiRow({ specUrl: null }),
+      writtenDocument: { text },
+    })
+
+    expect(
+      await call(
+        openApiRouter.document,
+        { id: API_ID },
+        { context: apiKeyContext() }
+      )
+    ).toEqual({ text })
+  })
+})

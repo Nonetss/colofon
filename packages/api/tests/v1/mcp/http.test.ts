@@ -168,6 +168,8 @@ const openapi: OpenApiAccess = {
     save: async () => ({ ok: false, message: "not used" }),
     remove: async () => ({ ok: false, message: "not used" }),
     upload: async () => ({ ok: false, message: "not used" }),
+    saveByUpload: async () => ({ ok: false, message: "not used" }),
+    document: async () => ({ ok: false, message: "not used" }),
     call: async (input) => {
       apiCalls.push(input)
       return {
@@ -431,13 +433,13 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).toContain("`request`")
   })
 
-  test("with both on, serves the 32 tools and mcp_call is destructive and open-world", async () => {
+  test("with both on, serves the 33 tools and mcp_call is destructive and open-world", async () => {
     enableSecrets()
     enableHosted()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(32)
+    expect(tools).toHaveLength(33)
     expect(tools.map((tool) => tool.name).sort()).toEqual(
       [
         ...MCP_TOOL_NAMES,
@@ -471,7 +473,7 @@ describe("serveMcp", () => {
     const client = await connect({ ...scope, hosted: adminScope })
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(34)
+    expect(tools).toHaveLength(35)
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([...MCP_HOSTED_ADMIN_TOOL_NAMES])
     )
@@ -504,12 +506,12 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).not.toContain("`mcp_config`")
   })
 
-  test("with secrets on and the runner off, serves 29 tools and no hosted ones", async () => {
+  test("with secrets on and the runner off, serves 30 tools and no hosted ones", async () => {
     enableSecrets()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(29)
+    expect(tools).toHaveLength(30)
     expect(client.getInstructions()).not.toContain("`mcp_servers`")
   })
 

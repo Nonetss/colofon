@@ -25,7 +25,9 @@ const apiFields = {
   title: z.string().nullable().describe("The document's info.title"),
   version: z.string().nullable().describe("The document's info.version"),
   operationCount: z.number(),
-  fetchedAt: z.string().describe("When the stored document was downloaded"),
+  fetchedAt: z
+    .string()
+    .describe("When the stored document was downloaded or written"),
   hasCredential: z.boolean().describe("Whether calls carry a credential"),
   allowWrite: z.boolean(),
   readTags: z
@@ -39,7 +41,10 @@ const apiFields = {
 
 const api = z.object({
   ...apiFields,
-  specUrl: z.string(),
+  specUrl: z
+    .string()
+    .nullable()
+    .describe("Where the document is downloaded from; null when written here"),
   baseUrl: z.string().nullable(),
   fetchError: z
     .string()
@@ -126,4 +131,7 @@ export const openApiOutput = {
   delete: z.object({ id: z.string(), success: z.boolean() }),
   operations: z.object({ operations: z.array(operation) }),
   share: api,
+  document: z.object({
+    text: z.string().describe("The written document, as it was written"),
+  }),
 }

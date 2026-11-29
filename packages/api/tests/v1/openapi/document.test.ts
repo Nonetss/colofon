@@ -359,3 +359,35 @@ describe("base URLs", () => {
     )
   })
 })
+
+describe("a written document", () => {
+  const written = (url: string) =>
+    JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "OTF", version: "1" },
+      servers: [{ url }],
+      paths: { "/ping": { get: {} } },
+    })
+
+  test("keeps an absolute server", () => {
+    const result = readDocument(written("https://otf.example/api/v2"), null)
+
+    expect(result.ok && result.read.serverUrl).toBe(
+      "https://otf.example/api/v2"
+    )
+  })
+
+  test("a relative server has nothing to resolve against", () => {
+    const result = readDocument(written("/api/v2"), null)
+
+    expect(result.ok && result.read.serverUrl).toBeNull()
+  })
+
+  test("a text that is not OpenAPI is refused without speaking of an address", () => {
+    expect(readDocument("hola", null)).toEqual({
+      ok: false,
+      message:
+        "El texto no es un documento OpenAPI (JSON o YAML con `openapi` o `swagger`)",
+    })
+  })
+})

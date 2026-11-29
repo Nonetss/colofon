@@ -4,6 +4,7 @@ import {
   type OpenApiCredential,
   openApi,
   openApiCredential,
+  openApiDocument,
 } from "@nonete/db/schema"
 import { and, eq } from "drizzle-orm"
 import type { z } from "zod"
@@ -41,8 +42,13 @@ import {
   type ReadDocument,
   readDocument,
   sameOrigin,
+  storableText,
 } from "#v1/openapi/document"
-import type { openApiInput } from "#v1/openapi/input"
+import {
+  MAX_DOCUMENT_BYTES,
+  ONE_SOURCE,
+  type openApiInput,
+} from "#v1/openapi/input"
 import { documentTags } from "#v1/openapi/operations"
 import type { openApiOutput } from "#v1/openapi/output"
 
@@ -51,9 +57,10 @@ import type { openApiOutput } from "#v1/openapi/output"
 // (`executor.ts`) alike: every write filters
 // by owner, so another user's API reads as not found, and a member of an
 // organization one is shared with only lists it, reads its operations and
-// calls it from the MCP. Saving an API downloads its document first, so a
-// URL that doesn't hold one is refused before anything is stored;
-// refreshing it keeps the stored document when the download fails. The
+// calls it from the MCP. A document comes from a URL or is written here.
+// Saving reads it first (downloading it, with a URL), so one that can't be
+// read is refused before anything is stored; refreshing a downloaded one
+// keeps the stored document when the download fails. The
 // credential's token, value or password goes in encrypted and never comes
 // out.
 
@@ -66,6 +73,14 @@ const NOT_FOUND = "API no encontrada"
 const DUPLICATE_NAME = "Ya tienes una API con ese nombre"
 const NO_BASE_URL =
   "El documento no declara ningún servidor: escribe la URL base de la API"
+const NO_ABSOLUTE_SERVER =
+  "El documento no declara ningún servidor con la dirección completa: escribe la URL base de la API"
+const TOO_LARGE = "El documento ocupa más de 10 MB"
+const NOT_DOWNLOADED =
+  "Esta API no tiene URL de la que descargar el documento: edítalo"
+const DOWNLOADED =
+  "El documento de esta API se descarga de su URL: no hay uno escrito aquí"
+const NO_SOURCE = "Da la URL del documento OpenAPI o el documento"
 
 function kindOf(kind: string): CredentialKind {
   if (isCredentialKind(kind)) return kind
@@ -351,12 +366,30 @@ async function fetchDocument(
 }
 
 /** The read document, or a refusal saying why it couldn't be stored. */
-function storedDocument(fetched: Fetched, baseUrl: string | null) {
+function storedDocument(
+  fetched: Fetched,
+  baseUrl: string | null,
+  noServer: string = NO_BASE_URL
+) {
   if (!fetched.ok) throw errors.BAD_REQUEST({ message: fetched.message })
   if (baseUrl === null && fetched.read.serverUrl === null) {
-    throw errors.BAD_REQUEST({ message: NO_BASE_URL })
+    throw errors.BAD_REQUEST({ message: noServer })
   }
   return fetched.read
+}
+
+/** A written document as stored: the text, and what reading it gives. */
+function writtenDocument(document: string, baseUrl: string | null) {
+  if (Buffer.byteLength(document) > MAX_DOCUMENT_BYTES) {
+    throw errors.BAD_REQUEST({ message: TOO_LARGE })
+  }
+  const text = storableText(document)
+  const read = storedDocument(
+    readDocument(text, null),
+    baseUrl,
+    NO_ABSOLUTE_SERVER
+  )
+  return { read, text }
 }
 
 function documentColumns(read: ReadDocument) {
@@ -466,22 +499,40 @@ async function writeCredential(
 }
 
 /**
- * The document columns an update writes: a new document when the spec URL
- * changed, else none, after checking the API still has a base URL.
+ * What an update writes of the document: the API's columns, and its written
+ * text: kept as it is, removed, or replaced.
+ */
+type DocumentChange = {
+  columns: Partial<
+    ReturnType<typeof documentColumns> & { specUrl: string | null }
+  >
+  text: { kind: "keep" } | { kind: "remove" } | { kind: "write"; text: string }
+}
+
+/**
+ * The document an update writes: a new one when one was written or the spec
+ * URL changed, else none, after checking the API still has a base URL.
  */
 async function documentAfter(
   input: UpdateInput,
   current: OpenApi,
   secret: ApiCredentialSecret | null,
   options: DownloadOptions
-): Promise<Partial<ReturnType<typeof documentColumns>>> {
+): Promise<DocumentChange> {
   const baseUrl = baseUrlAfter(input.baseUrl, current)
+  if (input.document !== undefined) {
+    const written = writtenDocument(input.document, baseUrl)
+    return {
+      columns: { ...documentColumns(written.read), specUrl: null },
+      text: { kind: "write", text: written.text },
+    }
+  }
   const specUrl = input.specUrl
   if (specUrl === undefined || specUrl === current.specUrl) {
     if (baseUrl === null && current.serverUrl === null) {
       throw errors.BAD_REQUEST({ message: NO_BASE_URL })
     }
-    return {}
+    return { columns: {}, text: { kind: "keep" } }
   }
   const fetched = await fetchDocument(
     {
@@ -492,7 +543,33 @@ async function documentAfter(
     },
     options
   )
-  return documentColumns(storedDocument(fetched, baseUrl))
+  return {
+    columns: {
+      ...documentColumns(storedDocument(fetched, baseUrl)),
+      specUrl,
+    },
+    text: { kind: "remove" },
+  }
+}
+
+/** Writes `change` to the written text of the API `apiId` inside `tx`. */
+async function writeText(
+  tx: Tx,
+  apiId: string,
+  change: DocumentChange["text"]
+): Promise<void> {
+  if (change.kind === "keep") return
+  if (change.kind === "remove") {
+    await tx.delete(openApiDocument).where(eq(openApiDocument.apiId, apiId))
+    return
+  }
+  await tx
+    .insert(openApiDocument)
+    .values({ apiId, text: change.text })
+    .onConflictDoUpdate({
+      target: openApiDocument.apiId,
+      set: { text: change.text, updatedAt: new Date() },
+    })
 }
 
 /**
@@ -552,6 +629,35 @@ function readTagsAfter(
   return { readTags: keptReadTags(current.readTags, document) }
 }
 
+/** A new API's document: the written one, or the one at its URL. */
+async function newDocument(
+  input: z.infer<typeof openApiInput.create>,
+  options: DownloadOptions
+) {
+  if (input.document !== undefined) {
+    const written = writtenDocument(input.document, input.baseUrl)
+    return { ...written, specUrl: null }
+  }
+  const specUrl = input.specUrl
+  if (specUrl === undefined) {
+    throw errors.BAD_REQUEST({ message: NO_SOURCE })
+  }
+  const fetched = await fetchDocument(
+    {
+      specUrl,
+      knownBaseUrl: input.baseUrl,
+      secret: input.credential,
+      name: input.name,
+    },
+    options
+  )
+  return {
+    read: storedDocument(fetched, input.baseUrl),
+    text: null,
+    specUrl,
+  }
+}
+
 export async function createApi(
   userId: string,
   input: z.infer<typeof openApiInput.create>,
@@ -559,18 +665,7 @@ export async function createApi(
 ) {
   await assertNameFree(userId, input.name, null)
   const secret = input.credential
-  const read = storedDocument(
-    await fetchDocument(
-      {
-        specUrl: input.specUrl,
-        knownBaseUrl: input.baseUrl,
-        secret,
-        name: input.name,
-      },
-      options
-    ),
-    input.baseUrl
-  )
+  const { read, text, specUrl } = await newDocument(input, options)
   return await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(openApi)
@@ -578,7 +673,7 @@ export async function createApi(
         userId,
         name: input.name,
         description: input.description,
-        specUrl: input.specUrl,
+        specUrl,
         baseUrl: input.baseUrl,
         allowWrite: input.allowWrite,
         readTags: checkedReadTags(input.readTags, read.document),
@@ -586,6 +681,7 @@ export async function createApi(
       })
       .returning()
     const api = writtenRow(row)
+    if (text !== null) await writeText(tx, api.id, { kind: "write", text })
     if (secret === null) return toApi(api, null, [])
     return toApi(api, await insertCredential(tx, api, secret), [])
   })
@@ -621,13 +717,12 @@ export async function updateApi(
         ...(input.description !== undefined && {
           description: input.description,
         }),
-        ...(input.specUrl !== undefined && { specUrl: input.specUrl }),
         ...(input.baseUrl !== undefined && { baseUrl: input.baseUrl }),
         ...(input.allowWrite !== undefined && {
           allowWrite: input.allowWrite,
         }),
-        ...readTagsAfter(input, current, fetched.document),
-        ...fetched,
+        ...readTagsAfter(input, current, fetched.columns.document),
+        ...fetched.columns,
         // Always written, so an update that only changes the credential
         // still has a value to set.
         updatedAt: new Date(),
@@ -635,6 +730,7 @@ export async function updateApi(
       .where(and(eq(openApi.id, current.id), eq(openApi.userId, userId)))
       .returning()
     const api = writtenRow(row)
+    await writeText(tx, api.id, fetched.text)
     const credential = await writeCredential(
       tx,
       api,
@@ -651,6 +747,9 @@ export async function refreshApi(
   options: DownloadOptions = DEFAULT_DOWNLOAD_OPTIONS
 ) {
   const current = await findOwned(userId, input.id)
+  if (current.specUrl === null) {
+    throw errors.CONFLICT({ message: NOT_DOWNLOADED })
+  }
   const fetched = await fetchDocument(
     {
       specUrl: current.specUrl,
@@ -670,6 +769,20 @@ export async function refreshApi(
     current.credential,
     organizationsOf(current.shares)
   )
+}
+
+/** The text of one of `userId`'s written documents. */
+export async function documentOfApi(userId: string, id: string) {
+  const row = await db.query.openApi.findFirst({
+    where: { id, userId },
+    with: { writtenDocument: true },
+  })
+  const current = assertFound(row, NOT_FOUND)
+  if (current.specUrl !== null) {
+    throw errors.CONFLICT({ message: DOWNLOADED })
+  }
+  const written = assertFound(current.writtenDocument, NOT_FOUND)
+  return { text: written.text }
 }
 
 export async function deleteApi(
@@ -692,7 +805,7 @@ function newCredentialOf(
   return mergedSecret(credential, null)
 }
 
-/** The fields `api_save` may write; `specUrl` is needed to create. */
+/** The fields `api_save` may write; creating needs a document or its URL. */
 export type SaveApiInput = Omit<UpdateInput, "id" | "name"> & { name: string }
 
 /**
@@ -704,6 +817,10 @@ export async function saveApiByName(
   input: SaveApiInput,
   options: DownloadOptions = DEFAULT_DOWNLOAD_OPTIONS
 ) {
+  // The procedures' schemas refuse this; `api_save` comes straight here.
+  if (input.specUrl !== undefined && input.document !== undefined) {
+    throw errors.BAD_REQUEST({ message: ONE_SOURCE })
+  }
   const existing = await db.query.openApi.findFirst({
     where: { userId, name: input.name },
   })
@@ -714,9 +831,9 @@ export async function saveApiByName(
       api: await updateApi(userId, { ...changes, id: existing.id }, options),
     }
   }
-  if (input.specUrl === undefined) {
+  if (input.specUrl === undefined && input.document === undefined) {
     throw errors.BAD_REQUEST({
-      message: `No tienes ninguna API llamada ${input.name}: para crearla, da la URL de su documento OpenAPI (specUrl)`,
+      message: `No tienes ninguna API llamada ${input.name}: para crearla, da la URL de su documento OpenAPI (specUrl) o el documento (document)`,
     })
   }
   const api = await createApi(
@@ -725,6 +842,7 @@ export async function saveApiByName(
       name: input.name,
       description: input.description ?? null,
       specUrl: input.specUrl,
+      document: input.document,
       baseUrl: input.baseUrl ?? null,
       credential: newCredentialOf(input.credential),
       allowWrite: input.allowWrite ?? false,
@@ -735,9 +853,14 @@ export async function saveApiByName(
   return { created: true, api }
 }
 
+/** The caller's API `name`, or the refusal saying they have none. */
+export async function ownedApiByName(userId: string, name: string) {
+  const existing = await db.query.openApi.findFirst({ where: { userId, name } })
+  return assertFound(existing, `No tienes ninguna API llamada ${name}`)
+}
+
 /** Deletes the caller's API `name`, with its credential and shares. */
 export async function deleteApiByName(userId: string, name: string) {
-  const existing = await db.query.openApi.findFirst({ where: { userId, name } })
-  const found = assertFound(existing, `No tienes ninguna API llamada ${name}`)
+  const found = await ownedApiByName(userId, name)
   return await deleteApi(userId, { id: found.id })
 }

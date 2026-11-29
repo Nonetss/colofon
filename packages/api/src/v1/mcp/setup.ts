@@ -57,6 +57,7 @@ export const MCP_OPENAPI_TOOL_NAMES = [
   "api_upload",
   "api_save",
   "api_delete",
+  "api_document",
 ] as const
 
 /**

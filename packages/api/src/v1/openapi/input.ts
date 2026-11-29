@@ -25,6 +25,21 @@ export const specUrl = httpUrl
   .max(2048)
   .describe("Absolute http(s) URL of the API's OpenAPI document, JSON or YAML")
 
+/** The largest document, written or downloaded. */
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+
+export const documentText = z
+  .string()
+  .min(1)
+  // In characters here; the store measures the bytes.
+  .max(MAX_DOCUMENT_BYTES)
+  .describe(
+    "The OpenAPI document itself (3.0, 3.1 or Swagger 2.0, JSON or YAML), stored on the platform instead of downloaded from specUrl"
+  )
+
+export const ONE_SOURCE =
+  "Da la URL del documento o el documento, una de las dos cosas"
+
 export const baseUrl = httpUrl
   .max(2048)
   .refine((value) => !value.includes("?") && !value.includes("#"), {
@@ -200,27 +215,47 @@ export const readTags = z
 const id = z.uuid().describe("Id of one of the caller's APIs")
 
 export const openApiInput = {
-  create: z.object({
-    name,
-    description: description.default(null),
-    specUrl,
-    baseUrl: baseUrl.default(null),
-    credential: credentialCreate.nullable().default(null),
-    allowWrite: allowWrite.default(false),
-    readTags: readTags.default([]),
-  }),
-  update: z.object({
-    id,
-    name: name.optional(),
-    description: description.optional(),
-    specUrl: specUrl
-      .optional()
-      .describe("A new document URL; the document is downloaded again"),
-    baseUrl: baseUrl.optional(),
-    credential: credentialUpdate.optional(),
-    allowWrite: allowWrite.optional(),
-    readTags: readTags.optional(),
-  }),
+  create: z
+    .object({
+      name,
+      description: description.default(null),
+      specUrl: specUrl.optional(),
+      document: documentText.optional(),
+      baseUrl: baseUrl.default(null),
+      credential: credentialCreate.nullable().default(null),
+      allowWrite: allowWrite.default(false),
+      readTags: readTags.default([]),
+    })
+    .refine(
+      (value) =>
+        (value.specUrl === undefined) !== (value.document === undefined),
+      { message: ONE_SOURCE, path: ["specUrl"] }
+    ),
+  update: z
+    .object({
+      id,
+      name: name.optional(),
+      description: description.optional(),
+      specUrl: specUrl
+        .optional()
+        .describe(
+          "A new document URL; the document is downloaded again, replacing a written one"
+        ),
+      document: documentText
+        .optional()
+        .describe(
+          "A new document, written here; it replaces the stored one or the document URL"
+        ),
+      baseUrl: baseUrl.optional(),
+      credential: credentialUpdate.optional(),
+      allowWrite: allowWrite.optional(),
+      readTags: readTags.optional(),
+    })
+    .refine(
+      (value) => value.specUrl === undefined || value.document === undefined,
+      { message: ONE_SOURCE, path: ["specUrl"] }
+    ),
+  document: z.object({ id }),
   delete: z.object({ id }),
   refresh: z.object({ id }),
   operations: z.object({

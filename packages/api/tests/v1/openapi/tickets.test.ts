@@ -9,6 +9,7 @@ import {
 
 function ticket(userId = "user-id") {
   return {
+    kind: "call" as const,
     userId,
     apiId: "api-id",
     input: { address: "archivo", operation: "uploadDocument" },

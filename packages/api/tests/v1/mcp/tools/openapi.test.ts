@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import {
   apiDeleteTool,
+  apiDocumentTool,
   apiOperationsTool,
   apiOperationTool,
   apiSaveTool,
@@ -45,6 +46,8 @@ function access(overrides: Partial<OpenApiAccess["executor"]> = {}) {
     call: unused,
     upload: unused,
     save: unused,
+    saveByUpload: unused,
+    document: unused,
     remove: unused,
   }
   Object.assign(executor, overrides)
@@ -393,5 +396,78 @@ describe("apiUploadTool", () => {
 
     expect(result.isError).toBe(true)
     expect(text(result)).toBe("not used")
+  })
+})
+
+describe("api_save with a file", () => {
+  test("saves nothing and gives the command that sends the document", async () => {
+    const asked: unknown[] = []
+    const result = await apiSaveTool({
+      openapi: access({
+        saveByUpload: async (input) => {
+          asked.push(input)
+          return {
+            ok: true,
+            value: { ticket: "TICKET", expiresInSeconds: 300 },
+          }
+        },
+      }),
+      origin,
+      input: { name: "nas", uploadDocument: true },
+    })
+
+    expect(asked).toEqual([{ name: "nas" }])
+    expect(text(result)).toContain(
+      "curl -sS -H 'x-upload-ticket: TICKET' -T '/path/to/openapi.json' 'https://docs.example.org/mcp/upload'"
+    )
+  })
+
+  test("doesn't take a URL or a text as well", async () => {
+    const result = await apiSaveTool({
+      openapi: access(),
+      origin,
+      input: { name: "nas", uploadDocument: true, document: "openapi: 3.1.0" },
+    })
+
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain("don't give specUrl or document")
+  })
+})
+
+describe("api_document", () => {
+  test("shows a small document", async () => {
+    const result = await apiDocumentTool({
+      openapi: access({
+        document: async () => ({
+          ok: true,
+          value: { kind: "text", text: "openapi: 3.1.0" },
+        }),
+      }),
+      origin,
+      input: { name: "otf" },
+    })
+
+    expect(text(result)).toBe("openapi: 3.1.0")
+  })
+
+  test("gives the download command of a large one", async () => {
+    const result = await apiDocumentTool({
+      openapi: access({
+        document: async () => ({
+          ok: true,
+          value: {
+            kind: "download",
+            ticket: "TICKET",
+            expiresInSeconds: 300,
+          },
+        }),
+      }),
+      origin,
+      input: { name: "nas" },
+    })
+
+    expect(text(result)).toContain(
+      "curl -sS -H 'x-upload-ticket: TICKET' -o 'openapi.json' 'https://docs.example.org/mcp/upload'"
+    )
   })
 })

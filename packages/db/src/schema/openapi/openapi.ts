@@ -21,8 +21,9 @@ export type OpenApiCredentialPart = {
 
 /**
  * An HTTP API a user's agent may call, read from its OpenAPI document. The
- * document is stored as downloaded (upgraded to OpenAPI 3) so calls don't
- * depend on its host. Its credential, when it needs one, is its own row in
+ * document is downloaded from `specUrl`, or written on the platform (its
+ * text in `open_api_document`), and stored parsed (upgraded to OpenAPI 3) so
+ * calls don't depend on its host. Its credential, when it needs one, is its own row in
  * `open_api_credential`.
  */
 export const openApi = pgTable(
@@ -34,7 +35,8 @@ export const openApi = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     description: text("description"),
-    specUrl: text("spec_url").notNull(),
+    // Where the document is downloaded from; null when it is written here.
+    specUrl: text("spec_url"),
     // Overrides the document's servers when set.
     baseUrl: text("base_url"),
     allowWrite: boolean("allow_write").default(false).notNull(),
@@ -62,6 +64,23 @@ export const openApi = pgTable(
     uniqueIndex("open_api_userId_name_idx").on(table.userId, table.name),
   ]
 )
+
+/**
+ * The text of a document written on the platform, as its owner wrote it, to
+ * keep editing it. Only an API without `spec_url` has a row: it is the
+ * exception, megabytes long, and read only to be edited or downloaded.
+ */
+export const openApiDocument = pgTable("open_api_document", {
+  apiId: uuid("api_id")
+    .primaryKey()
+    .references(() => openApi.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date()),
+})
 
 /**
  * An organization an API is shared with: its members' agents can call it

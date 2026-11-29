@@ -18,6 +18,12 @@ import type { Level } from "pino"
 const MAX_REQUEST_BODY_BYTES = 1024 * 1024
 
 /**
+ * The limit of the procedures that take a written OpenAPI document: its
+ * 10 MB plus the escaping of a JSON string.
+ */
+export const MAX_DOCUMENT_BODY_BYTES = 25 * 1024 * 1024
+
+/**
  * Bun.serve closes a connection that sends nothing for 10 s (its default
  * `idleTimeout`), and oRPC pings event streams only every 15 s by default, so
  * a quiet stream (a cron run subscription) would be
@@ -81,11 +87,9 @@ export function loggingPlugin() {
  * `constructor.prototype` (400) before a procedure runs. Zod already drops
  * unknown keys, but not inside `z.record(...)` or `.passthrough()` inputs.
  */
-export function hardeningPlugins() {
+export function hardeningPlugins(maxBodySize = MAX_REQUEST_BODY_BYTES) {
   return [
-    new RequestLimitHandlerPlugin<Context>({
-      maxBodySize: MAX_REQUEST_BODY_BYTES,
-    }),
+    new RequestLimitHandlerPlugin<Context>({ maxBodySize }),
     new PrototypePollutionProtectionHandlerPlugin<Context>(),
   ]
 }

@@ -226,7 +226,7 @@ function embeddedDocument(text: string): Record<string, unknown> | null {
  * character, nor `jsonb` an unpaired surrogate, and published documents carry
  * them inside descriptions.
  */
-function storableText(text: string): string {
+export function storableText(text: string): string {
   return text.replaceAll("\u0000", "").toWellFormed()
 }
 
@@ -264,9 +264,14 @@ function documentIn(text: string): Record<string, unknown> | null {
 
 const NOT_OPENAPI =
   "La dirección no tiene un documento OpenAPI (JSON o YAML con `openapi` o `swagger`, o una página que lo lleve dentro)"
+const TEXT_NOT_OPENAPI =
+  "El texto no es un documento OpenAPI (JSON o YAML con `openapi` o `swagger`)"
 
 /** Why `value` is not a document this platform reads, or `null`. */
-function unsupportedReason(value: Record<string, unknown>): string | null {
+function unsupportedReason(
+  value: Record<string, unknown>,
+  notOpenApi: string
+): string | null {
   const openapi = value.openapi
   if (typeof openapi === "string") {
     if (openapi.startsWith("3.")) return null
@@ -277,7 +282,7 @@ function unsupportedReason(value: Record<string, unknown>): string | null {
   if (typeof swagger === "string" || typeof swagger === "number") {
     return `Versión de Swagger no admitida: ${swagger} (se admite 2.0)`
   }
-  return NOT_OPENAPI
+  return notOpenApi
 }
 
 function upgraded(value: Record<string, unknown>) {
@@ -307,10 +312,16 @@ function withVariableDefaults(url: string, variables: unknown): string {
   })
 }
 
+/** `url` against `specUrl`; a written document has none to resolve against. */
+function resolvedUrl(url: string, specUrl: string | null): URL {
+  if (specUrl === null) return new URL(url)
+  return new URL(url, specUrl)
+}
+
 /** The document's first server as an absolute http(s) URL, or `null`. */
 export function serverUrlOf(
   document: Record<string, unknown>,
-  specUrl: string
+  specUrl: string | null
 ): string | null {
   const servers = document.servers
   if (!Array.isArray(servers)) return null
@@ -320,7 +331,7 @@ export function serverUrlOf(
   if (url === null) return null
   const filled = withVariableDefaults(url, first.variables)
   try {
-    const resolved = new URL(filled, specUrl)
+    const resolved = resolvedUrl(filled, specUrl)
     if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
       return null
     }
@@ -332,12 +343,21 @@ export function serverUrlOf(
   }
 }
 
-/** Reads a downloaded document, upgraded to OpenAPI 3.1. */
-export function readDocument(text: string, specUrl: string): ReadResult {
+function notOpenApiFor(specUrl: string | null): string {
+  if (specUrl === null) return TEXT_NOT_OPENAPI
+  return NOT_OPENAPI
+}
+
+/**
+ * Reads a document, upgraded to OpenAPI 3.1: one downloaded from `specUrl`,
+ * or, with `null`, one written on the platform.
+ */
+export function readDocument(text: string, specUrl: string | null): ReadResult {
+  const notOpenApi = notOpenApiFor(specUrl)
   const found = documentIn(text)
-  if (found === null) return { ok: false, message: NOT_OPENAPI }
+  if (found === null) return { ok: false, message: notOpenApi }
   const parsed = storableRecord(found)
-  const reason = unsupportedReason(parsed)
+  const reason = unsupportedReason(parsed, notOpenApi)
   if (reason !== null) return { ok: false, message: reason }
   const document = upgraded(parsed)
   if (document === null) {

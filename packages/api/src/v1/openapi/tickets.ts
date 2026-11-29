@@ -1,9 +1,12 @@
 import { createHash, randomBytes } from "node:crypto"
 import type { ApiCallInput } from "#v1/openapi/executor"
+import type { SaveApiInput } from "#v1/openapi/store"
 
-// The single-use tickets of `api_upload`: what a later upload may send, and
-// for whom. Kept in memory, by the ticket's hash: the backend is a single
-// instance, they last minutes and a restart only means asking again.
+// The single-use tickets of `/mcp/upload`: what a later request there may
+// do, and for whom: send a call's body (`api_upload`), send the document an
+// API is saved with (`api_save`) or download a written one (`api_document`).
+// Kept in memory, by the ticket's hash: the backend is a single instance,
+// they last minutes and a restart only means asking again.
 
 export const TICKET_TTL_MS = 5 * 60 * 1000
 
@@ -16,13 +19,21 @@ export type UploadInput = Pick<
   "address" | "operation" | "path" | "query" | "headers"
 >
 
-export type UploadTicket = {
-  userId: string
-  /** So another API saved under the same name can't take the ticket. */
-  apiId: string
-  input: UploadInput
-  expiresAt: number
-}
+/** A save without its document, which arrives with the upload. */
+export type UploadSaveInput = Omit<SaveApiInput, "specUrl" | "document">
+
+export type TicketGrant =
+  | {
+      kind: "call"
+      userId: string
+      /** So another API saved under the same name can't take the ticket. */
+      apiId: string
+      input: UploadInput
+    }
+  | { kind: "save"; userId: string; input: UploadSaveInput }
+  | { kind: "download"; userId: string; apiId: string }
+
+export type UploadTicket = TicketGrant & { expiresAt: number }
 
 // On `globalThis` so tickets survive `bun --hot` reloads.
 declare global {
@@ -53,7 +64,7 @@ function makeRoom(userId: string, now: number): void {
 }
 
 export function issueTicket(
-  ticket: Omit<UploadTicket, "expiresAt">,
+  ticket: TicketGrant,
   now: number = Date.now()
 ): string {
   makeRoom(ticket.userId, now)
