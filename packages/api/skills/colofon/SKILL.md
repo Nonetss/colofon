@@ -39,7 +39,7 @@ Pick the tool by what the service offers:
 
 | The service | Use |
 | --- | --- |
-| Is in `apis`: an HTTP API registered from its OpenAPI document | `api_operations`, `api_operation`, `api_call` |
+| Is in `apis`: an HTTP API registered from its OpenAPI document | `api_operations`, `api_operation`, `api_call`, and `api_upload` for a file |
 | Has an HTTP API but isn't registered, and `secrets` has its credential | `request` |
 | Is a machine you run commands on | `ssh` |
 | Is an MCP server installed on the site | `mcp_tools`, `mcp_call` |
@@ -52,6 +52,7 @@ Prefer a registered API to `request` for the same service: its operations are kn
 2. `api_operations` with the address lists its operations, at most 100: narrow a large API with `query` (id, path, summary or tag) or `tag`. On a read-only API, the operations it can't call are marked.
 3. `api_operation` describes one: its parameters, body and responses with their schemas.
 4. `api_call` calls it with `path`, `query`, `headers` and `body`. The request goes to the API's base URL with its key, which you never see and which is masked as `[credential:<api>]` in what comes back.
+5. To send a **file** or a binary body, which `api_call` can't, `api_upload` takes the same call without `body` and returns a `curl` command with a ticket that works once, for 5 minutes. Run it on the machine that has the file, replacing `/path/to/file` (and each `VALUE`); its output is the API's answer. `curl` builds the body, so add `-F` or `--form-string` arguments for more files or fields, and nothing else changes. At most 100 MB. Never put the file in a tool call, and never ask for the API's key to upload it yourself.
 
 - A read-only API calls `GET`, `HEAD` and `OPTIONS`, plus the operations with one of its **read tags**, whatever their method (an API whose reads are `POST`, such as `/read/*`). Anything else is refused before sending; allowing writing is the user's choice.
 - A missing required parameter or body, or a header or query parameter the key sets, is refused before sending, saying why.
