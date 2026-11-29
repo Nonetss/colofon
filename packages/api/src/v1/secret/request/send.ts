@@ -4,8 +4,22 @@ import type { RenderedRequest } from "#v1/secret/request/plan"
 // credentials elsewhere), a time budget for the whole exchange, and a body
 // read up to a cap, with the rest only counted.
 
+/** A fetch's init, with Bun's TLS options. */
+export type FetchInit = RequestInit & {
+  tls?: { rejectUnauthorized: boolean }
+}
+
 /** What `send` calls; `globalThis.fetch` outside tests. */
-export type FetchLike = (url: string, init: RequestInit) => Promise<Response>
+export type FetchLike = (url: string, init: FetchInit) => Promise<Response>
+
+/**
+ * What a request adds when its certificate must not be verified. Without
+ * keep-alive, so no request that must verify reuses the connection.
+ */
+export function tlsInit(unverified: boolean | undefined): FetchInit {
+  if (unverified !== true) return {}
+  return { tls: { rejectUnauthorized: false }, keepalive: false }
+}
 
 export type SendOptions = {
   fetch: FetchLike
@@ -44,6 +58,8 @@ export type SentResponse = {
 /** A rendered request, or one whose body is a file. */
 export type SendableRequest = Omit<RenderedRequest, "body"> & {
   body: string | Blob | undefined
+  /** Don't verify the certificate: only an API that allows it sets this. */
+  unverified?: boolean
 }
 
 export type SendResult =
@@ -178,6 +194,7 @@ export async function send(
       redirect: "manual",
       credentials: "omit",
       signal,
+      ...tlsInit(request.unverified),
     })
     const body = await bodyOf(response, request.method, options.maxBodyBytes)
     return {

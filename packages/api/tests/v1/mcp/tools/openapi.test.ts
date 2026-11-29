@@ -67,6 +67,7 @@ function access(overrides: Partial<OpenApiAccess["executor"]> = {}) {
           fetchedAt: "2026-01-01T00:00:00.000Z",
           hasCredential: true,
           allowWrite: false,
+          allowSelfSigned: true,
           readTags: ["read"],
           status: "credential-unreadable",
           lastUsedAt: null,
@@ -91,6 +92,7 @@ describe("apis", () => {
     expect(shown).toContain("reading methods only")
     expect(shown).toContain("plus any operation tagged read")
     expect(shown).toContain("Unusable:")
+    expect(shown).toContain("TLS certificate: not verified")
     expect(result.structuredContent).toMatchObject({
       apis: [{ address: "infra/metricas", ownerName: "Ana" }],
     })
@@ -203,6 +205,7 @@ describe("api_save and api_delete", () => {
               fetchedAt: "2026-01-01T00:00:00.000Z",
               hasCredential: true,
               allowWrite: false,
+              allowSelfSigned: false,
               readTags: [],
               status: "usable",
               lastUsedAt: null,
@@ -257,6 +260,7 @@ describe("api_save and api_delete", () => {
               fetchedAt: "2026-01-01T00:00:00.000Z",
               hasCredential: true,
               allowWrite: false,
+              allowSelfSigned: false,
               readTags: ["read"],
               status: "usable",
               lastUsedAt: null,

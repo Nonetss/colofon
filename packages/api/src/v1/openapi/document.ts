@@ -3,7 +3,7 @@ import { parse as parseYaml } from "yaml"
 import type { CredentialApplication } from "#v1/openapi/credential"
 import { countOperations } from "#v1/openapi/operations"
 import { createMasker } from "#v1/secret/request/mask"
-import type { FetchLike } from "#v1/secret/request/send"
+import { type FetchLike, tlsInit } from "#v1/secret/request/send"
 
 // An API's OpenAPI document: downloading it (with the API's credential only
 // when it goes to the API's own origin, and then without following
@@ -19,6 +19,8 @@ export type DownloadOptions = {
   maxBytes: number
   /** Redirects followed when no credential is sent. */
   maxRedirects: number
+  /** Don't verify the certificate of the spec URL's own origin. */
+  unverified?: boolean
 }
 
 export const DEFAULT_DOWNLOAD_OPTIONS: DownloadOptions = {
@@ -145,6 +147,8 @@ export async function downloadDocument(
         redirect: "manual",
         credentials: "omit",
         signal,
+        // A redirect to another origin is verified.
+        ...tlsInit(options.unverified === true && sameOrigin(url, specUrl)),
       })
       const location = response.headers.get("location")
       if (isRedirect(response.status) && location !== null) {

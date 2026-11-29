@@ -1,0 +1,1 @@
+ALTER TABLE "open_api" ADD COLUMN "allow_self_signed" boolean DEFAULT false NOT NULL;

@@ -391,3 +391,40 @@ describe("a written document", () => {
     })
   })
 })
+
+describe("an unverified certificate", () => {
+  const INSECURE = { rejectUnauthorized: false }
+
+  /** What each fetch of a download received as TLS options. */
+  async function tlsOf(unverified: boolean | undefined) {
+    const seen: unknown[] = []
+    const answers = [
+      new Response(null, {
+        status: 302,
+        headers: { location: "https://otro.example/openapi.json" },
+      }),
+      new Response("{}"),
+    ]
+    await downloadDocument(SPEC_URL, null, {
+      fetch: async (_url, init) => {
+        seen.push(init.tls)
+        const next = answers.shift()
+        if (next === undefined) throw new Error("no response queued")
+        return next
+      },
+      timeoutMs: 1000,
+      maxBytes: 1024,
+      maxRedirects: 1,
+      unverified,
+    })
+    return seen
+  }
+
+  test("is accepted on the spec URL's origin only", async () => {
+    expect(await tlsOf(true)).toEqual([INSECURE, undefined])
+  })
+
+  test("is verified unless asked otherwise", async () => {
+    expect(await tlsOf(undefined)).toEqual([undefined, undefined])
+  })
+})

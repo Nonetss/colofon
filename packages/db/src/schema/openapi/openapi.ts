@@ -40,6 +40,8 @@ export const openApi = pgTable(
     // Overrides the document's servers when set.
     baseUrl: text("base_url"),
     allowWrite: boolean("allow_write").default(false).notNull(),
+    // Its TLS certificate isn't verified, for a self-signed one.
+    allowSelfSigned: boolean("allow_self_signed").default(false).notNull(),
     // Tags of the document whose operations count as reading whatever their
     // method, so a read-only API can call them.
     readTags: text("read_tags").array().default([]).notNull(),

@@ -202,6 +202,12 @@ const allowWrite = z
   .boolean()
   .describe("Whether POST, PUT, PATCH and DELETE operations may be called")
 
+export const allowSelfSigned = z
+  .boolean()
+  .describe(
+    "Don't verify the TLS certificate of its calls and of its document's download, for a self-signed or incomplete one; the key could then be intercepted"
+  )
+
 export const readTags = z
   .array(z.string().min(1).max(200))
   .max(20)
@@ -224,6 +230,7 @@ export const openApiInput = {
       baseUrl: baseUrl.default(null),
       credential: credentialCreate.nullable().default(null),
       allowWrite: allowWrite.default(false),
+      allowSelfSigned: allowSelfSigned.default(false),
       readTags: readTags.default([]),
     })
     .refine(
@@ -249,6 +256,7 @@ export const openApiInput = {
       baseUrl: baseUrl.optional(),
       credential: credentialUpdate.optional(),
       allowWrite: allowWrite.optional(),
+      allowSelfSigned: allowSelfSigned.optional(),
       readTags: readTags.optional(),
     })
     .refine(

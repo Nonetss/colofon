@@ -392,6 +392,7 @@ export function openApiRow(overrides: Partial<OpenApiRow> = {}): OpenApiRow {
     specUrl: "https://api.tiempo.example/openapi.json",
     baseUrl: null,
     allowWrite: false,
+    allowSelfSigned: false,
     readTags: [],
     document: {
       openapi: "3.1.0",

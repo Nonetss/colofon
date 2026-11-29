@@ -394,7 +394,13 @@ export async function sendPreparedCall(
   const mask = createMasker(application?.masked ?? [], "credential")
 
   const sent = await send(
-    { method: operation.method, url: target.toString(), headers, body },
+    {
+      method: operation.method,
+      url: target.toString(),
+      headers,
+      body,
+      unverified: api.allowSelfSigned,
+    },
     options
   )
   await recordUse(api)

@@ -26,6 +26,7 @@ const grafana: OpenApiItem = {
   fetchedAt: "2026-01-01T00:00:00.000Z",
   hasCredential: true,
   allowWrite: false,
+  allowSelfSigned: false,
   readTags: [],
   status: "usable",
   lastUsedAt: null,
@@ -95,6 +96,7 @@ describe("a new API", () => {
       baseUrl: null,
       credential: null,
       allowWrite: false,
+      allowSelfSigned: false,
       readTags: [],
     })
     expect(
@@ -441,5 +443,24 @@ describe("a written document", () => {
         specUrl: "https://grafana.acme.lan/v2.json",
       }).specUrl
     ).toBe("https://grafana.acme.lan/v2.json")
+  })
+})
+
+describe("accepting an unverified certificate", () => {
+  test("is off on a new API and sent when turned on", () => {
+    expect(apiCreateInput(tiempo).allowSelfSigned).toBe(false)
+    expect(
+      apiCreateInput({ ...tiempo, allowSelfSigned: true }).allowSelfSigned
+    ).toBe(true)
+  })
+
+  test("an edit sends it only when it changes", () => {
+    const values = apiFormFrom(grafana)
+
+    expect(apiUpdateInput(grafana, values).allowSelfSigned).toBeUndefined()
+    expect(
+      apiUpdateInput(grafana, { ...values, allowSelfSigned: true })
+        .allowSelfSigned
+    ).toBe(true)
   })
 })

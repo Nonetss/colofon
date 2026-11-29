@@ -545,3 +545,25 @@ describe("requestUpload", () => {
     expect(result.message).toContain(message)
   })
 })
+
+describe("a call's certificate", () => {
+  test.each([
+    [true, { rejectUnauthorized: false }, false],
+    [false, undefined, undefined],
+  ])("with allowSelfSigned %p", async (allowSelfSigned, tls, keepalive) => {
+    queueOwn(apiRow({ allowSelfSigned }))
+    const seen: unknown[] = []
+    const options: SendOptions = {
+      fetch: async (_url, init) => {
+        seen.push([init.tls, init.keepalive])
+        return new Response("[]")
+      },
+      timeoutMs: 1000,
+      maxBodyBytes: 1024,
+    }
+
+    await executeApiCall(USER_ID, search, options)
+
+    expect(seen).toEqual([[tls, keepalive]])
+  })
+})

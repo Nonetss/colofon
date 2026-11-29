@@ -237,6 +237,41 @@ function CredentialFields({ form, keeps }: { form: Form; keeps: boolean }) {
   )
 }
 
+/** A switch with what turning it on means, as one clickable card. */
+function OptionCard({
+  id,
+  title,
+  description,
+  checked,
+  onChange,
+}: {
+  id: string
+  title: string
+  description: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <label
+      htmlFor={id}
+      className="flex cursor-pointer flex-col gap-1.5 rounded-lg border p-3 transition-colors hover:bg-muted/40 has-data-checked:border-foreground"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <Text variant="title">{title}</Text>
+        <Switch
+          id={id}
+          checked={checked}
+          onCheckedChange={onChange}
+          className="data-checked:bg-foreground"
+        />
+      </span>
+      <Text variant="compact" tone="muted">
+        {description}
+      </Text>
+    </label>
+  )
+}
+
 /** What the base URL field asks for, by where the document comes from. */
 function baseUrlHint(values: ApiFormValues): string {
   if (values.source === "document") {
@@ -391,6 +426,13 @@ export function ApiFormDialog({
             problem={errors.baseUrl}
             hint={baseUrlHint(values)}
           />
+          <OptionCard
+            id="api-self-signed"
+            title="Aceptar certificado sin verificar"
+            description="Para HTTPS autofirmado o con la cadena incompleta. Quien intercepte la conexión podría leer la API key: actívalo solo en una red de confianza."
+            checked={values.allowSelfSigned}
+            onChange={(checked) => form.set("allowSelfSigned", checked)}
+          />
         </FormSection>
 
         <FormSection title="Autenticación">
@@ -427,24 +469,13 @@ export function ApiFormDialog({
             </Select>
           </FormField>
           <CredentialFields form={form} keeps={keeps} />
-          <label
-            htmlFor="api-allow-write"
-            className="flex cursor-pointer flex-col gap-1.5 rounded-lg border p-3 transition-colors hover:bg-muted/40 has-data-checked:border-foreground"
-          >
-            <span className="flex items-center justify-between gap-2">
-              <Text variant="title">Permitir escritura</Text>
-              <Switch
-                id="api-allow-write"
-                checked={values.allowWrite}
-                onCheckedChange={(checked) => form.set("allowWrite", checked)}
-                className="data-checked:bg-foreground"
-              />
-            </span>
-            <Text variant="compact" tone="muted">
-              Sin ella, el agente solo puede llamar a operaciones GET, HEAD y
-              OPTIONS, y a las de sus etiquetas de lectura.
-            </Text>
-          </label>
+          <OptionCard
+            id="api-allow-write"
+            title="Permitir escritura"
+            description="Sin ella, el agente solo puede llamar a operaciones GET, HEAD y OPTIONS, y a las de sus etiquetas de lectura."
+            checked={values.allowWrite}
+            onChange={(checked) => form.set("allowWrite", checked)}
+          />
           <ApiReadTagsField
             api={api}
             value={values.readTags}

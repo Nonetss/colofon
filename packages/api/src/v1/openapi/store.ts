@@ -100,6 +100,7 @@ function apiFields(row: OpenApi, credential: OpenApiCredential | null) {
     fetchedAt: toIso(row.fetchedAt),
     hasCredential: credential !== null,
     allowWrite: row.allowWrite,
+    allowSelfSigned: row.allowSelfSigned,
     readTags: row.readTags,
     status: apiStatusOf(credential),
     lastUsedAt: toIsoOrNull(row.lastUsedAt),
@@ -337,6 +338,8 @@ type DocumentSource = {
   knownBaseUrl: string | null
   secret: ApiCredentialSecret | null
   name: string
+  /** Whether the API accepts a certificate that can't be verified. */
+  unverified: boolean
 }
 
 /** Downloads and reads the document at `source.specUrl`. */
@@ -350,11 +353,10 @@ async function fetchDocument(
     source.secret,
     source.name
   )
-  const downloaded = await downloadDocument(
-    source.specUrl,
-    application,
-    options
-  )
+  const downloaded = await downloadDocument(source.specUrl, application, {
+    ...options,
+    unverified: source.unverified,
+  })
   if (!downloaded.ok) {
     const held = source.secret !== null && application === null
     return {
@@ -412,6 +414,15 @@ function baseUrlAfter(
 ): string | null {
   if (update !== undefined) return update
   return current.baseUrl
+}
+
+/** Whether the API accepts an unverified certificate after an update. */
+function selfSignedAfter(
+  update: boolean | undefined,
+  current: OpenApi
+): boolean {
+  if (update !== undefined) return update
+  return current.allowSelfSigned
 }
 
 /** What an update does with the credential, decided before writing. */
@@ -540,6 +551,7 @@ async function documentAfter(
       knownBaseUrl: effectiveBaseUrl({ baseUrl, serverUrl: current.serverUrl }),
       secret,
       name: current.name,
+      unverified: selfSignedAfter(input.allowSelfSigned, current),
     },
     options
   )
@@ -648,6 +660,7 @@ async function newDocument(
       knownBaseUrl: input.baseUrl,
       secret: input.credential,
       name: input.name,
+      unverified: input.allowSelfSigned,
     },
     options
   )
@@ -676,6 +689,7 @@ export async function createApi(
         specUrl,
         baseUrl: input.baseUrl,
         allowWrite: input.allowWrite,
+        allowSelfSigned: input.allowSelfSigned,
         readTags: checkedReadTags(input.readTags, read.document),
         ...documentColumns(read),
       })
@@ -721,6 +735,9 @@ export async function updateApi(
         ...(input.allowWrite !== undefined && {
           allowWrite: input.allowWrite,
         }),
+        ...(input.allowSelfSigned !== undefined && {
+          allowSelfSigned: input.allowSelfSigned,
+        }),
         ...readTagsAfter(input, current, fetched.columns.document),
         ...fetched.columns,
         // Always written, so an update that only changes the credential
@@ -756,6 +773,7 @@ export async function refreshApi(
       knownBaseUrl: effectiveBaseUrl(current),
       secret: storedSecret(current.credential),
       name: current.name,
+      unverified: current.allowSelfSigned,
     },
     options
   )
@@ -846,6 +864,7 @@ export async function saveApiByName(
       baseUrl: input.baseUrl ?? null,
       credential: newCredentialOf(input.credential),
       allowWrite: input.allowWrite ?? false,
+      allowSelfSigned: input.allowSelfSigned ?? false,
       readTags: input.readTags ?? [],
     },
     options

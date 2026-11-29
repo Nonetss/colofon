@@ -30,6 +30,9 @@ const apiFields = {
     .describe("When the stored document was downloaded or written"),
   hasCredential: z.boolean().describe("Whether calls carry a credential"),
   allowWrite: z.boolean(),
+  allowSelfSigned: z
+    .boolean()
+    .describe("Whether its TLS certificate is not verified"),
   readTags: z
     .array(z.string())
     .describe(

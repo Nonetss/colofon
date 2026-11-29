@@ -138,6 +138,7 @@ const create = {
   baseUrl: null,
   credential: null,
   allowWrite: false,
+  allowSelfSigned: false,
   readTags: [],
 }
 

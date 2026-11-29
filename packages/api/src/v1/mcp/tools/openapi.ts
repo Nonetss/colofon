@@ -10,6 +10,7 @@ import type {
   UploadGrant,
 } from "#v1/openapi/executor"
 import {
+  allowSelfSigned,
   baseUrl as baseUrlInput,
   credentialUpdate,
   description as descriptionInput,
@@ -145,6 +146,11 @@ export const apiSaveInput = z.object({
     .describe(
       "Whether POST, PUT, PATCH and DELETE operations may be called; false for a new API unless set"
     ),
+  allowSelfSigned: allowSelfSigned
+    .optional()
+    .describe(
+      "True to skip verifying its TLS certificate (self-signed or incomplete chain), only when the user asks: the key could be intercepted; false for a new API unless set"
+    ),
   readTags: readTags
     .optional()
     .describe(
@@ -180,6 +186,7 @@ export const apisOutput = z.object({
       baseUrl: z.string().nullable(),
       operationCount: z.number(),
       allowWrite: z.boolean(),
+      allowSelfSigned: z.boolean(),
       readTags: z
         .array(z.string())
         .describe(
@@ -217,6 +224,7 @@ type ListedApi = {
   baseUrl: string | null
   operationCount: number
   allowWrite: boolean
+  allowSelfSigned: boolean
   readTags: string[]
   status: string
   sharedBy: {
@@ -235,6 +243,7 @@ function fromOwn(api: OwnApi): ListedApi {
     baseUrl: api.effectiveBaseUrl,
     operationCount: api.operationCount,
     allowWrite: api.allowWrite,
+    allowSelfSigned: api.allowSelfSigned,
     readTags: api.readTags,
     status: api.status,
     sharedBy: null,
@@ -251,6 +260,7 @@ function fromShared(api: SharedApi): ListedApi {
     baseUrl: api.effectiveBaseUrl,
     operationCount: api.operationCount,
     allowWrite: api.allowWrite,
+    allowSelfSigned: api.allowSelfSigned,
     readTags: api.readTags,
     status: api.status,
     sharedBy: {
@@ -262,6 +272,8 @@ function fromShared(api: SharedApi): ListedApi {
     },
   }
 }
+
+const UNVERIFIED = "TLS certificate: not verified"
 
 const STATUS_TEXT: Record<string, string> = {
   "credential-unreadable":
@@ -292,6 +304,7 @@ function apiBlock(api: ListedApi): string[] {
     `- Operations: ${api.operationCount}`,
     `- Methods: ${methodsText(api.allowWrite, api.readTags)}`
   )
+  if (api.allowSelfSigned) lines.push(`- ${UNVERIFIED}`)
   const unusable = STATUS_TEXT[api.status]
   if (unusable !== undefined) lines.push(`- Unusable: ${unusable}`)
   return lines
@@ -307,6 +320,7 @@ function structuredOf(api: ListedApi) {
     baseUrl: api.baseUrl,
     operationCount: api.operationCount,
     allowWrite: api.allowWrite,
+    allowSelfSigned: api.allowSelfSigned,
     readTags: api.readTags,
     status: api.status,
   }
@@ -588,6 +602,7 @@ export function savedText(saved: SavedApi): string {
     `- Key: ${keyLine(api.credential)}`,
     `- Methods: ${methodsText(api.allowWrite, api.readTags)}`,
   ]
+  if (api.allowSelfSigned) lines.push(`- ${UNVERIFIED}`)
   if (api.fetchError !== null) {
     lines.push(`- Last refresh failed: ${api.fetchError}`)
   }

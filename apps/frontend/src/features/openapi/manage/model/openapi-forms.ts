@@ -91,6 +91,7 @@ export interface ApiFormValues {
   password: string
   parts: PartFormValues[]
   allowWrite: boolean
+  allowSelfSigned: boolean
   /** The read tags, comma-separated as typed. */
   readTags: string
   organizationIds: string[]
@@ -113,6 +114,7 @@ export function emptyApiForm(): ApiFormValues {
     password: "",
     parts: [emptyPart()],
     allowWrite: false,
+    allowSelfSigned: false,
     readTags: "",
     organizationIds: [],
   }
@@ -156,6 +158,7 @@ export function apiFormFrom(api: OpenApiItem): ApiFormValues {
     username: api.credential?.username ?? "",
     parts: storedPartRows(api),
     allowWrite: api.allowWrite,
+    allowSelfSigned: api.allowSelfSigned,
     readTags: api.readTags.join(", "),
     organizationIds: api.organizations.map((each) => each.id),
   }
@@ -430,6 +433,7 @@ export function apiCreateInput(values: ApiFormValues): OpenApiCreateInput {
     baseUrl: orNull(values.baseUrl),
     credential: credentialOf(values),
     allowWrite: values.allowWrite,
+    allowSelfSigned: values.allowSelfSigned,
     readTags: readTagsOf(values.readTags),
   }
 }
@@ -512,6 +516,9 @@ export function apiUpdateInput(
   const credential = credentialUpdate(api, values)
   if (credential !== undefined) input.credential = credential
   if (values.allowWrite !== api.allowWrite) input.allowWrite = values.allowWrite
+  if (values.allowSelfSigned !== api.allowSelfSigned) {
+    input.allowSelfSigned = values.allowSelfSigned
+  }
   const readTags = readTagsOf(values.readTags)
   if (readTagsText(readTags) !== readTagsText(api.readTags)) {
     input.readTags = readTags

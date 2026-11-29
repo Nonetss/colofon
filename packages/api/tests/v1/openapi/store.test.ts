@@ -168,6 +168,7 @@ const WRITTEN = {
   baseUrl: null,
   credential: null,
   allowWrite: false,
+  allowSelfSigned: false,
   readTags: [],
 }
 
@@ -356,5 +357,53 @@ describe("api_document's read", () => {
       ok: false,
       message: "No tienes ninguna API llamada infra/metricas",
     })
+  })
+})
+
+describe("an API that accepts an unverified certificate", () => {
+  test("downloads its document without verifying and stores the choice", async () => {
+    fakeDb.queue("select", [])
+    fakeDb.queue("insert", [openApiRow({ allowSelfSigned: true })])
+    const seen: unknown[] = []
+
+    await createApi(
+      USER_ID,
+      {
+        name: "ovh",
+        description: null,
+        specUrl: SPEC_URL,
+        baseUrl: null,
+        credential: null,
+        allowWrite: false,
+        allowSelfSigned: true,
+        readTags: [],
+      },
+      {
+        fetch: async (_url, init) => {
+          seen.push(init.tls)
+          return new Response(JSON.stringify(DOCUMENT))
+        },
+        timeoutMs: 1000,
+        maxBytes: 1024 * 1024,
+        maxRedirects: 0,
+      }
+    )
+
+    expect(seen).toEqual([{ rejectUnauthorized: false }])
+    expect(stored("insert", "values")).toMatchObject({ allowSelfSigned: true })
+  })
+
+  test("an edit can turn it off", async () => {
+    const current = openApiRow({ allowSelfSigned: true })
+    fakeDb.queue("query.openApi.findFirst", {
+      ...current,
+      credential: null,
+      shares: [],
+    })
+    fakeDb.queue("update", [current])
+
+    await updateApi(USER_ID, { id: current.id, allowSelfSigned: false })
+
+    expect(stored("update", "set")).toMatchObject({ allowSelfSigned: false })
   })
 })
