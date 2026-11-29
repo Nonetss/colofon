@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { DocsSkill } from "@nonete/api/v1/docs/llm-text"
+import type { DocsSkill } from "@nonete/api/v1/docs/text/llm-text"
 import {
   skillArchiveResponse,
   skillFileResponse,

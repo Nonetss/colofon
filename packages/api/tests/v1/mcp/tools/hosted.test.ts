@@ -8,7 +8,7 @@ import {
   mcpServersTool,
   mcpToolsTool,
 } from "#v1/mcp/tools/hosted"
-import type { CallInput } from "#v1/mcp-server/executor"
+import type { CallInput } from "#v1/mcp-server/mcp/executor"
 
 const origin = "https://docs.example.org"
 

@@ -1,8 +1,8 @@
 import { openapi } from "@orpc/openapi"
 import { publicProcedure } from "#index"
-import { skillsHandler } from "#v1/content/runtime"
 import { skillsInput } from "#v1/skills/input"
 import { skillsOutput } from "#v1/skills/output"
+import { skillsHandler } from "#v1/skills/runtime"
 
 const tags = ["Skills"]
 

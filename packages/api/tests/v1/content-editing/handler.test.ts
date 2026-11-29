@@ -27,7 +27,7 @@ import {
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
-import type { StoredRepository } from "#v1/content/reader"
+import type { StoredRepository } from "#v1/content/clones/reader"
 import {
   createContentEditingHandler,
   pushFailureMessage,

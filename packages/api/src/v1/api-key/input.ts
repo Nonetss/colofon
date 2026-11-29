@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { searchLimit, searchQuery } from "#shared/search"
+import { searchLimit, searchQuery } from "#shared/lists/search"
 
 export const apiKeyInput = {
   create: z.object({

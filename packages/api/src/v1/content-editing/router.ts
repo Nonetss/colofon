@@ -1,8 +1,8 @@
 import { openapi } from "@orpc/openapi"
 import { protectedProcedure } from "#index"
-import { contentEditingHandler } from "#v1/content/runtime"
 import { contentEditingInput } from "#v1/content-editing/input"
 import { contentEditingOutput } from "#v1/content-editing/output"
+import { contentEditingHandler } from "#v1/content-editing/runtime"
 
 // Reading a content repository's source and committing to it. Open to API
 // keys on purpose: the MCP's editing tools call them. Who may edit what is

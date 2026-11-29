@@ -1,8 +1,8 @@
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { z } from "zod"
-import type { DocsSkill } from "#v1/docs/llm-text"
-import { errorResult, isMissing, textResult } from "#v1/mcp/results"
-import type { ToolScope } from "#v1/mcp/scope"
+import type { DocsSkill } from "#v1/docs/text/llm-text"
+import { errorResult, isMissing, textResult } from "#v1/mcp/shared/results"
+import type { ToolScope } from "#v1/mcp/shared/scope"
 
 // The skills tools: what skills the caller can install, and one skill's
 // SKILL.md or one of its files, read through `v1.skills` as the caller.

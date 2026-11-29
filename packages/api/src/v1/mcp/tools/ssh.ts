@@ -1,18 +1,43 @@
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { z } from "zod"
-import type { SshRunResult } from "#lib/ssh"
+import {
+  defaultSshClient,
+  type SshClient,
+  type SshRunResult,
+} from "#lib/ssh/client"
 import type { AppRouterClient } from "#router"
-import { errorResult, textResult } from "#v1/mcp/results"
-import type { SshCommandInput } from "#v1/ssh-server/execute"
-import type { SshExecutor } from "#v1/ssh-server/executor"
+import { errorResult, textResult } from "#v1/mcp/shared/results"
+import {
+  createSshGroupExecutor,
+  type SshGroupExecutor,
+} from "#v1/ssh-group/mcp/executor"
 import { hostKeyFingerprint, name as serverName } from "#v1/ssh-server/input"
+import type { SshCaller, SshCommandInput } from "#v1/ssh-server/mcp/command"
+import {
+  createSshServerExecutor,
+  type SshServerExecutor,
+} from "#v1/ssh-server/mcp/executor"
 
 // The MCP's SSH tools. `ssh_servers` and `ssh_credentials` read through the
 // `v1.sshServer`, `v1.sshGroup` and `v1.sshCredential` lists as the caller,
-// like every other tool. The writes and `ssh` run the executor bound to the
-// caller (`v1/ssh-server/executor.ts`): their procedures need a browser
-// session, and an agent may save servers and groups but never credentials
-// or shares.
+// like every other tool. The writes and `ssh` run the executors bound to
+// the caller (`v1/ssh-server/mcp/executor.ts`, `v1/ssh-group/mcp/executor.ts`):
+// their procedures need a browser session, and an agent may save servers
+// and groups but never credentials or shares.
+
+/** The SSH tools' writes and `ssh`, bound to one caller. */
+export type SshExecutor = SshServerExecutor & SshGroupExecutor
+
+/** The server and group executors of `caller`, as the SSH tools take them. */
+export function createSshExecutor(
+  caller: SshCaller,
+  client: SshClient = defaultSshClient
+): SshExecutor {
+  return {
+    ...createSshServerExecutor(caller, client),
+    ...createSshGroupExecutor(caller.userId),
+  }
+}
 
 /** What the SSH tools get: the caller's lists and their bound executor. */
 export type SshAccess = {

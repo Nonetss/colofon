@@ -28,7 +28,7 @@ import {
   type RepositoryStore,
   readerRoutesOf,
   type StoredRepository,
-} from "#v1/content/reader"
+} from "#v1/content/clones/reader"
 import type { docsInput } from "#v1/docs/input"
 import type { DocsHastContent, DocsNavNode, docsOutput } from "#v1/docs/output"
 

@@ -11,7 +11,7 @@ import {
   MAX_OPERATION_TEXT,
   type OpenApiAccess,
 } from "#v1/mcp/tools/openapi"
-import type { Operation } from "#v1/openapi/operations"
+import type { Operation } from "#v1/openapi/document/operations"
 
 const origin = "https://docs.example.org"
 

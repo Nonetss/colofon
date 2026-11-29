@@ -23,9 +23,9 @@ import type { z } from "zod"
 
 import type { Context } from "#context"
 import { errors } from "#errors"
-import { toIso } from "#shared/dates"
-import { assertFound } from "#shared/not-found"
-import { INVITATION_TTL_MS, ROLE_NAMES } from "#shared/organization"
+import { INVITATION_TTL_MS, ROLE_NAMES } from "#shared/organizations/rules"
+import { toIso } from "#shared/procedures/dates"
+import { assertFound } from "#shared/procedures/not-found"
 import type { myOrganizationInput } from "#v1/my-organization/input"
 import type { myOrganizationOutput } from "#v1/my-organization/output"
 

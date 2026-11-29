@@ -5,16 +5,18 @@ import { asc, eq, lt, or } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
-import { secretsEnabled } from "#lib/cipher"
-import { defaultSshClient, type SshClient } from "#lib/ssh"
-import { toIso } from "#shared/dates"
+import { secretsEnabled } from "#lib/crypto/cipher"
+import { defaultSshClient, type SshClient } from "#lib/ssh/client"
 import {
   decodeKeysetCursor,
   encodeKeysetCursor,
   paginate,
-} from "#shared/pagination"
-import { requireUserId } from "#shared/session"
-import { assertSshEnabled } from "#v1/ssh-credential/sharing"
+} from "#shared/lists/pagination"
+import { toIso } from "#shared/procedures/dates"
+import { requireUserId } from "#shared/procedures/session"
+import { assertSshEnabled } from "#shared/ssh/credential-sharing"
+import type { sshServerInput } from "#v1/ssh-server/input"
+import type { sshServerOutput } from "#v1/ssh-server/output"
 import {
   type AvailableCredential,
   credentialsAvailableTo,
@@ -23,9 +25,7 @@ import {
   sharedServerAddress,
   sharedServersOf,
   statusOf,
-} from "#v1/ssh-server/access"
-import type { sshServerInput } from "#v1/ssh-server/input"
-import type { sshServerOutput } from "#v1/ssh-server/output"
+} from "#v1/ssh-server/store/access"
 import {
   assertCredentialAvailable,
   assertServerNameFree,
@@ -37,13 +37,13 @@ import {
   scanHostKeyOf,
   toServer,
   updateServer,
-} from "#v1/ssh-server/store"
+} from "#v1/ssh-server/store/servers"
 
 // The caller's own SSH servers, from the browser: every write is the
 // caller's (another user's server reads as not found), and the servers of
 // groups shared with the caller are only listed. Agents save and delete
-// servers through the MCP's tools instead (`store.ts`), and run commands on
-// them with `ssh` (`execute.ts`).
+// servers through the MCP's tools instead (`store/servers.ts`), and run
+// commands on them with `ssh` (`mcp/command.ts`).
 
 type SharedServerOutput = z.infer<typeof sshServerOutput.sharedServer>
 type UsageEntry = z.infer<typeof sshServerOutput.usage>["entries"][number]

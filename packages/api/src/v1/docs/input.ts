@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { searchLimit, searchQuery } from "#shared/search"
+import { searchLimit, searchQuery } from "#shared/lists/search"
 
 const repository = z
   .string()

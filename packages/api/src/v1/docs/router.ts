@@ -1,8 +1,8 @@
 import { openapi } from "@orpc/openapi"
 import { protectedProcedure } from "#index"
-import { docsHandler } from "#v1/content/runtime"
 import { docsInput } from "#v1/docs/input"
 import { docsOutput } from "#v1/docs/output"
+import { docsHandler } from "#v1/docs/runtime"
 
 const tags = ["Docs"]
 

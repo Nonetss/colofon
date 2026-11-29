@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, test } from "bun:test"
 import { type FakeDbCall, secretRow, stepArgs } from "@nonete/db/testing"
-import { encryptValues } from "#lib/cipher"
+import { encryptValues } from "#lib/crypto/cipher"
+import type { FetchLike, SendOptions } from "#lib/http/send"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { executeRequest, type RequestCaller } from "#v1/secret/request/execute"
-import type { FetchLike, SendOptions } from "#v1/secret/request/send"
 
 const KEY = Buffer.alloc(32, 7).toString("base64")
 const caller: RequestCaller = { userId: "user-id", apiKeyId: "key-1" }

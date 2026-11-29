@@ -5,8 +5,8 @@ import { fakeDb } from "#tests/fixtures/db"
 import {
   createHostedExecutor,
   type HostedCaller,
-} from "#v1/mcp-server/executor"
-import type { RunnerClient } from "#v1/mcp-server/runner"
+} from "#v1/mcp-server/mcp/executor"
+import type { RunnerClient } from "#v1/mcp-server/runner/client"
 
 const admin: HostedCaller = {
   id: "admin-id",

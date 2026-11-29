@@ -4,10 +4,10 @@ import { eq } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
-import { secretsEnabled } from "#lib/cipher"
-import { ownersOrganizations } from "#shared/organization-shares"
-import { requireUserId } from "#shared/session"
-import { assertSshEnabled } from "#v1/ssh-credential/sharing"
+import { secretsEnabled } from "#lib/crypto/cipher"
+import { ownersOrganizations } from "#shared/organizations/shares"
+import { requireUserId } from "#shared/procedures/session"
+import { assertSshEnabled } from "#shared/ssh/credential-sharing"
 import type { sshGroupInput } from "#v1/ssh-group/input"
 import {
   assertGroupNameFree,
@@ -19,12 +19,12 @@ import {
   insertGroup,
   toGroup,
   updateGroup,
-} from "#v1/ssh-group/store"
+} from "#v1/ssh-group/store/groups"
 
 // The caller's own SSH server groups, from the browser: every write is the
 // caller's, a group holds only the caller's servers, and sharing a group
 // with organizations is the only way servers are shared. Agents save and
-// delete groups through the MCP's tools instead (`store.ts`), never their
+// delete groups through the MCP's tools instead (`store/groups.ts`), never their
 // sharing.
 
 export const sshGroupHandler = {

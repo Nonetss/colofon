@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/server"
 import { z } from "zod"
 import type { AppRouterClient } from "#router"
 import { contentEditingInput } from "#v1/content-editing/input"
-import { errorResult, textResult } from "#v1/mcp/results"
+import { errorResult, textResult } from "#v1/mcp/shared/results"
 
 // The MCP's editing tools, served to every user. They go through the
 // `v1.contentEditing` procedures as the caller, so who may edit what, the

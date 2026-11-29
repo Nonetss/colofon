@@ -2,7 +2,7 @@ import {
   claudeCodeCommand,
   codexConfig,
   mcpServersJson,
-} from "@nonete/api/v1/mcp/setup"
+} from "@nonete/api/v1/mcp/clients/setup"
 import { agentPrompt } from "@/features/api-keys/manage/model/agent-prompt"
 import { skillsPrompt } from "@/features/api-keys/manage/model/skills-prompt"
 

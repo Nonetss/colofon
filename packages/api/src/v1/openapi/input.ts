@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { FORBIDDEN_HEADERS } from "#v1/secret/request/plan"
+import { FORBIDDEN_HEADERS } from "#lib/http/request"
 
 export const name = z
   .string()

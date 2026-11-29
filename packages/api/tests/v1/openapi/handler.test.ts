@@ -20,8 +20,8 @@ import {
   columnsOf,
   decryptApiCredential,
   encryptApiCredential,
-} from "#v1/openapi/credential"
-import type { DownloadOptions } from "#v1/openapi/document"
+} from "#v1/openapi/credential/secret"
+import type { DownloadOptions } from "#v1/openapi/document/read"
 import { openApiHandler } from "#v1/openapi/handler"
 import { openApiRouter } from "#v1/openapi/router"
 

@@ -1,6 +1,6 @@
 import { CORS_ORIGIN } from "astro:env/server"
-import { withOrigin } from "@nonete/api/v1/docs/full-links"
-import { pageMarkdown } from "@nonete/api/v1/docs/markdown"
+import { withOrigin } from "@nonete/api/v1/docs/text/full-links"
+import { pageMarkdown } from "@nonete/api/v1/docs/text/markdown"
 import type { APIRoute } from "astro"
 import { textNotFound, textResponse } from "@/features/docs/llm-text"
 import { isMissing } from "@/features/docs/shared"

@@ -1,9 +1,9 @@
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { ORPCError } from "@orpc/server"
 import type { z } from "zod"
-import type { DocsRepository, DocsSkill } from "#v1/docs/llm-text"
 import type { docsOutput } from "#v1/docs/output"
-import type { DocsClient, SkillsClient } from "#v1/mcp/scope"
+import type { DocsRepository, DocsSkill } from "#v1/docs/text/llm-text"
+import type { DocsClient, SkillsClient } from "#v1/mcp/shared/scope"
 
 // The fixtures the documentation and skills tool tests share: a fake
 // `v1.docs`/`v1.skills` client answering from two repositories, their pages

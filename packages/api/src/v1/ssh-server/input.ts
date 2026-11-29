@@ -1,6 +1,6 @@
 import { isIPv6 } from "node:net"
 import { z } from "zod"
-import { paginationCursor, paginationLimit } from "#shared/pagination"
+import { paginationCursor, paginationLimit } from "#shared/lists/pagination"
 
 const HOST_NAME =
   /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/

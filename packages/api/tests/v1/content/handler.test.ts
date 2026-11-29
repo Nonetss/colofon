@@ -14,13 +14,11 @@ import {
 } from "#tests/fixtures/content"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
-import {
-  createContentHandler,
-  SCHEMAS_PATH,
-  syncFields,
-} from "#v1/content/handler"
-import { gitSourceOf } from "#v1/content/hosting"
-import { createContentReader } from "#v1/content/reader"
+import { createContentReader } from "#v1/content/clones/reader"
+import { gitSourceOf } from "#v1/content/git/hosting"
+import { createContentHandler } from "#v1/content/handler"
+import { SCHEMAS_PATH } from "#v1/content/repositories/mapping"
+import { syncFields } from "#v1/content/repositories/store"
 
 const repository = storedRepository()
 // No test here reads a hosted repository through the handler's options.

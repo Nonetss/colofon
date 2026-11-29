@@ -8,8 +8,8 @@ import {
   memoryRepositoryStore,
   storedRepository,
 } from "#tests/fixtures/content"
-import { gitSourceOf } from "#v1/content/hosting"
-import { createContentReader, readerRoutesOf } from "#v1/content/reader"
+import { createContentReader, readerRoutesOf } from "#v1/content/clones/reader"
+import { gitSourceOf } from "#v1/content/git/hosting"
 
 const cleanups: (() => Promise<void>)[] = []
 

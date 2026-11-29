@@ -15,9 +15,9 @@ import {
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import type { ContentReader, StoredRepository } from "#v1/content/clones/reader"
 import { createContentHandler } from "#v1/content/handler"
 import { contentInput } from "#v1/content/input"
-import type { ContentReader, StoredRepository } from "#v1/content/reader"
 import { contentRouter } from "#v1/content/router"
 
 const SECRET_URL = "https://ana:secreto@git.example/org/docs.git"

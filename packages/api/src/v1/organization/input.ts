@@ -1,8 +1,7 @@
 import { defaultStatements, roles } from "@nonete/auth/permissions"
 import { z } from "zod"
-
-import { organizationSlug } from "#shared/organization"
-import { searchLimit, searchQuery } from "#shared/search"
+import { searchLimit, searchQuery } from "#shared/lists/search"
+import { organizationSlug } from "#shared/organizations/rules"
 
 const slug = organizationSlug()
 

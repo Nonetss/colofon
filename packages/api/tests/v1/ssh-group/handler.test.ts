@@ -11,10 +11,9 @@ import { apiKeyContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
-import { createFakeSshClient } from "#tests/fixtures/ssh"
 import { sshGroupHandler } from "#v1/ssh-group/handler"
+import { createSshGroupExecutor } from "#v1/ssh-group/mcp/executor"
 import { sshGroupRouter } from "#v1/ssh-group/router"
-import { createSshExecutor } from "#v1/ssh-server/executor"
 
 const KEY = Buffer.alloc(32, 7).toString("base64")
 const context = userContext()
@@ -268,11 +267,7 @@ describe("sshGroup.delete", () => {
 })
 
 describe("the MCP's group writes", () => {
-  const executor = () =>
-    createSshExecutor(
-      { userId: "user-id", apiKeyId: null },
-      createFakeSshClient()
-    )
+  const executor = () => createSshGroupExecutor("user-id")
 
   test("ssh_save_group creates a group with the caller's servers by name", async () => {
     fakeDb.queue("select", [

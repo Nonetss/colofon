@@ -7,7 +7,7 @@ How a paginated `list` lets its caller choose the order. The frontend side (whic
 | The list pages by | Order it offers | Use |
 | --- | --- | --- |
 | A `(timestamp, id)` keyset | That timestamp, newest or oldest first | `withKeysetPagination`'s `direction` (`packages/db/src/keyset-pagination.ts`), cursor unchanged (`encodeKeysetCursor`/`decodeKeysetCursor`) |
-| A keyset, and the caller picks the column (`sessionHistory.list`, `adminUser.list`, `cron.listRuns`) | Several columns, either direction | `sortedKeyset` (`packages/db/src/sorted-keyset.ts`, re-exported by `packages/api/src/shared/sorted-keyset.ts`) + `cursorFor` (`packages/api/src/shared/sorted-keyset.ts`) with the `sortedCursor` codec (`packages/api/src/shared/pagination.ts`) |
+| A keyset, and the caller picks the column (`sessionHistory.list`, `adminUser.list`, `cron.listRuns`) | Several columns, either direction | `sortedKeyset` (`packages/db/src/sorted-keyset.ts`, re-exported by `packages/api/src/shared/lists/sorted-keyset.ts`) + `cursorFor` (`packages/api/src/shared/lists/sorted-keyset.ts`) with the `sortedCursor` codec (`packages/api/src/shared/lists/pagination.ts`) |
 | An external store | Whatever the store supports (time only) | The store's own direction plus an opaque cursor the handler manages |
 | Rows loaded at once | Any column | No server sort: the frontend sorts with `sortRows` |
 
@@ -29,5 +29,5 @@ A procedure whose rows come whole (`organization.list`, `cron.list`…) gets no 
 
 ## Tests
 
-- Helper: `packages/api/tests/shared/sorted-keyset.test.ts` (through the re-export, including `tiebreakOrder: "desc"`) and the codec cases in `tests/shared/pagination.test.ts`.
+- Helper: `packages/api/tests/shared/lists/sorted-keyset.test.ts` (through the re-export, including `tiebreakOrder: "desc"`) and the codec cases in `tests/shared/lists/pagination.test.ts`.
 - Handler: each sort key orders by its expression with the tiebreak, `nextCursor` encodes key, order and position, a cursor from another ordering is `BAD_REQUEST` with no read recorded, the last page has no cursor (`packages/api/tests/v1/session-history/handler.test.ts`).

@@ -12,8 +12,11 @@ import {
   userContext,
 } from "#tests/fixtures/context"
 import { expectErrorCode } from "#tests/fixtures/errors"
-import { gitSourceOf } from "#v1/content/hosting"
-import { createContentReader, type StoredRepository } from "#v1/content/reader"
+import {
+  createContentReader,
+  type StoredRepository,
+} from "#v1/content/clones/reader"
+import { gitSourceOf } from "#v1/content/git/hosting"
 import { createSkillsHandler } from "#v1/skills/handler"
 
 const cleanups: (() => Promise<void>)[] = []

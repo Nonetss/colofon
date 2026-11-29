@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { ranResult } from "#tests/fixtures/ssh"
+import type { SshExecutor } from "#v1/mcp/tools/ssh"
 import {
   type SshAccess,
   sshCredentialsTool,
@@ -10,7 +11,6 @@ import {
   sshServersTool,
   sshTool,
 } from "#v1/mcp/tools/ssh"
-import type { SshExecutor } from "#v1/ssh-server/executor"
 
 const origin = "https://docs.example.org"
 const FINGERPRINT = "SHA256:I520qRN87MRSrUtwVFKCqMuJFs9m1UzuW8O2DcReEE8"

@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { ROLE_NAMES } from "#shared/organization"
+import { ROLE_NAMES } from "#shared/organizations/rules"
 
 const role = z.enum(ROLE_NAMES)
 

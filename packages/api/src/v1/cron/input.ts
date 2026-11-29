@@ -1,7 +1,10 @@
 import { CRON_RUN_SORT_KEYS } from "@nonete/cron"
 import { z } from "zod"
 
-import { paginationLimit, sortedPaginationCursor } from "#shared/pagination"
+import {
+  paginationLimit,
+  sortedPaginationCursor,
+} from "#shared/lists/pagination"
 
 /** The orderings of a job's run history (`listRuns`' `sort`). */
 export { CRON_RUN_SORT_KEYS }

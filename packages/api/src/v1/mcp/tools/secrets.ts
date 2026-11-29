@@ -1,11 +1,11 @@
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { z } from "zod"
+import { REQUEST_METHODS } from "#lib/http/request"
+import type { ResponseBody } from "#lib/http/send"
 import type { AppRouterClient } from "#router"
-import { errorResult, textResult } from "#v1/mcp/results"
+import { errorResult, textResult } from "#v1/mcp/shared/results"
 import type { RequestResult } from "#v1/secret/request/execute"
 import type { RequestInput } from "#v1/secret/request/plan"
-import { REQUEST_METHODS } from "#v1/secret/request/plan"
-import type { ResponseBody } from "#v1/secret/request/send"
 
 // The MCP's secrets tools. `secrets` reads through `v1.secret.list` as the
 // caller, like every other tool. `request` runs the executor bound to the

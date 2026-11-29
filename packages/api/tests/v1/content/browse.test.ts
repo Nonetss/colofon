@@ -10,9 +10,9 @@ import { git } from "#tests/fixtures/content"
 import { anonymousContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import type { ContentReader, StoredRepository } from "#v1/content/clones/reader"
 import { createContentHandler } from "#v1/content/handler"
 import { contentInput } from "#v1/content/input"
-import type { ContentReader, StoredRepository } from "#v1/content/reader"
 import { contentRouter } from "#v1/content/router"
 
 const HOSTED_ROOT = await mkdtemp(path.join(tmpdir(), "api-browse-"))

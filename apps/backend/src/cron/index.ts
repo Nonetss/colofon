@@ -17,7 +17,7 @@ import { logger } from "@nonete/logger"
 
 // The cron scheduler and service of this backend: created on the API's
 // procedures and started at boot. What a run does and what the startup
-// checks live in `packages/api` (`v1/cron/startup.ts`).
+// checks live in `packages/api` (`v1/cron/scheduler/startup.ts`).
 
 export const cronScheduler = createScheduler({
   db,

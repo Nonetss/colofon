@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { type SecretRow, secretRow } from "@nonete/db/testing"
-import type { SecretValues } from "#lib/cipher"
+import type { SecretValues } from "#lib/crypto/cipher"
 import {
   loggedUrl,
   type PlanResult,

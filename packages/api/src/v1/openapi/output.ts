@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { CREDENTIAL_KINDS } from "#v1/openapi/credential"
-import { OPERATION_HTTP_METHODS } from "#v1/openapi/operations"
+import { CREDENTIAL_KINDS } from "#v1/openapi/credential/secret"
+import { OPERATION_HTTP_METHODS } from "#v1/openapi/document/operations"
 
 const organization = z.object({
   id: z.string(),

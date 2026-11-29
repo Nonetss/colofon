@@ -1,6 +1,12 @@
 import type { Secret } from "@nonete/db/schema"
-import type { SecretValues } from "#lib/cipher"
-import { originAllowed, originOfUrl } from "#v1/secret/origins"
+import type { SecretValues } from "#lib/crypto/cipher"
+import {
+  isForbiddenHeader,
+  type Json,
+  type RenderedRequest,
+  type RequestMethod,
+} from "#lib/http/request"
+import { originAllowed, originOfUrl } from "#v1/secret/access/origins"
 import {
   type Placeholder,
   PlaceholderError,
@@ -23,41 +29,7 @@ import {
 /** A secret the caller may use, under the address placeholders write. */
 export type UsableSecret = { address: string; secret: Secret }
 
-export const REQUEST_METHODS = [
-  "GET",
-  "HEAD",
-  "OPTIONS",
-  "POST",
-  "PUT",
-  "PATCH",
-  "DELETE",
-] as const
-
-export type RequestMethod = (typeof REQUEST_METHODS)[number]
-
 const READ_METHODS: readonly RequestMethod[] = ["GET", "HEAD", "OPTIONS"]
-
-/** Headers that would let a request reach another host than its URL's. */
-export const FORBIDDEN_HEADERS = [
-  "host",
-  "connection",
-  "content-length",
-  "transfer-encoding",
-  "upgrade",
-  "te",
-  "trailer",
-  "keep-alive",
-  "proxy-authorization",
-  "proxy-connection",
-] as const
-
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | Json[]
-  | { [key: string]: Json }
 
 /** The request as the agent wrote it, placeholders included. */
 export type RequestInput = {
@@ -65,14 +37,6 @@ export type RequestInput = {
   url: string
   headers?: Record<string, string>
   body?: Json
-}
-
-/** The request ready to send, placeholders substituted. */
-export type RenderedRequest = {
-  method: RequestMethod
-  url: string
-  headers: Headers
-  body: string | undefined
 }
 
 /** One placeholder's substituted text, for masking it in the response. */
@@ -121,11 +85,6 @@ class RequestShapeError extends Error {}
 
 function isReadMethod(method: RequestMethod): boolean {
   return READ_METHODS.includes(method)
-}
-
-export function isForbiddenHeader(name: string): boolean {
-  const lower = name.toLowerCase()
-  return FORBIDDEN_HEADERS.some((header) => header === lower)
 }
 
 /**

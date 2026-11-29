@@ -3,7 +3,7 @@ import { type FakeDbCall, stepArgs, userRow } from "@nonete/db/testing"
 import type { SQL } from "drizzle-orm"
 import { PgDialect } from "drizzle-orm/pg-core"
 
-import { sortedCursor } from "#shared/pagination"
+import { sortedCursor } from "#shared/lists/pagination"
 import { adminContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { expectErrorCode } from "#tests/fixtures/errors"

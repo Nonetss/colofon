@@ -6,7 +6,7 @@ import {
 } from "@nonete/cron"
 import { cronJobRow, cronRunRow } from "@nonete/db/testing"
 
-import { sortedCursor } from "#shared/pagination"
+import { sortedCursor } from "#shared/lists/pagination"
 import { adminContext } from "#tests/fixtures/context"
 import { cronService, resetCronService } from "#tests/fixtures/cron-service"
 import { expectErrorCode } from "#tests/fixtures/errors"

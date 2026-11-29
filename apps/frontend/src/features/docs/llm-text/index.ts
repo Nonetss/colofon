@@ -2,7 +2,7 @@ export {
   llmsGuide,
   llmsIndex,
   repositoryLlmsIndex,
-} from "@nonete/api/v1/docs/llm-text"
+} from "@nonete/api/v1/docs/text/llm-text"
 export {
   textNotFound,
   textResponse,

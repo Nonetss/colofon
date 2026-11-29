@@ -4,26 +4,26 @@ import { eq } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
-import { secretsEnabled } from "#lib/cipher"
-import { assertFound } from "#shared/not-found"
+import { secretsEnabled } from "#lib/crypto/cipher"
 import {
   organizationsOf,
   ownersOrganizations,
-} from "#shared/organization-shares"
-import { requireUserId } from "#shared/session"
+} from "#shared/organizations/shares"
+import { assertFound } from "#shared/procedures/not-found"
+import { requireUserId } from "#shared/procedures/session"
+import { countsAsReading, operationsOf } from "#v1/openapi/document/operations"
+import {
+  DEFAULT_DOWNLOAD_OPTIONS,
+  type DownloadOptions,
+} from "#v1/openapi/document/read"
+import type { openApiInput } from "#v1/openapi/input"
 import {
   assertOpenApiEnabled,
   assertSharedApiNameFree,
   credentialsOfApis,
   sharedApisOf,
   usableApiById,
-} from "#v1/openapi/access"
-import {
-  DEFAULT_DOWNLOAD_OPTIONS,
-  type DownloadOptions,
-} from "#v1/openapi/document"
-import type { openApiInput } from "#v1/openapi/input"
-import { countsAsReading, operationsOf } from "#v1/openapi/operations"
+} from "#v1/openapi/store/access"
 import {
   createApi,
   deleteApi,
@@ -34,10 +34,10 @@ import {
   toSharedApi,
   type UpdateInput,
   updateApi,
-} from "#v1/openapi/store"
+} from "#v1/openapi/store/apis"
 
 // The `v1.openApi` procedures: the caller's lists, and their writes through
-// `store.ts`, which the MCP's `api_save` and `api_delete` share.
+// `store/apis.ts`, which the MCP's `api_save` and `api_delete` share.
 
 const NOT_FOUND = "API no encontrada"
 

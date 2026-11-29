@@ -1,14 +1,9 @@
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import type { AppRouterClient } from "#router"
-import { errorResult, textResult } from "#v1/mcp/results"
+import { errorResult, textResult } from "#v1/mcp/shared/results"
 import { bodyLines } from "#v1/mcp/tools/secrets"
-import type {
-  ApiCallResponse,
-  OpenApiExecutor,
-  SavedApi,
-  UploadGrant,
-} from "#v1/openapi/executor"
+import type { MultipartField } from "#v1/openapi/document/operations"
 import {
   allowSelfSigned,
   baseUrl as baseUrlInput,
@@ -19,11 +14,16 @@ import {
   readTags,
   specUrl as specUrlInput,
 } from "#v1/openapi/input"
-import type { MultipartField } from "#v1/openapi/operations"
+import type {
+  ApiCallResponse,
+  OpenApiExecutor,
+  SavedApi,
+  UploadGrant,
+} from "#v1/openapi/mcp/executor"
 
 // The MCP's API tools. `apis` reads through `v1.openApi.list` as the caller,
 // like every other tool. The rest run the executor bound to the caller
-// (`v1/openapi/executor.ts`), which reads the stored document, sends calls
+// (`v1/openapi/mcp/executor.ts`), which reads the stored document, sends calls
 // and saves the caller's APIs; it has no procedure, because the MCP is its
 // only consumer.
 

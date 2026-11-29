@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { paginationCursor, paginationLimit } from "#shared/pagination"
-import { normalizeOrigin } from "#v1/secret/origins"
+import { paginationCursor, paginationLimit } from "#shared/lists/pagination"
+import { normalizeOrigin } from "#v1/secret/access/origins"
 
 const name = z
   .string()

@@ -17,32 +17,32 @@ import {
   encryptValues,
   type SecretValues,
   secretsEnabled,
-} from "#lib/cipher"
-import { toIso, toIsoOrNull } from "#shared/dates"
-import { assertFound } from "#shared/not-found"
-import {
-  organizationsOf,
-  ownersOrganizations,
-  type SharedOrganization,
-} from "#shared/organization-shares"
+} from "#lib/crypto/cipher"
 import {
   decodeKeysetCursor,
   encodeKeysetCursor,
   paginate,
-} from "#shared/pagination"
-import { requireUserId } from "#shared/session"
-import type { secretInput } from "#v1/secret/input"
-import type { secretOutput } from "#v1/secret/output"
+} from "#shared/lists/pagination"
+import {
+  organizationsOf,
+  ownersOrganizations,
+  type SharedOrganization,
+} from "#shared/organizations/shares"
+import { toIso, toIsoOrNull } from "#shared/procedures/dates"
+import { assertFound } from "#shared/procedures/not-found"
+import { requireUserId } from "#shared/procedures/session"
 import {
   assertSharedNameFree,
   type SharedSecret,
   sharedSecretsOf,
-} from "#v1/secret/sharing"
+} from "#v1/secret/access/sharing"
+import type { secretInput } from "#v1/secret/input"
+import type { secretOutput } from "#v1/secret/output"
 import { sshServerHandler } from "#v1/ssh-server/handler"
 
 // The caller's own secrets: every write filters by owner, so another user's
 // secret reads as not found, and a member of an organization a secret is
-// shared with only lists it (`sharing.ts`). Values go in encrypted and never
+// shared with only lists it (`access/sharing.ts`). Values go in encrypted and never
 // come out; the MCP's `request` tool (`request/`) is the only reader of them.
 
 type SecretOutput = z.infer<typeof secretOutput.secret>

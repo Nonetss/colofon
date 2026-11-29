@@ -21,13 +21,13 @@ import {
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import type { ContentReader, StoredRepository } from "#v1/content/clones/reader"
+import { createContentHandler } from "#v1/content/handler"
+import { contentInput } from "#v1/content/input"
 import {
   audienceFilter,
-  createContentHandler,
   sharedRepositoriesOf,
-} from "#v1/content/handler"
-import { contentInput } from "#v1/content/input"
-import type { ContentReader, StoredRepository } from "#v1/content/reader"
+} from "#v1/content/repositories/store"
 import { contentRouter } from "#v1/content/router"
 
 const SECRET_URL = "https://ana:secreto@git.example/ana/apuntes.git"

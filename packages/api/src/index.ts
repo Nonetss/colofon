@@ -3,8 +3,8 @@ import { defineMeta, os } from "@orpc/server"
 
 import type { Context } from "#context"
 import { errorMap, errors } from "#errors"
-import { API_KEY_HEADER } from "#lib/api-key-gate"
-import { userHasOrganizationPermission } from "#lib/permissions"
+import { API_KEY_HEADER } from "#lib/auth/api-key-gate"
+import { userHasOrganizationPermission } from "#lib/auth/permissions"
 
 /**
  * Who a procedure lets through. Declared by the builder that creates the

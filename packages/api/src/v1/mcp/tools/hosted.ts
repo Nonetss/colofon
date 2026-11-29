@@ -1,20 +1,20 @@
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import type { AppRouterClient } from "#router"
-import { errorResult, textResult } from "#v1/mcp/results"
+import { errorResult, textResult } from "#v1/mcp/shared/results"
 import type {
   CallInput,
   CallOutcome,
   ConfigOutcome,
   SaveConfigOutcome,
   ToolsOutcome,
-} from "#v1/mcp-server/executor"
-import type { RunnerTool } from "#v1/mcp-server/runner"
+} from "#v1/mcp-server/mcp/executor"
+import type { RunnerTool } from "#v1/mcp-server/runner/client"
 
 // The MCP's hosted-server tools. `mcp_servers` reads through
 // `v1.mcpServer.available` as the caller, like every other tool. `mcp_tools`,
 // `mcp_call` and an admin's `mcp_config` and `mcp_save_config` run the
-// executor bound to the caller (`v1/mcp-server/executor.ts`), which has no
+// executor bound to the caller (`v1/mcp-server/mcp/executor.ts`), which has no
 // procedure.
 
 const server = z

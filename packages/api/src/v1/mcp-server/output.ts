@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { SERVER_STATUSES } from "#v1/mcp-server/runner"
+import { SERVER_STATUSES } from "#v1/mcp-server/runner/client"
 
 const organization = z.object({
   id: z.string(),

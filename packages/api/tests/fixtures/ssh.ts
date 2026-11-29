@@ -6,7 +6,7 @@ import type {
   SshRunRequest,
   SshRunResult,
   SshTarget,
-} from "#lib/ssh"
+} from "#lib/ssh/client"
 
 // SSH test support: private keys generated per run (no key is committed) and
 // a fake `SshClient` that records what it was asked and answers what the test

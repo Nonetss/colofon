@@ -8,16 +8,16 @@ import { and, asc, eq, inArray } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
-import { encryptValues, secretsEnabled } from "#lib/cipher"
-import { toIso } from "#shared/dates"
-import { requireUserId } from "#shared/session"
-import { credentialOwnedBy, tokenOf } from "#v1/git-credential/access"
+import { encryptValues, secretsEnabled } from "#lib/crypto/cipher"
+import { credentialOwnedBy, tokenOf } from "#shared/git-credentials/access"
+import { toIso } from "#shared/procedures/dates"
+import { requireUserId } from "#shared/procedures/session"
 import type { gitCredentialInput } from "#v1/git-credential/input"
 import type { gitCredentialOutput } from "#v1/git-credential/output"
 
 // The caller's own git credentials: every query filters by owner. The token
 // goes in encrypted and never comes out; a repository clones with it through
-// `access.ts`.
+// `shared/git-credentials/access.ts`.
 
 type CredentialOutput = z.infer<typeof gitCredentialOutput.credential>
 

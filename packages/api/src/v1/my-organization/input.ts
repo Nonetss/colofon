@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { organizationSlug, ROLE_NAMES } from "#shared/organization"
+import { organizationSlug, ROLE_NAMES } from "#shared/organizations/rules"
 
 const organizationId = z.string().min(1).describe("The organization id")
 const role = z.enum(ROLE_NAMES).describe("A built-in organization role")

@@ -1,4 +1,4 @@
-import type { DocsSkill } from "@nonete/api/v1/docs/llm-text"
+import type { DocsSkill } from "@nonete/api/v1/docs/text/llm-text"
 
 // How the Agent Skills discovery routes answer (draft v0.2.0): the index as
 // JSON, each skill's files as text and a skill's archive as gzip, readable

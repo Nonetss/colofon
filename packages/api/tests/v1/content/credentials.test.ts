@@ -6,7 +6,11 @@ import {
   gitCredentialRow,
   stepArgs,
 } from "@nonete/db/testing"
-import { encryptValues } from "#lib/cipher"
+import { encryptValues } from "#lib/crypto/cipher"
+import {
+  UNREADABLE_MESSAGE,
+  withSavedAccess,
+} from "#shared/git-credentials/access"
 import {
   createContentFolder,
   memoryRepositoryStore,
@@ -16,10 +20,9 @@ import { userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import type { ContentReader, StoredRepository } from "#v1/content/clones/reader"
+import { createContentReader } from "#v1/content/clones/reader"
 import { createContentHandler } from "#v1/content/handler"
-import type { ContentReader, StoredRepository } from "#v1/content/reader"
-import { createContentReader } from "#v1/content/reader"
-import { UNREADABLE_MESSAGE, withSavedAccess } from "#v1/git-credential/access"
 
 const KEY = Buffer.alloc(32, 7).toString("base64")
 const CREDENTIAL_ID = "00000000-0000-4000-8000-0000000000c1"

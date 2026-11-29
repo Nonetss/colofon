@@ -1,0 +1,75 @@
+import { McpServer } from "@modelcontextprotocol/server"
+import { secretsEnabled } from "#lib/crypto/cipher"
+import { instructions } from "#v1/mcp/server/instructions"
+import { registerDocsTools } from "#v1/mcp/server/register/docs"
+import { registerEditingTools } from "#v1/mcp/server/register/editing"
+import {
+  registerHostedAdminTools,
+  registerHostedTools,
+} from "#v1/mcp/server/register/hosted"
+import { registerOpenApiTools } from "#v1/mcp/server/register/openapi"
+import { registerRepositoryTools } from "#v1/mcp/server/register/repositories"
+import { registerSecretTools } from "#v1/mcp/server/register/secrets"
+import { registerSshTools } from "#v1/mcp/server/register/ssh"
+import { hideQueryErrors } from "#v1/mcp/shared/query-errors"
+import type { ToolScope } from "#v1/mcp/shared/scope"
+import type { ContentClient, CredentialClient } from "#v1/mcp/tools/content"
+import type { EditingClient } from "#v1/mcp/tools/editing"
+import type { HostedMcpAccess } from "#v1/mcp/tools/hosted"
+import type { OpenApiAccess } from "#v1/mcp/tools/openapi"
+import type { SecretsAccess } from "#v1/mcp/tools/secrets"
+import type { SshAccess } from "#v1/mcp/tools/ssh"
+import { hostedMcpEnabled } from "#v1/mcp-server/runner/client"
+
+// The documentation MCP: one server per request, bound to the caller's client.
+// It only declares the tools; what each one does, and its input and output
+// schemas, live in `tools/`.
+
+/**
+ * What the server is built with: the documentation tools' scope, the
+ * caller's secrets, SSH servers and APIs (whose tools are listed only when
+ * secrets are on), the
+ * content and credential clients of the repository tools, and the caller's
+ * hosted MCP servers (listed only when the runner is configured).
+ */
+export type McpScope = ToolScope & {
+  secrets: SecretsAccess
+  ssh: SshAccess
+  openapi: OpenApiAccess
+  content: ContentClient
+  editing: EditingClient
+  credentials: CredentialClient
+  hosted: HostedMcpAccess
+}
+
+/** The MCP server for one request, its tools reading as that request's user. */
+export function createDocsMcpServer(scope: McpScope): McpServer {
+  const server = new McpServer(
+    { name: "colofon", version: "1.0.0" },
+    {
+      instructions: instructions(
+        secretsEnabled(),
+        hostedMcpEnabled(),
+        scope.hosted.admin !== undefined
+      ),
+    }
+  )
+  // Before any tool is registered: it covers those registered after it.
+  hideQueryErrors(server)
+
+  registerDocsTools(server, scope)
+  registerRepositoryTools(server, scope)
+  registerEditingTools(server, scope)
+  if (secretsEnabled()) {
+    registerSecretTools(server, scope)
+    registerSshTools(server, scope)
+    registerOpenApiTools(server, scope)
+  }
+  if (hostedMcpEnabled()) registerHostedTools(server, scope)
+  const { admin } = scope.hosted
+  if (hostedMcpEnabled() && admin !== undefined) {
+    registerHostedAdminTools(server, admin)
+  }
+
+  return server
+}

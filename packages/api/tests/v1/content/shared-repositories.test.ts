@@ -10,9 +10,9 @@ import {
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import type { ContentReader, StoredRepository } from "#v1/content/clones/reader"
 import { createContentHandler } from "#v1/content/handler"
 import { contentInput } from "#v1/content/input"
-import type { ContentReader, StoredRepository } from "#v1/content/reader"
 import { contentRouter } from "#v1/content/router"
 
 // `ana` owns `apuntes` and shared it with `equipo-docs`; the caller is the

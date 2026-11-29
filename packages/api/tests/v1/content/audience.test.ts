@@ -7,12 +7,12 @@ import {
   storedRepository,
   userAudience,
 } from "#tests/fixtures/content"
-import { gitSourceOf } from "#v1/content/hosting"
 import {
   audienceOfUser,
   createContentReader,
   isVisibleTo,
-} from "#v1/content/reader"
+} from "#v1/content/clones/reader"
+import { gitSourceOf } from "#v1/content/git/hosting"
 
 const cleanups: (() => Promise<void>)[] = []
 

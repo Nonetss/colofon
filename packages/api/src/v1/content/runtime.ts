@@ -1,45 +1,18 @@
 import path from "node:path"
 import { CLONE_DIR, HOSTED_DIR } from "@nonete/content"
-import { db } from "@nonete/db"
-import { contentRepository } from "@nonete/db/schema"
 import { child } from "@nonete/logger"
-import { eq } from "drizzle-orm"
-import {
-  audienceFilter,
-  createContentHandler,
-  findRow,
-  sharedRepositoriesOf,
-  syncFields,
-} from "#v1/content/handler"
-import { createGitHosting, gitSourceOf } from "#v1/content/hosting"
-import { createContentReader, type RepositoryStore } from "#v1/content/reader"
-import { createContentEditingHandler } from "#v1/content-editing/handler"
-import { createDocsHandler } from "#v1/docs/handler"
-import { withSavedAccess } from "#v1/git-credential/access"
-import { createSkillsHandler } from "#v1/skills/handler"
+import { withSavedAccess } from "#shared/git-credentials/access"
+import { createContentReader } from "#v1/content/clones/reader"
+import { createGitHosting, gitSourceOf } from "#v1/content/git/hosting"
+import { createContentHandler } from "#v1/content/handler"
+import { repositoryStore } from "#v1/content/repositories/store"
 
-// The content feature as the running app uses it: the stored repositories,
-// the reader over their clones, the content, docs and skills handlers built
-// on them, the git endpoint of the hosted repositories and the first sync.
-// Routers and the backend take these instances; tests build their own with
-// the factories.
-
-/** The stored repositories, read and updated through Drizzle. */
-const repositoryStore: RepositoryStore = {
-  find: findRow,
-  list: (audience) =>
-    db.query.contentRepository.findMany({
-      where: audienceFilter(audience),
-      orderBy: { name: "asc" },
-    }),
-  sharedWith: sharedRepositoriesOf,
-  recordSync: async (id, result) => {
-    await db
-      .update(contentRepository)
-      .set(syncFields(result, new Date()))
-      .where(eq(contentRepository.id, id))
-  },
-}
+// The content feature as the running app uses it: the reader over the
+// clones of the stored repositories, the hosted root, the content handler,
+// the git endpoint of the hosted repositories and the first sync. `docs`,
+// `skills` and `content-editing` build their handlers on the reader in their
+// own `runtime.ts`. Routers and the backend take these instances; tests
+// build their own with the factories.
 
 const contentLogger = child({ module: "content" })
 
@@ -48,7 +21,7 @@ const contentLogger = child({ module: "content" })
  * workspace the backend runs in, as for the root `.env`.
  */
 const cloneRoot = path.resolve(process.cwd(), "../..", CLONE_DIR)
-const hostedRoot = path.resolve(process.cwd(), "../..", HOSTED_DIR)
+export const hostedRoot = path.resolve(process.cwd(), "../..", HOSTED_DIR)
 
 export const contentReader = createContentReader({
   cloneRoot,
@@ -59,11 +32,6 @@ export const contentReader = createContentReader({
 })
 
 export const contentHandler = createContentHandler(contentReader, {
-  hostedRoot,
-})
-
-export const contentEditingHandler = createContentEditingHandler({
-  reader: contentReader,
   hostedRoot,
 })
 
@@ -87,17 +55,3 @@ export function startContentSync() {
   contentLogger.info({ cloneRoot }, "Syncing content repositories")
   contentHandler.sync().catch(() => undefined)
 }
-
-export const docsHandler = createDocsHandler({
-  reader: contentReader,
-  repositories: repositoryStore,
-})
-
-// The platform's skills live in `packages/api/skills/` (`colofon` and the
-// `colofon-*` writing skills), found from the backend's working directory
-// (`apps/backend`, also in its image) as the migrations are.
-export const skillsHandler = createSkillsHandler({
-  reader: contentReader,
-  repositories: repositoryStore,
-  platformRoots: [path.resolve(process.cwd(), "../../packages/api")],
-})

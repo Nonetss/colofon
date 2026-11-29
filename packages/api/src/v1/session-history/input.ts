@@ -1,6 +1,9 @@
 import { z } from "zod"
 
-import { paginationLimit, sortedPaginationCursor } from "#shared/pagination"
+import {
+  paginationLimit,
+  sortedPaginationCursor,
+} from "#shared/lists/pagination"
 
 /** Orderings of the session history; `createdAt` is the natural order. */
 const SESSION_SORT_KEYS = [

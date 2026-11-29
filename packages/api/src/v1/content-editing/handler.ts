@@ -16,16 +16,19 @@ import type { ContentRepository } from "@nonete/db/schema"
 import type { z } from "zod"
 import { type Context, getRequestLogger } from "#context"
 import { errors } from "#errors"
-import { assertFound } from "#shared/not-found"
-import { usesApiKey } from "#shared/session"
-import { EDITING_MESSAGES, editingProblem } from "#v1/content/editing"
-import { findRow, sharedRepositoriesOf } from "#v1/content/handler"
-import { gitSourceOf, isHosted } from "#v1/content/hosting"
-import { audienceOfUser, type ContentReader } from "#v1/content/reader"
-import { checkUserRemoteWithTrusted } from "#v1/content/trusted-hosts"
+import { withSavedAccess } from "#shared/git-credentials/access"
+import { assertFound } from "#shared/procedures/not-found"
+import { usesApiKey } from "#shared/procedures/session"
+import { audienceOfUser, type ContentReader } from "#v1/content/clones/reader"
+import { gitSourceOf, isHosted } from "#v1/content/git/hosting"
+import { checkUserRemoteWithTrusted } from "#v1/content/git/trusted-hosts"
+import {
+  EDITING_MESSAGES,
+  editingProblem,
+} from "#v1/content/repositories/editing"
+import { findRow, sharedRepositoriesOf } from "#v1/content/repositories/store"
 import type { contentEditingInput } from "#v1/content-editing/input"
 import type { contentEditingOutput } from "#v1/content-editing/output"
-import { withSavedAccess } from "#v1/git-credential/access"
 
 // Editing a repository's content: each call works on a throwaway checkout of
 // its branch, and a commit is validated before it is pushed with the

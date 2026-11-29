@@ -2,17 +2,17 @@ import type { CallToolResult } from "@modelcontextprotocol/server"
 import { CATALOG_PATH, catalogTypePath, entityPath } from "@nonete/content"
 import type { Root } from "hast"
 import { z } from "zod"
-import { withOrigin } from "#v1/docs/full-links"
 import type { docsInput } from "#v1/docs/input"
+import { withOrigin } from "#v1/docs/text/full-links"
 import {
   type DocsRepository,
   llmsIndex,
   repositoryLlmsIndex,
-} from "#v1/docs/llm-text"
-import { bodyMarkdown, pageMarkdown } from "#v1/docs/markdown"
-import { sectionTree } from "#v1/docs/section"
-import { errorResult, isMissing, textResult } from "#v1/mcp/results"
-import type { DocsClient, ToolScope } from "#v1/mcp/scope"
+} from "#v1/docs/text/llm-text"
+import { bodyMarkdown, pageMarkdown } from "#v1/docs/text/markdown"
+import { sectionTree } from "#v1/docs/text/section"
+import { errorResult, isMissing, textResult } from "#v1/mcp/shared/results"
+import type { DocsClient, ToolScope } from "#v1/mcp/shared/scope"
 
 // The MCP's tools, one function each. They read through the `v1.docs`
 // procedures as the caller (never the handlers or the content reader), so a

@@ -15,9 +15,9 @@ import {
   sections,
   text,
 } from "#tests/v1/mcp/tools/helpers"
-import { withOrigin } from "#v1/docs/full-links"
-import { llmsIndex, repositoryLlmsIndex } from "#v1/docs/llm-text"
-import { bodyMarkdown, pageMarkdown } from "#v1/docs/markdown"
+import { withOrigin } from "#v1/docs/text/full-links"
+import { llmsIndex, repositoryLlmsIndex } from "#v1/docs/text/llm-text"
+import { bodyMarkdown, pageMarkdown } from "#v1/docs/text/markdown"
 import {
   entityTool,
   indexTool,

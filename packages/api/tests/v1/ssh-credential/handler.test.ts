@@ -10,6 +10,11 @@ import {
 } from "@nonete/db/testing"
 import { call } from "@orpc/server"
 import { z } from "zod"
+import {
+  type CredentialSecret,
+  decryptCredentialSecret,
+  encryptCredentialSecret,
+} from "#shared/ssh/credential-secret"
 import { apiKeyContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
@@ -17,11 +22,6 @@ import { expectErrorCode } from "#tests/fixtures/errors"
 import { ENCRYPTED_KEY, KEY_PASSPHRASE, PLAIN_KEY } from "#tests/fixtures/ssh"
 import { sshCredentialHandler } from "#v1/ssh-credential/handler"
 import { sshCredentialRouter } from "#v1/ssh-credential/router"
-import {
-  type CredentialSecret,
-  decryptCredentialSecret,
-  encryptCredentialSecret,
-} from "#v1/ssh-credential/secret"
 
 const KEY = Buffer.alloc(32, 7).toString("base64")
 const context = userContext()

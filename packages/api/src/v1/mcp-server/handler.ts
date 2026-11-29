@@ -4,18 +4,12 @@ import { eq } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
-import { toIso } from "#shared/dates"
-import { assertFound } from "#shared/not-found"
 import {
   organizationsOf,
   ownersOrganizations,
-} from "#shared/organization-shares"
-import {
-  assertSharedNameFree,
-  type Caller,
-  usableServers,
-} from "#v1/mcp-server/access"
-import { writeConfig } from "#v1/mcp-server/config"
+} from "#shared/organizations/shares"
+import { toIso } from "#shared/procedures/dates"
+import { assertFound } from "#shared/procedures/not-found"
 import type { mcpServerInput } from "#v1/mcp-server/input"
 import type { mcpServerOutput } from "#v1/mcp-server/output"
 import {
@@ -24,12 +18,18 @@ import {
   type RunnerState,
   type RunnerTool,
   runner,
-} from "#v1/mcp-server/runner"
-import { readStoredServers, replaceServers } from "#v1/mcp-server/store"
+} from "#v1/mcp-server/runner/client"
+import { writeConfig } from "#v1/mcp-server/runner/config"
+import {
+  assertSharedNameFree,
+  type Caller,
+  usableServers,
+} from "#v1/mcp-server/store/access"
+import { readStoredServers, replaceServers } from "#v1/mcp-server/store/servers"
 
 // The admin's hosted MCP servers: the configuration they edit as JSON, the
 // state the runner reports, their shares, and the servers any caller can use
-// (`access.ts`). Every write filters by owner, so another user's server reads
+// (`store/access.ts`). Every write filters by owner, so another user's server reads
 // as not found. The agent's tool calls go through `HostedMcpAccess`
 // (`v1/mcp/tools/hosted.ts`), not through a procedure.
 

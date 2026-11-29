@@ -1,7 +1,10 @@
 import { z } from "zod"
 
-import { paginationLimit, sortedPaginationCursor } from "#shared/pagination"
-import { searchQuery } from "#shared/search"
+import {
+  paginationLimit,
+  sortedPaginationCursor,
+} from "#shared/lists/pagination"
+import { searchQuery } from "#shared/lists/search"
 
 /** Orderings of the admin user list; `createdAt` is the natural order. */
 const ADMIN_USER_SORT_KEYS = [

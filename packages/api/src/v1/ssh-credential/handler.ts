@@ -9,30 +9,30 @@ import { and, eq } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
-import { secretsEnabled } from "#lib/cipher"
-import { parsePrivateKey } from "#lib/ssh"
-import { toIso } from "#shared/dates"
-import { assertFound } from "#shared/not-found"
+import { secretsEnabled } from "#lib/crypto/cipher"
+import { parsePrivateKey } from "#lib/ssh/keys"
 import {
   organizationsOf,
   ownersOrganizations,
   type SharedOrganization,
-} from "#shared/organization-shares"
-import { requireUserId } from "#shared/session"
-import type { sshCredentialInput } from "#v1/ssh-credential/input"
-import type { sshCredentialOutput } from "#v1/ssh-credential/output"
+} from "#shared/organizations/shares"
+import { toIso } from "#shared/procedures/dates"
+import { assertFound } from "#shared/procedures/not-found"
+import { requireUserId } from "#shared/procedures/session"
 import {
   type CredentialSecret,
   decryptCredentialSecret,
   encryptCredentialSecret,
-} from "#v1/ssh-credential/secret"
+} from "#shared/ssh/credential-secret"
 import {
   assertSharedCredentialNameFree,
   assertSshEnabled,
   type SharedCredential,
   sharedCredentialReference,
   sharedCredentialsOf,
-} from "#v1/ssh-credential/sharing"
+} from "#shared/ssh/credential-sharing"
+import type { sshCredentialInput } from "#v1/ssh-credential/input"
+import type { sshCredentialOutput } from "#v1/ssh-credential/output"
 
 // The caller's own SSH credentials: every write filters by owner, so another
 // user's credential reads as not found, and a member of an organization one

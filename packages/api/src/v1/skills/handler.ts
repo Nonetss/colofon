@@ -15,7 +15,7 @@ import {
   type ContentReader,
   type RepositoryAudience,
   type RepositoryStore,
-} from "#v1/content/reader"
+} from "#v1/content/clones/reader"
 import { buildTarGz } from "#v1/skills/archive"
 import type { skillsInput } from "#v1/skills/input"
 import type { skillsOutput } from "#v1/skills/output"

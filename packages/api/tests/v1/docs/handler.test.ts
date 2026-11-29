@@ -10,12 +10,12 @@ import {
 } from "#tests/fixtures/content"
 import { adminContext, userContext } from "#tests/fixtures/context"
 import { expectErrorCode } from "#tests/fixtures/errors"
-import { gitSourceOf } from "#v1/content/hosting"
 import {
   createContentReader,
   type SharedRepositories,
   type StoredRepository,
-} from "#v1/content/reader"
+} from "#v1/content/clones/reader"
+import { gitSourceOf } from "#v1/content/git/hosting"
 import { createDocsHandler } from "#v1/docs/handler"
 import { docsInput } from "#v1/docs/input"
 

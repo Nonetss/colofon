@@ -1,4 +1,4 @@
-import { withOrigin } from "@nonete/api/v1/docs/full-links"
+import { withOrigin } from "@nonete/api/v1/docs/text/full-links"
 import { COPIED_MS } from "@/features/docs/page/model/page-scripts/copy-code"
 
 // The "Copiar en Markdown" button: the page's Markdown, its reader routes

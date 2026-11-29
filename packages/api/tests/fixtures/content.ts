@@ -8,7 +8,7 @@ import {
   type SharedRepositories,
   type StoredRepository,
   type UserAudience,
-} from "#v1/content/reader"
+} from "#v1/content/clones/reader"
 
 /** A small valid content repository: two types, one pointing at the other. */
 export const CONTENT_SITE: Record<string, string> = {

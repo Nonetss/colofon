@@ -4,7 +4,7 @@ import {
   userRemoteProblem,
 } from "@nonete/content"
 import { z } from "zod"
-import { trustedGitHosts } from "#v1/content/trusted-hosts"
+import { trustedGitHosts } from "#v1/content/git/trusted-hosts"
 
 const repository = z
   .string()

@@ -1,21 +1,22 @@
 import { db } from "@nonete/db"
 import { type Secret, secret, secretUsage } from "@nonete/db/schema"
 import { eq, inArray } from "drizzle-orm"
-import { decryptValues, type SecretValues } from "#lib/cipher"
-import { createMasker } from "#v1/secret/request/mask"
+import { decryptValues, type SecretValues } from "#lib/crypto/cipher"
+import { createMasker } from "#lib/http/mask"
+import {
+  DEFAULT_SEND_OPTIONS,
+  type ResponseBody,
+  type SendOptions,
+  send,
+} from "#lib/http/send"
+import { sharedAddress } from "#shared/organizations/shares"
+import { sharedSecretsOf } from "#v1/secret/access/sharing"
 import {
   loggedUrl,
   planRequest,
   type RequestInput,
   type UsableSecret,
 } from "#v1/secret/request/plan"
-import {
-  DEFAULT_SEND_OPTIONS,
-  type ResponseBody,
-  type SendOptions,
-  send,
-} from "#v1/secret/request/send"
-import { sharedAddress, sharedSecretsOf } from "#v1/secret/sharing"
 
 // The MCP `request` tool's pipeline: load the secrets the caller may use
 // (their own and those shared with them through an organization), check and

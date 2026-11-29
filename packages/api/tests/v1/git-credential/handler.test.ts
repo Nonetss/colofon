@@ -7,7 +7,7 @@ import {
 } from "@nonete/db/testing"
 import { call } from "@orpc/server"
 import { z } from "zod"
-import { decryptValues, encryptValues } from "#lib/cipher"
+import { decryptValues, encryptValues } from "#lib/crypto/cipher"
 import { apiKeyContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"

@@ -15,7 +15,7 @@ const hasOrganizationPermission = mock(async (_: unknown) => false)
 
 // Replaced before `#index` loads so the builders bind to the mock instead of
 // the Better Auth call.
-mock.module("#lib/permissions", () => ({
+mock.module("#lib/auth/permissions", () => ({
   userHasOrganizationPermission: hasOrganizationPermission,
 }))
 
