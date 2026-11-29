@@ -16,6 +16,7 @@ import docsRouter from "@/routers/docs"
 import gitRouter from "@/routers/git"
 import mcpRouter from "@/routers/mcp"
 import rpcRouter from "@/routers/rpc"
+import uploadRouter from "@/routers/upload"
 
 /**
  * HTTP requests still open after this are cut, so a long stream (e.g. a cron
@@ -52,6 +53,7 @@ app.route("/", rpcRouter)
 app.route("/", docsRouter)
 app.route("/", gitRouter)
 app.route("/", mcpRouter)
+app.route("/", uploadRouter)
 
 app.get("/", (c) => c.text("OK"))
 

@@ -11,7 +11,12 @@ import {
   columnsOf,
   encryptApiCredential,
 } from "#v1/openapi/credential"
-import { type ApiCallInput, executeApiCall } from "#v1/openapi/executor"
+import {
+  type ApiCallInput,
+  executeApiCall,
+  requestUpload,
+} from "#v1/openapi/executor"
+import { clearTickets, takeTicket } from "#v1/openapi/tickets"
 import type { SendOptions } from "#v1/secret/request/send"
 
 const KEY = Buffer.alloc(32, 7).toString("base64")
@@ -448,5 +453,95 @@ describe("shared APIs", () => {
 
     expect(result.ok).toBe(true)
     expect(sent[0]?.headers.get("authorization")).toBe(`Bearer ${TOKEN}`)
+  })
+})
+
+describe("requestUpload", () => {
+  const upload = { address: "grafana", operation: "postDashboard" }
+
+  beforeEach(clearTickets)
+
+  function queue(api: OpenApiRow) {
+    fakeDb.queue("query.openApi.findFirst", api)
+    fakeDb.queue("select", [credentialRow()])
+  }
+
+  test("issues a ticket bound to the caller, the API and the call, and sends nothing", async () => {
+    queue(apiRow({ allowWrite: true }))
+
+    const result = await requestUpload(USER_ID, upload)
+
+    if (!result.ok) throw new Error(result.message)
+    expect(result.value).toMatchObject({
+      method: "POST",
+      expiresInSeconds: 300,
+      mediaTypes: ["application/json"],
+      fields: [],
+    })
+    expect(takeTicket(result.value.ticket)).toMatchObject({
+      userId: USER_ID,
+      apiId: apiRow().id,
+      input: upload,
+    })
+    expect(fakeDb.calls("update")).toEqual([])
+  })
+
+  test("a content-type the operation requires comes with the upload", async () => {
+    const document = {
+      ...DOCUMENT,
+      paths: {
+        "/files": {
+          put: {
+            operationId: "putFile",
+            parameters: [
+              { name: "Content-Type", in: "header", required: true },
+            ],
+          },
+        },
+      },
+    }
+    queue(apiRow({ allowWrite: true, document }))
+
+    const result = await requestUpload(USER_ID, {
+      address: "grafana",
+      operation: "putFile",
+    })
+
+    expect(result.ok).toBe(true)
+  })
+
+  test.each([
+    ["a read-only API", upload, false, "only allows reading methods"],
+    [
+      "a reading operation",
+      { address: "grafana", operation: "search", query: { type: "a" } },
+      true,
+      "A GET takes no body",
+    ],
+    [
+      "a content-type header",
+      { ...upload, headers: { "Content-Type": "application/pdf" } },
+      true,
+      "comes with the upload",
+    ],
+    [
+      "the credential's header",
+      { ...upload, headers: { Authorization: "Bearer other" } },
+      true,
+      "credential sets the header",
+    ],
+    [
+      "a missing path parameter",
+      { address: "grafana", operation: "deleteDashboardByUid" },
+      true,
+      "needs the path parameter uid",
+    ],
+  ])("refuses %s", async (_name, input, allowWrite, message) => {
+    queue(apiRow({ allowWrite }))
+
+    const result = await requestUpload(USER_ID, input)
+
+    if (result.ok) throw new Error("a ticket was issued")
+    expect(result.message).toContain(message)
   })
 })

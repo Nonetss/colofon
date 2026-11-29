@@ -166,6 +166,7 @@ const openapi: OpenApiAccess = {
     operation: async () => ({ ok: false, message: "not used" }),
     save: async () => ({ ok: false, message: "not used" }),
     remove: async () => ({ ok: false, message: "not used" }),
+    upload: async () => ({ ok: false, message: "not used" }),
     call: async (input) => {
       apiCalls.push(input)
       return {
@@ -429,13 +430,13 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).toContain("`request`")
   })
 
-  test("with both on, serves the 31 tools and mcp_call is destructive and open-world", async () => {
+  test("with both on, serves the 32 tools and mcp_call is destructive and open-world", async () => {
     enableSecrets()
     enableHosted()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(31)
+    expect(tools).toHaveLength(32)
     expect(tools.map((tool) => tool.name).sort()).toEqual(
       [
         ...MCP_TOOL_NAMES,
@@ -469,7 +470,7 @@ describe("serveMcp", () => {
     const client = await connect({ ...scope, hosted: adminScope })
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(33)
+    expect(tools).toHaveLength(34)
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([...MCP_HOSTED_ADMIN_TOOL_NAMES])
     )
@@ -502,12 +503,12 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).not.toContain("`mcp_config`")
   })
 
-  test("with secrets on and the runner off, serves 28 tools and no hosted ones", async () => {
+  test("with secrets on and the runner off, serves 29 tools and no hosted ones", async () => {
     enableSecrets()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(28)
+    expect(tools).toHaveLength(29)
     expect(client.getInstructions()).not.toContain("`mcp_servers`")
   })
 
@@ -551,6 +552,9 @@ describe("serveMcp", () => {
       idempotentHint: false,
       openWorldHint: true,
     })
+    expect(byName.get("api_upload")?.annotations).toEqual(
+      byName.get("api_call")?.annotations
+    )
     expect(byName.get("api_save")?.annotations).toEqual({
       readOnlyHint: false,
       destructiveHint: false,

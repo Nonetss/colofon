@@ -5,6 +5,7 @@ import {
   documentTags,
   filterOperations,
   findOperation,
+  multipartFields,
   operationsOf,
   renderSchema,
 } from "#v1/openapi/operations"
@@ -246,5 +247,52 @@ describe("operations that count as reading", () => {
         },
       })
     ).toEqual(["execute", "read"])
+  })
+})
+
+describe("multipartFields", () => {
+  function fieldsOf(content: Record<string, unknown>) {
+    const upload = {
+      components: {
+        schemas: {
+          Meta: {
+            type: "object",
+            required: ["title"],
+            properties: { title: { type: "string" } },
+          },
+        },
+      },
+      paths: {
+        "/documents": {
+          post: { operationId: "upload", requestBody: { content } },
+        },
+      },
+    }
+    const [operation] = operationsOf(upload)
+    if (operation === undefined) throw new Error("no operation")
+    return multipartFields(upload, operation)
+  }
+
+  test("tells files from text, through references and allOf", () => {
+    const schema = {
+      allOf: [{ $ref: "#/components/schemas/Meta" }],
+      required: ["file"],
+      properties: {
+        file: { type: "string", format: "binary" },
+        pages: { type: "array", items: { contentMediaType: "image/png" } },
+        note: { type: "string" },
+      },
+    }
+
+    expect(fieldsOf({ "multipart/form-data": { schema } })).toEqual([
+      { name: "file", file: true, required: true },
+      { name: "pages", file: true, required: false },
+      { name: "note", file: false, required: false },
+      { name: "title", file: false, required: true },
+    ])
+  })
+
+  test("none for another media type", () => {
+    expect(fieldsOf({ "application/pdf": {} })).toEqual([])
   })
 })

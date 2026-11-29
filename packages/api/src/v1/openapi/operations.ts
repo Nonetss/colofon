@@ -398,3 +398,44 @@ export function requestMediaTypes(operation: Operation): string[] {
   if (!isRecord(content)) return []
   return Object.keys(content)
 }
+
+/** One field of a `multipart/form-data` body. */
+export type MultipartField = { name: string; file: boolean; required: boolean }
+
+/** Whether a rendered schema describes a file, or a list of files. */
+function describesFile(schema: unknown): boolean {
+  if (!isRecord(schema)) return false
+  if (schema.format === "binary" || schema.format === "base64") return true
+  if (typeof schema.contentMediaType === "string") return true
+  return describesFile(schema.items)
+}
+
+/** A rendered schema and the members of its `allOf`. */
+function schemaParts(schema: unknown): Json[] {
+  if (!isRecord(schema)) return []
+  if (!Array.isArray(schema.allOf)) return [schema]
+  return [schema, ...schema.allOf.flatMap(schemaParts)]
+}
+
+/** The fields of an operation's multipart body, as far as it declares them. */
+export function multipartFields(
+  document: Json,
+  operation: Operation
+): MultipartField[] {
+  const content = operation.requestBody?.content
+  if (!isRecord(content)) return []
+  const entry = content["multipart/form-data"]
+  if (!isRecord(entry)) return []
+  const parts = schemaParts(renderSchema(document, entry.schema))
+  const required = new Set(
+    parts.flatMap((part) => (Array.isArray(part.required) ? part.required : []))
+  )
+  return parts.flatMap((part) => {
+    if (!isRecord(part.properties)) return []
+    return Object.entries(part.properties).map(([name, schema]) => ({
+      name,
+      file: describesFile(schema),
+      required: required.has(name),
+    }))
+  })
+}

@@ -6,6 +6,7 @@ import {
   apiOperationTool,
   apiSaveTool,
   apisTool,
+  apiUploadTool,
   MAX_OPERATION_TEXT,
   type OpenApiAccess,
 } from "#v1/mcp/tools/openapi"
@@ -42,6 +43,7 @@ function access(overrides: Partial<OpenApiAccess["executor"]> = {}) {
     operations: unused,
     operation: unused,
     call: unused,
+    upload: unused,
     save: unused,
     remove: unused,
   }
@@ -302,5 +304,94 @@ describe("api_save and api_delete", () => {
 
     expect(result.isError).toBe(true)
     expect(text(result)).toBe("No tienes ninguna API llamada nada")
+  })
+})
+
+describe("apiUploadTool", () => {
+  type Grant = Extract<
+    Awaited<ReturnType<OpenApiAccess["executor"]["upload"]>>,
+    { ok: true }
+  >["value"]
+
+  async function uploadText(grant: Partial<Grant>): Promise<string> {
+    const openapi = access({
+      upload: async () => ({
+        ok: true,
+        value: {
+          ticket: "the-ticket",
+          expiresInSeconds: 300,
+          method: "POST",
+          mediaTypes: [],
+          fields: [],
+          ...grant,
+        },
+      }),
+    })
+    const result = await apiUploadTool({
+      openapi,
+      origin,
+      input: { address: "archivo", operation: "uploadDocument" },
+    })
+    return text(result)
+  }
+
+  test("a multipart operation: -F for its files, --form-string for what it requires", async () => {
+    const shown = await uploadText({
+      mediaTypes: ["multipart/form-data"],
+      fields: [
+        { name: "file", file: true, required: true },
+        { name: "title", file: false, required: true },
+        { name: "notes", file: false, required: false },
+      ],
+    })
+
+    expect(shown).toContain(
+      "curl -sS -H 'x-upload-ticket: the-ticket' -F 'file=@/path/to/file' --form-string 'title=VALUE' 'https://docs.example.org/mcp/upload'"
+    )
+    expect(shown).toContain("within 5 minutes")
+    expect(shown).toContain("Optional fields, with --form-string: notes.")
+  })
+
+  test("a multipart body that names no field gets a generic one", async () => {
+    const shown = await uploadText({ mediaTypes: ["multipart/form-data"] })
+
+    expect(shown).toContain("-F 'FIELD=@/path/to/file'")
+  })
+
+  test("a raw body: its media type and the file as it is", async () => {
+    const shown = await uploadText({ mediaTypes: ["application/pdf"] })
+
+    expect(shown).toContain(
+      "-H 'content-type: application/pdf' -T '/path/to/file'"
+    )
+  })
+
+  test("names and media types from the document can't reach the shell", async () => {
+    const hostile = "x'; rm -rf ~; '"
+    const multipart = await uploadText({
+      mediaTypes: ["multipart/form-data", hostile],
+      fields: [
+        { name: hostile, file: true, required: true },
+        { name: `$(id)`, file: false, required: false },
+      ],
+    })
+    const raw = await uploadText({ mediaTypes: [hostile] })
+
+    expect(multipart).not.toContain("rm -rf")
+    expect(multipart).not.toContain("$(id)")
+    expect(multipart).toContain("-F 'FIELD=@/path/to/file'")
+    expect(raw).not.toContain("rm -rf")
+    expect(raw).toContain("content-type: MEDIA/TYPE")
+  })
+
+  test("a refusal is a tool error", async () => {
+    const result = await apiUploadTool({
+      openapi: access(),
+      origin,
+      input: { address: "archivo", operation: "uploadDocument" },
+    })
+
+    expect(result.isError).toBe(true)
+    expect(text(result)).toBe("not used")
   })
 })

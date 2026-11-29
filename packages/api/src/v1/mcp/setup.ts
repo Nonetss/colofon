@@ -54,6 +54,7 @@ export const MCP_OPENAPI_TOOL_NAMES = [
   "api_operations",
   "api_operation",
   "api_call",
+  "api_upload",
   "api_save",
   "api_delete",
 ] as const

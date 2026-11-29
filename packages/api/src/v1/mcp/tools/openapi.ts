@@ -3,7 +3,12 @@ import { z } from "zod"
 import type { AppRouterClient } from "#router"
 import { errorResult, textResult } from "#v1/mcp/results"
 import { bodyLines } from "#v1/mcp/tools/secrets"
-import type { OpenApiExecutor, SavedApi } from "#v1/openapi/executor"
+import type {
+  ApiCallResponse,
+  OpenApiExecutor,
+  SavedApi,
+  UploadGrant,
+} from "#v1/openapi/executor"
 import {
   baseUrl as baseUrlInput,
   credentialUpdate,
@@ -12,10 +17,11 @@ import {
   readTags,
   specUrl as specUrlInput,
 } from "#v1/openapi/input"
+import type { MultipartField } from "#v1/openapi/operations"
 
 // The MCP's API tools. `apis` reads through `v1.openApi.list` as the caller,
-// like every other tool. `api_operations`, `api_operation` and `api_call`
-// run the executor bound to the caller (`v1/openapi/executor.ts`), which
+// like every other tool. `api_operations`, `api_operation`, `api_call` and
+// `api_upload` run the executor bound to the caller (`v1/openapi/executor.ts`), which
 // reads the stored document and sends calls; it has no procedure, because
 // the MCP is its only consumer.
 
@@ -87,6 +93,14 @@ export const apiCallInput = z.object({
     .describe(
       "The body's media type, when it isn't application/json or the operation's only one"
     ),
+})
+
+export const apiUploadInput = apiCallInput.pick({
+  address: true,
+  operation: true,
+  path: true,
+  query: true,
+  headers: true,
 })
 
 export const apiSaveInput = z.object({
@@ -397,6 +411,20 @@ export async function apiOperationTool({
   return textResult(capped(text, MAX_OPERATION_TEXT))
 }
 
+/** A call's response as the agent reads it, from a tool or an upload. */
+export function callResponseText(response: ApiCallResponse): string {
+  const statusLine = `HTTP ${response.status} ${response.statusText}`.trimEnd()
+  const headers = response.headers.map(([name, value]) => `${name}: ${value}`)
+  return [
+    `${response.method} ${response.url}`,
+    "",
+    statusLine,
+    ...headers,
+    "",
+    ...bodyLines(response.body),
+  ].join("\n")
+}
+
 /** `api_call`: one operation called, its response masked. */
 export async function apiCallTool({
   openapi,
@@ -406,19 +434,86 @@ export async function apiCallTool({
 }): Promise<CallToolResult> {
   const outcome = await openapi.executor.call(input)
   if (!outcome.ok) return errorResult(outcome.message)
-  const response = outcome.value
-  const statusLine = `HTTP ${response.status} ${response.statusText}`.trimEnd()
-  const headers = response.headers.map(([name, value]) => `${name}: ${value}`)
-  return textResult(
-    [
-      `${response.method} ${response.url}`,
-      "",
-      statusLine,
-      ...headers,
-      "",
-      ...bodyLines(response.body),
-    ].join("\n")
+  return textResult(callResponseText(outcome.value))
+}
+
+/**
+ * Names and media types come from the API's document, a third party, and the
+ * agent pastes the command into a shell: only these characters go in.
+ */
+const FIELD_NAME = /^[A-Za-z0-9_.[\]-]{1,100}$/
+const MEDIA_TYPE = /^[A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+$/
+
+function fieldArgument(field: MultipartField): string {
+  const name = FIELD_NAME.test(field.name) ? field.name : "FIELD"
+  if (field.file) return `-F '${name}=@/path/to/file'`
+  return `--form-string '${name}=VALUE'`
+}
+
+/** The required fields and the files, or a generic one when none is named. */
+function multipartArguments(fields: MultipartField[]): string[] {
+  const shown = fields.filter((field) => field.required || field.file)
+  if (shown.length === 0) return ["-F 'FIELD=@/path/to/file'"]
+  return shown.map(fieldArgument)
+}
+
+function rawArguments(mediaTypes: string[]): string[] {
+  const declared = mediaTypes.find((type) => MEDIA_TYPE.test(type))
+  const type = declared === undefined ? "MEDIA/TYPE" : declared
+  return [`-H 'content-type: ${type}'`, "-T '/path/to/file'"]
+}
+
+function bodyArguments(grant: UploadGrant): string[] {
+  const { mediaTypes, fields } = grant
+  if (mediaTypes.includes("multipart/form-data")) {
+    return multipartArguments(fields)
+  }
+  return rawArguments(mediaTypes)
+}
+
+function uploadText(url: string, grant: UploadGrant): string {
+  const command = [
+    "curl -sS",
+    `-H 'x-upload-ticket: ${grant.ticket}'`,
+    ...bodyArguments(grant),
+    `'${url}'`,
+  ].join(" ")
+  const lines = [
+    `Send the body with this command within ${grant.expiresInSeconds / 60} minutes. The ticket works once, even if the upload fails.`,
+    "",
+    "```sh",
+    command,
+    "```",
+    "",
+  ]
+  if (grant.mediaTypes.length > 0) {
+    const types = grant.mediaTypes.filter((type) => MEDIA_TYPE.test(type))
+    lines.push(`The operation takes: ${types.join(", ")}.`)
+  }
+  const optional = grant.fields.filter(
+    (field) => !field.required && !field.file && FIELD_NAME.test(field.name)
   )
+  if (optional.length > 0) {
+    const names = optional.map((field) => field.name).join(", ")
+    lines.push(`Optional fields, with --form-string: ${names}.`)
+  }
+  lines.push(
+    "Keep the command's shape: curl writes the body and its content-type, and the platform forwards them unchanged, adding the API's credential. The answer is the API's response, as api_call writes it. At most 100 MB."
+  )
+  return lines.join("\n")
+}
+
+/** `api_upload`: a ticket and the command that sends a call's file. */
+export async function apiUploadTool({
+  openapi,
+  input,
+  origin,
+}: OpenApiToolScope & {
+  input: z.infer<typeof apiUploadInput>
+}): Promise<CallToolResult> {
+  const outcome = await openapi.executor.upload(input)
+  if (!outcome.ok) return errorResult(outcome.message)
+  return textResult(uploadText(`${origin}/mcp/upload`, outcome.value))
 }
 
 type SavedCredential = SavedApi["api"]["credential"]

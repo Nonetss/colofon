@@ -18,6 +18,8 @@ import {
   describeOperation,
   filterOperations,
   findOperation,
+  type MultipartField,
+  multipartFields,
   type Operation,
   type OperationFilter,
   operationsOf,
@@ -29,11 +31,17 @@ import {
   type SaveApiInput,
   saveApiByName,
 } from "#v1/openapi/store"
+import {
+  issueTicket,
+  TICKET_TTL_MS,
+  type UploadInput,
+} from "#v1/openapi/tickets"
 import { createMasker } from "#v1/secret/request/mask"
 import { isForbiddenHeader, type Json } from "#v1/secret/request/plan"
 import {
   DEFAULT_SEND_OPTIONS,
   type ResponseBody,
+  type SendableRequest,
   type SendOptions,
   send,
 } from "#v1/secret/request/send"
@@ -47,7 +55,8 @@ import {
 // API's base URL, so the agent can't send the credential anywhere else, is
 // checked against the operation before anything leaves, and is sent and
 // masked as `request` does. The credential exists decrypted only inside a
-// call.
+// call. A body too big for a tool call (a file) goes in two steps: a ticket
+// here, then `/mcp/upload` (`v1/mcp/upload.ts`).
 
 type Scalar = string | number | boolean
 
@@ -205,6 +214,32 @@ function callProblem(
   return headerProblem(input, credential)
 }
 
+/** The operation as an upload satisfies it: with its content-type given. */
+function withoutContentType(operation: Operation): Operation {
+  const parameters = operation.parameters.filter(
+    (each) => each.in !== "header" || each.name.toLowerCase() !== "content-type"
+  )
+  return { ...operation, parameters }
+}
+
+/** `callProblem` for a call whose body comes later, with its content type. */
+export function uploadProblem(
+  operation: Operation,
+  input: UploadInput,
+  credential: CredentialApplication | null
+): string | null {
+  if (READING_METHODS.includes(operation.method)) {
+    return `A ${operation.method} takes no body`
+  }
+  const names = Object.keys(input.headers ?? {})
+  if (names.some((name) => name.toLowerCase() === "content-type")) {
+    return "The content-type comes with the upload; don't send it in headers"
+  }
+  const parameters = parameterProblem(withoutContentType(operation), input)
+  if (parameters !== null) return parameters
+  return headerProblem(input, credential)
+}
+
 /** The base URL's path with the operation's path after it, filled in. */
 export function callUrl(
   baseUrl: string,
@@ -294,12 +329,24 @@ async function recordUse(api: OpenApi): Promise<void> {
     .where(eq(openApi.id, api.id))
 }
 
-/** Checks, builds, sends and masks one call of `userId`'s. */
-export async function executeApiCall(
+/** An operation the caller may call, with where and as what it goes. */
+export type PreparedCall = {
+  api: OpenApi
+  operation: Operation
+  application: CredentialApplication | null
+  /** The base URL with the operation's path and the call's parameters. */
+  url: URL
+}
+
+/**
+ * Everything a call is checked for before its body: the API is the caller's
+ * to use, has the operation, lets it be called and takes these parameters.
+ */
+export async function preparedCall(
   userId: string,
   input: ApiCallInput,
-  options: SendOptions = DEFAULT_SEND_OPTIONS
-): Promise<Outcome<ApiCallResponse>> {
+  problemOf: typeof callProblem = callProblem
+): Promise<Outcome<PreparedCall>> {
   const target = await resolved(userId, input.address)
   if (!target.ok) return target
   const { api, address } = target.value
@@ -312,32 +359,35 @@ export async function executeApiCall(
   if (!countsAsReading(operation, api.readTags) && !api.allowWrite) {
     return refused(readOnlyRefusal(address, api.readTags))
   }
-  const problem = callProblem(operation, input, application)
+  const problem = problemOf(operation, input, application)
   if (problem !== null) return refused(problem)
   const baseUrl = effectiveBaseUrl(api)
   if (baseUrl === null) return refused(`${address} has no base URL`)
-
   const url = callUrl(baseUrl, operation, input)
-  const headers = new Headers(input.headers)
-  const encoded = encodedBody(operation, input)
-  if (encoded.contentType !== null && !headers.has("content-type")) {
-    headers.set("content-type", encoded.contentType)
-  }
+  return { ok: true, value: { api, operation, application, url } }
+}
+
+/**
+ * Adds the credential to `headers`, sends the prepared call with `body`,
+ * records the API's use and masks what comes back.
+ */
+export async function sendPreparedCall(
+  { api, operation, application, url }: PreparedCall,
+  headers: Headers,
+  body: SendableRequest["body"],
+  options: SendOptions
+): Promise<Outcome<ApiCallResponse>> {
+  const target = new URL(url)
   for (const entry of application?.headers ?? []) {
     headers.set(entry.name, entry.value)
   }
   for (const entry of application?.query ?? []) {
-    url.searchParams.set(entry.name, entry.value)
+    target.searchParams.set(entry.name, entry.value)
   }
   const mask = createMasker(application?.masked ?? [], "credential")
 
   const sent = await send(
-    {
-      method: operation.method,
-      url: url.toString(),
-      headers,
-      body: encoded.body,
-    },
+    { method: operation.method, url: target.toString(), headers, body },
     options
   )
   await recordUse(api)
@@ -347,11 +397,57 @@ export async function executeApiCall(
     ok: true,
     value: {
       method: operation.method,
-      url: mask(url.toString()),
+      url: mask(target.toString()),
       status: response.status,
       statusText: mask(response.statusText),
       headers: response.headers.map(([name, value]) => [name, mask(value)]),
       body: maskBody(response.body, mask),
+    },
+  }
+}
+
+/** Checks, builds, sends and masks one call of `userId`'s. */
+export async function executeApiCall(
+  userId: string,
+  input: ApiCallInput,
+  options: SendOptions = DEFAULT_SEND_OPTIONS
+): Promise<Outcome<ApiCallResponse>> {
+  const prepared = await preparedCall(userId, input)
+  if (!prepared.ok) return prepared
+  const headers = new Headers(input.headers)
+  const encoded = encodedBody(prepared.value.operation, input)
+  if (encoded.contentType !== null && !headers.has("content-type")) {
+    headers.set("content-type", encoded.contentType)
+  }
+  return await sendPreparedCall(prepared.value, headers, encoded.body, options)
+}
+
+/** What a ticket lets an upload send. */
+export type UploadGrant = {
+  ticket: string
+  expiresInSeconds: number
+  method: Operation["method"]
+  /** The request media types the operation declares. */
+  mediaTypes: string[]
+  fields: MultipartField[]
+}
+
+/** Checks a call without its body and issues the ticket to upload it. */
+export async function requestUpload(
+  userId: string,
+  input: UploadInput
+): Promise<Outcome<UploadGrant>> {
+  const prepared = await preparedCall(userId, input, uploadProblem)
+  if (!prepared.ok) return prepared
+  const { api, operation } = prepared.value
+  return {
+    ok: true,
+    value: {
+      ticket: issueTicket({ userId, apiId: api.id, input }),
+      expiresInSeconds: TICKET_TTL_MS / 1000,
+      method: operation.method,
+      mediaTypes: requestMediaTypes(operation),
+      fields: multipartFields(api.document, operation),
     },
   }
 }
@@ -413,6 +509,8 @@ export type OpenApiExecutor = {
     id: string
   ) => Promise<Outcome<ReturnType<typeof describeOperation>>>
   call: (input: ApiCallInput) => Promise<Outcome<ApiCallResponse>>
+  /** A single-use ticket to send a call's body to `/mcp/upload`. */
+  upload: (input: UploadInput) => Promise<Outcome<UploadGrant>>
   /** Creates or updates one of the caller's APIs by name. */
   save: (input: SaveApiInput) => Promise<Outcome<SavedApi>>
   /** Deletes one of the caller's APIs by name. */
@@ -424,6 +522,7 @@ export function createOpenApiExecutor(userId: string): OpenApiExecutor {
     operations: (address, filter) => apiOperations(userId, address, filter),
     operation: (address, id) => apiOperation(userId, address, id),
     call: (input) => executeApiCall(userId, input),
+    upload: (input) => requestUpload(userId, input),
     save: (input) =>
       outcomeOf(() => {
         assertOpenApiEnabled()

@@ -41,6 +41,11 @@ export type SentResponse = {
   body: ResponseBody
 }
 
+/** A rendered request, or one whose body is a file. */
+export type SendableRequest = Omit<RenderedRequest, "body"> & {
+  body: string | Blob | undefined
+}
+
 export type SendResult =
   | { ok: true; response: SentResponse }
   | { ok: false; failure: string }
@@ -161,7 +166,7 @@ async function bodyOf(
 
 /** Sends `request` and reads its response within the options' limits. */
 export async function send(
-  request: RenderedRequest,
+  request: SendableRequest,
   options: SendOptions
 ): Promise<SendResult> {
   const signal = AbortSignal.timeout(options.timeoutMs)
