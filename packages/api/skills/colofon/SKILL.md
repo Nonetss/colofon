@@ -63,6 +63,7 @@ Prefer a registered API to `request` for the same service: its operations are kn
   - Set `baseUrl` when the document has no server, a relative one, or the wrong scheme or host (an `http://` server behind an HTTPS proxy): calls follow no redirects. The key is sent with the document's download only to the base URL's origin.
   - `credential` is one of `bearer`, `header`, `query`, `basic`, or `custom` with several `parts`, each a header or query parameter with its value (a key and a secret in two headers). Updating, a part without a value keeps the stored one.
   - `readTags` names the document's tags whose operations only read.
+  - `allowSelfSigned` skips verifying the service's TLS certificate (self-signed or an incomplete chain). The key could then be intercepted: set it only when the user asks.
   - A key you pass stays in your conversation, though it is stored encrypted and never shown again. A token that expires (a session token from a login) stops working: say so.
 
 #### Secrets and `request`
