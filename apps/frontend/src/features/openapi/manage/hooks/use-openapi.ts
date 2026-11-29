@@ -17,7 +17,7 @@ export function useOpenApisList() {
   return useQuery(orpc.v1.openApi.list.queryOptions())
 }
 
-function operationsInput(apiId: string | null) {
+function idInput(apiId: string | null) {
   if (apiId === null) return skipToken
   return { id: apiId }
 }
@@ -25,7 +25,14 @@ function operationsInput(apiId: string | null) {
 /** One API's operations; idle while none is chosen. */
 export function useOpenApiOperations(apiId: string | null) {
   return useQuery(
-    orpc.v1.openApi.operations.queryOptions({ input: operationsInput(apiId) })
+    orpc.v1.openApi.operations.queryOptions({ input: idInput(apiId) })
+  )
+}
+
+/** The text of a written document; idle while no API is chosen. */
+export function useOpenApiDocument(apiId: string | null) {
+  return useQuery(
+    orpc.v1.openApi.document.queryOptions({ input: idInput(apiId) })
   )
 }
 

@@ -8,8 +8,10 @@ import type {
 // The state of the API form and what it sends. Each API has its own
 // credential, written in the same form: its token, value or password is
 // write-only, so an edited API starts with it empty, which means "keep the
-// stored one", because the API never sends it. An edit sends only what
-// changed, so saving the description doesn't download the document again.
+// stored one", because the API never sends it. The document comes from a URL
+// or is written in the form; a written one stays untouched (`null`) until the
+// user types or loads one. An edit sends only what changed, so saving the
+// description doesn't download or rewrite the document.
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/
 const NAME_PROBLEM =
@@ -62,10 +64,23 @@ export function isCredentialChoice(value: string): value is CredentialChoice {
   return CREDENTIAL_OPTIONS.some((option) => option.value === value)
 }
 
+/** Where the document comes from. */
+export type DocumentSource = "url" | "document"
+
+export const SOURCE_OPTIONS: { value: DocumentSource; label: string }[] = [
+  { value: "url", label: "URL" },
+  { value: "document", label: "Documento propio" },
+]
+
+const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+
 export interface ApiFormValues {
   name: string
   description: string
+  source: DocumentSource
   specUrl: string
+  /** The written document; `null` while the stored one is left as it is. */
+  document: string | null
   baseUrl: string
   credentialKind: CredentialChoice
   token: string
@@ -85,7 +100,9 @@ export function emptyApiForm(): ApiFormValues {
   return {
     name: "",
     description: "",
+    source: "url",
     specUrl: "",
+    document: null,
     baseUrl: "",
     credentialKind: "none",
     token: "",
@@ -120,12 +137,18 @@ function storedPartRows(api: OpenApiItem): PartFormValues[] {
   }))
 }
 
+function sourceOf(api: OpenApiItem): DocumentSource {
+  if (api.specUrl === null) return "document"
+  return "url"
+}
+
 export function apiFormFrom(api: OpenApiItem): ApiFormValues {
   return {
     ...emptyApiForm(),
     name: api.name,
     description: api.description ?? "",
-    specUrl: api.specUrl,
+    source: sourceOf(api),
+    specUrl: api.specUrl ?? "",
     baseUrl: api.baseUrl ?? "",
     credentialKind: credentialKindOf(api),
     headerName: api.credential?.headerName ?? "",
@@ -172,6 +195,7 @@ export type ApiProblems = Partial<
   Record<
     | "name"
     | "specUrl"
+    | "document"
     | "baseUrl"
     | "token"
     | "headerName"
@@ -284,15 +308,45 @@ function baseUrlProblem(value: string): string | undefined {
   return undefined
 }
 
+/**
+ * A written document's problem: missing for a new API or one that came from
+ * a URL, emptied, or too large. Whether it is OpenAPI is the server's say.
+ */
+function documentProblem(
+  api: OpenApiItem | null,
+  document: string | null
+): string | undefined {
+  const stored = api !== null && api.specUrl === null
+  if (document === null && stored) return undefined
+  if (document === null || document.trim() === "") {
+    return "Pega o carga el documento"
+  }
+  if (new TextEncoder().encode(document).length > MAX_DOCUMENT_BYTES) {
+    return "El documento ocupa más de 10 MB"
+  }
+  return undefined
+}
+
+function sourceProblems(
+  api: OpenApiItem | null,
+  values: ApiFormValues
+): ApiProblems {
+  if (values.source === "document") {
+    const document = documentProblem(api, values.document)
+    if (document === undefined) return {}
+    return { document }
+  }
+  if (isHttpUrl(values.specUrl)) return {}
+  return { specUrl: "Escribe la dirección http:// o https:// del documento" }
+}
+
 export function apiFormProblems(
   api: OpenApiItem | null,
   values: ApiFormValues
 ): ApiProblems {
   const problems: ApiProblems = {}
   if (!NAME_PATTERN.test(values.name.trim())) problems.name = NAME_PROBLEM
-  if (!isHttpUrl(values.specUrl)) {
-    problems.specUrl = "Escribe la dirección http:// o https:// del documento"
-  }
+  Object.assign(problems, sourceProblems(api, values))
   const baseUrl = baseUrlProblem(values.baseUrl)
   if (baseUrl !== undefined) problems.baseUrl = baseUrl
   const kind = values.credentialKind
@@ -362,11 +416,17 @@ function sameParts(
   )
 }
 
+/** The one source a new API sends. */
+function sourceInput(values: ApiFormValues) {
+  if (values.source === "url") return { specUrl: values.specUrl.trim() }
+  return { document: values.document ?? "" }
+}
+
 export function apiCreateInput(values: ApiFormValues): OpenApiCreateInput {
   return {
     name: values.name.trim(),
     description: orNull(values.description),
-    specUrl: values.specUrl.trim(),
+    ...sourceInput(values),
     baseUrl: orNull(values.baseUrl),
     credential: credentialOf(values),
     allowWrite: values.allowWrite,
@@ -385,6 +445,17 @@ function changed(value: string, stored: string | null): string | undefined {
   const trimmed = value.trim()
   if (trimmed === (stored ?? "")) return undefined
   return trimmed
+}
+
+/** What an edit changes of the document: a new URL or a written text. */
+function sourceUpdate(api: OpenApiItem, values: ApiFormValues) {
+  if (values.source === "document") {
+    if (values.document === null) return {}
+    return { document: values.document }
+  }
+  const specUrl = values.specUrl.trim()
+  if (specUrl === api.specUrl) return {}
+  return { specUrl }
 }
 
 /** What an edit changes of the credential; `undefined` keeps it as is. */
@@ -435,8 +506,7 @@ export function apiUpdateInput(
     name: values.name.trim(),
     description: orNull(values.description),
   }
-  const specUrl = values.specUrl.trim()
-  if (specUrl !== api.specUrl) input.specUrl = specUrl
+  Object.assign(input, sourceUpdate(api, values))
   const baseUrl = orNull(values.baseUrl)
   if (baseUrl !== api.baseUrl) input.baseUrl = baseUrl
   const credential = credentialUpdate(api, values)

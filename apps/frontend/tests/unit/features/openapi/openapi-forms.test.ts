@@ -368,3 +368,78 @@ describe("groupOperationsByTag", () => {
     ])
   })
 })
+
+describe("a written document", () => {
+  const written: OpenApiItem = { ...grafana, specUrl: null }
+  const draft = {
+    ...emptyApiForm(),
+    name: "otf",
+    source: "document" as const,
+    document: "openapi: 3.1.0",
+  }
+
+  test("creates with the text and no URL", () => {
+    expect(apiFormProblems(null, draft)).toEqual({})
+    const input = apiCreateInput(draft)
+    expect(input.document).toBe("openapi: 3.1.0")
+    expect(input.specUrl).toBeUndefined()
+  })
+
+  test("is needed for a new API and when leaving the URL", () => {
+    const message = "Pega o carga el documento"
+
+    expect(apiFormProblems(null, { ...draft, document: null })).toEqual({
+      document: message,
+    })
+    expect(
+      apiFormProblems(grafana, {
+        ...apiFormFrom(grafana),
+        source: "document",
+      }).document
+    ).toBe(message)
+  })
+
+  test("can't be emptied or be over 10 MB", () => {
+    expect(
+      apiFormProblems(written, { ...apiFormFrom(written), document: " " })
+        .document
+    ).toBe("Pega o carga el documento")
+    expect(
+      apiFormProblems(null, {
+        ...draft,
+        document: "é".repeat(5 * 1024 * 1024 + 1),
+      }).document
+    ).toBe("El documento ocupa más de 10 MB")
+  })
+
+  test("left untouched, an edit sends no document", () => {
+    const values = apiFormFrom(written)
+
+    expect(values.source).toBe("document")
+    expect(apiFormProblems(written, values)).toEqual({})
+    expect(apiUpdateInput(written, values)).toEqual({
+      id: written.id,
+      name: "grafana",
+      description: "Paneles",
+    })
+  })
+
+  test("changed, an edit sends the new text", () => {
+    expect(
+      apiUpdateInput(written, {
+        ...apiFormFrom(written),
+        document: "openapi: 3.1.0",
+      }).document
+    ).toBe("openapi: 3.1.0")
+  })
+
+  test("going back to a URL sends it", () => {
+    expect(
+      apiUpdateInput(written, {
+        ...apiFormFrom(written),
+        source: "url",
+        specUrl: "https://grafana.acme.lan/v2.json",
+      }).specUrl
+    ).toBe("https://grafana.acme.lan/v2.json")
+  })
+})

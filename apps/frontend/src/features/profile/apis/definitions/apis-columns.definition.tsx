@@ -155,6 +155,8 @@ export const apiActions: RowActionDescriptor<OpenApiItem, ApiRowContext>[] = [
     key: "refresh",
     label: "Actualizar documento",
     icon: iconRef("actions", "refresh"),
+    // A written document has nowhere to be downloaded from again.
+    hidden: (row) => row.specUrl === null,
     onSelect: (row, ctx) => ctx.onRefresh(row),
   },
   {

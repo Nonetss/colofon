@@ -7,6 +7,7 @@ import {
   FormSection,
   invalid,
 } from "@/components/shared/form/form-parts"
+import { SegmentedPicker } from "@/components/shared/form/segmented-picker"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -16,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { ApiDocumentField } from "@/features/openapi/manage/components/api-document-field"
 import { ApiKeyParts } from "@/features/openapi/manage/components/api-key-parts"
 import { ApiReadTagsField } from "@/features/openapi/manage/components/api-read-tags-field"
 import {
@@ -33,6 +35,7 @@ import {
   emptyApiForm,
   isCredentialChoice,
   needsSecret,
+  SOURCE_OPTIONS,
 } from "@/features/openapi/manage/model/openapi-forms"
 import type { OpenApiItem } from "@/features/openapi/manage/model/types"
 import {
@@ -51,6 +54,7 @@ type Form = UseDialogFormReturn<ApiFormValues>
 const PROBLEM_FIELDS = [
   "name",
   "specUrl",
+  "document",
   "baseUrl",
   "token",
   "headerName",
@@ -233,13 +237,62 @@ function CredentialFields({ form, keeps }: { form: Form; keeps: boolean }) {
   )
 }
 
+/** What the base URL field asks for, by where the document comes from. */
+function baseUrlHint(values: ApiFormValues): string {
+  if (values.source === "document") {
+    return "A dónde van las llamadas. Opcional solo si el documento declara un servidor con la dirección completa."
+  }
+  return "Opcional: a dónde van las llamadas, si no es el primer servidor del documento. La API key solo se envía al descargar el documento si está en ese mismo origen."
+}
+
+/** Where the document comes from, with its URL or its text. */
+function DocumentFields({
+  form,
+  api,
+}: {
+  form: Form
+  api: OpenApiItem | null
+}) {
+  const { values, errors } = form
+  return (
+    <>
+      <SegmentedPicker
+        label="De dónde viene el documento"
+        options={SOURCE_OPTIONS}
+        value={values.source}
+        onChange={(next) => form.set("source", next)}
+        columns={2}
+      />
+      {values.source === "url" && (
+        <TextInput
+          id="api-spec-url"
+          label="URL del documento OpenAPI"
+          placeholder="https://grafana.acme.lan/public/openapi3.json"
+          value={values.specUrl}
+          onChange={(next) => form.set("specUrl", next)}
+          problem={errors.specUrl}
+          hint="JSON o YAML; OpenAPI 3.0, 3.1 o Swagger 2.0. También vale una página de referencia que lo lleve dentro, como la de Scalar."
+        />
+      )}
+      {values.source === "document" && (
+        <ApiDocumentField
+          api={api}
+          value={values.document}
+          onChange={(next) => form.set("document", next)}
+          problem={errors.document}
+        />
+      )}
+    </>
+  )
+}
+
 /**
  * Registers an API from its OpenAPI document with its own credential, or
  * edits one when `api` is given. The token, value or password is
  * write-only: on edit it starts empty and keeps the stored one unless
- * something is typed. Saving downloads the document, so a refusal (an
- * address that doesn't hold one, a document without servers) is shown next
- * to the form and the dialog stays open.
+ * something is typed. Saving reads the document (downloading it, from a
+ * URL), so a refusal (a text or address that doesn't hold one, a document
+ * without servers) is shown next to the form and the dialog stays open.
  */
 export function ApiFormDialog({
   open,
@@ -297,7 +350,7 @@ export function ApiFormDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={copy.title}
-      description="Tu IA llama a sus operaciones por el MCP con su API key, sin verla. Al guardar, la plataforma descarga su documento OpenAPI y lo guarda."
+      description="Tu IA llama a sus operaciones por el MCP con su API key, sin verla. Al guardar, la plataforma lee su documento OpenAPI y lo guarda."
       onSubmit={handleSubmit}
       isPending={pending}
       submitLabel={copy.submit}
@@ -328,15 +381,7 @@ export function ApiFormDialog({
         </FormSection>
 
         <FormSection title="Documento">
-          <TextInput
-            id="api-spec-url"
-            label="URL del documento OpenAPI"
-            placeholder="https://grafana.acme.lan/public/openapi3.json"
-            value={values.specUrl}
-            onChange={(next) => form.set("specUrl", next)}
-            problem={errors.specUrl}
-            hint="JSON o YAML; OpenAPI 3.0, 3.1 o Swagger 2.0. También vale una página de referencia que lo lleve dentro, como la de Scalar."
-          />
+          <DocumentFields form={form} api={api} />
           <TextInput
             id="api-base-url"
             label="URL base"
@@ -344,7 +389,7 @@ export function ApiFormDialog({
             value={values.baseUrl}
             onChange={(next) => form.set("baseUrl", next)}
             problem={errors.baseUrl}
-            hint="Opcional: a dónde van las llamadas, si no es el primer servidor del documento. La API key solo se envía al descargar el documento si está en ese mismo origen."
+            hint={baseUrlHint(values)}
           />
         </FormSection>
 
