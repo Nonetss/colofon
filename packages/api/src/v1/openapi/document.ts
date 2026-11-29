@@ -7,10 +7,10 @@ import type { FetchLike } from "#v1/secret/request/send"
 
 // An API's OpenAPI document: downloading it (with the API's credential only
 // when it goes to the API's own origin, and then without following
-// redirects), reading it as JSON or YAML, upgrading Swagger 2.0 and OpenAPI
-// 3.0 to 3.1, and what the API's row keeps of it. References inside the
-// document are left as written; `operations.ts` resolves them when an
-// operation is described.
+// redirects), reading it as JSON or YAML, dropping what the database can't
+// store, upgrading Swagger 2.0 and OpenAPI 3.0 to 3.1, and what the API's row
+// keeps of it. References inside the document are left as written;
+// `operations.ts` resolves them when an operation is described.
 
 export type DownloadOptions = {
   fetch: FetchLike
@@ -222,6 +222,34 @@ function embeddedDocument(text: string): Record<string, unknown> | null {
 }
 
 /**
+ * `text` as PostgreSQL stores it: neither `text` nor `jsonb` takes a null
+ * character, nor `jsonb` an unpaired surrogate, and published documents carry
+ * them inside descriptions.
+ */
+function storableText(text: string): string {
+  return text.replaceAll("\u0000", "").toWellFormed()
+}
+
+/** `value` with every string in it, keys included, as `storableText`. */
+function storable(value: unknown): unknown {
+  if (typeof value === "string") return storableText(value)
+  if (Array.isArray(value)) return value.map(storable)
+  if (isRecord(value)) return storableRecord(value)
+  return value
+}
+
+function storableRecord(
+  record: Record<string, unknown>
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [
+      storableText(key),
+      storable(value),
+    ])
+  )
+}
+
+/**
  * The document `text` holds: itself as JSON or YAML, else one embedded in
  * an HTML page; `null` when neither is an object.
  */
@@ -306,8 +334,9 @@ export function serverUrlOf(
 
 /** Reads a downloaded document, upgraded to OpenAPI 3.1. */
 export function readDocument(text: string, specUrl: string): ReadResult {
-  const parsed = documentIn(text)
-  if (parsed === null) return { ok: false, message: NOT_OPENAPI }
+  const found = documentIn(text)
+  if (found === null) return { ok: false, message: NOT_OPENAPI }
+  const parsed = storableRecord(found)
   const reason = unsupportedReason(parsed)
   if (reason !== null) return { ok: false, message: reason }
   const document = upgraded(parsed)

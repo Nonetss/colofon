@@ -176,6 +176,62 @@ describe("readDocument", () => {
     })
   })
 
+  test("drops the null characters PostgreSQL can't store, from keys and values", () => {
+    const text = JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Tie\u0000mpo", version: "1\u0000" },
+      servers: [{ url: "https://api.tiempo.example" }],
+      paths: {
+        "/fore\u0000cast": {
+          get: { description: "a\u0000b", tags: ["me\u0000teo", 3, null] },
+        },
+      },
+    })
+
+    const result = readDocument(text, SPEC_URL)
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.read.title).toBe("Tiempo")
+    expect(result.read.version).toBe("1")
+    expect(result.read.document.paths).toEqual({
+      "/forecast": { get: { description: "ab", tags: ["meteo", 3, null] } },
+    })
+  })
+
+  test("drops them from a YAML document too", () => {
+    const text = [
+      'openapi: "3.1.0"',
+      'info: { title: "a\\0b", version: "1" }',
+      "paths: {}",
+    ].join("\n")
+
+    const result = readDocument(text, SPEC_URL)
+
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.read.title).toBe("ab")
+  })
+
+  test("replaces unpaired surrogates, which jsonb refuses too", () => {
+    const text = JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "a\ud800b 😀", version: "1" },
+      paths: {},
+    })
+
+    const result = readDocument(text, SPEC_URL)
+
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.read.title).toBe("a\ufffdb 😀")
+  })
+
+  test("a refusal that quotes the document carries no null character", () => {
+    const result = readDocument('{"openapi":"4\\u0000.0"}', SPEC_URL)
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.message).toContain("4.0")
+  })
+
   test("reads YAML", () => {
     const text = [
       "openapi: 3.0.3",
