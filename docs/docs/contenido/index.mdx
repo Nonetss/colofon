@@ -3,7 +3,7 @@ title: Contenido
 description: Qué es un repositorio de contenido, qué hace la plataforma con él, qué más pone al alcance de los agentes y en qué parte del código vive cada pieza
 workspaces: [content, api, backend, frontend, mcp-runner]
 commands: [icons-catalog]
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 La documentación no vive en este repositorio: vive en **repositorios de
@@ -106,8 +106,8 @@ La lista sale de `lucide-react` con `bun run icons:catalog`, que regenera
 | Lector y pantallas | `apps/frontend/src/features/docs/`, `features/admin/content-repositories`, `features/admin/git`, `features/admin/git-repository`, `features/content-repositories/`, `features/secrets/`, `features/ssh/`, `features/openapi/` y `features/profile/` | El lector, las pantallas de administración y las del perfil. |
 | Rutas para agentes | `apps/frontend/src/pages/llms.txt.ts`, `pages/[repo]/llms.txt.ts`, `pages/[repo]/[...path]/llm.txt.ts` y `pages/.well-known/agent-skills/` | Los índices, el Markdown de cada página y el descubrimiento de skills. |
 
-El gateway manda al backend `/rpc/*`, `/api/*`, `/git/*`, `/mcp`, `/scalar*` y
-`/openapi.json`; todo lo demás, `/.well-known/` y los `llm.txt` incluidos, lo
+El gateway manda al backend `/rpc/*`, `/api/*`, `/git/*`, `/mcp`,
+`/mcp/upload`, `/scalar*` y `/openapi.json`; todo lo demás, `/.well-known/` y los `llm.txt` incluidos, lo
 sirve el frontend. El ejecutor de MCP no tiene ruta: solo lo llama el backend.
 
 ## Cuando algo falla

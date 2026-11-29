@@ -4,7 +4,7 @@ description: Cómo se conecta un agente al MCP del sitio en /mcp, con qué crede
 workspaces: [api, backend, mcp-runner]
 env_vars: [cors-origin, secrets-encryption-key, mcp-runner-url, mcp-runner-token]
 order: 11
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 `/mcp` es un servidor MCP llamado `colofon` que deja a cualquier agente usar el
@@ -60,7 +60,7 @@ el servidor (`server.ts`) y las herramientas (`tools/`).
 | Edición | `list_files`, `read_files`, `commit_files` | Siempre | [Editar por el MCP](edicion-mcp.mdx) |
 | Secretos | `secrets`, `request` | Con `SECRETS_ENCRYPTION_KEY` | [Secretos](secretos.mdx) |
 | SSH | `ssh_servers`, `ssh_credentials`, `ssh`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group` | Con `SECRETS_ENCRYPTION_KEY` | [SSH](ssh.mdx) |
-| APIs | `apis`, `api_operations`, `api_operation`, `api_call`, `api_save`, `api_delete` | Con `SECRETS_ENCRYPTION_KEY` | [APIs](apis.mdx) |
+| APIs | `apis`, `api_operations`, `api_operation`, `api_call`, `api_upload`, `api_save`, `api_delete` | Con `SECRETS_ENCRYPTION_KEY` | [APIs](apis.mdx) |
 | MCP alojados | `mcp_servers`, `mcp_tools`, `mcp_call` | Con `MCP_RUNNER_URL` y `MCP_RUNNER_TOKEN` | [MCP alojados](mcp-alojados.mdx) |
 | Configuración de MCP alojados | `mcp_config`, `mcp_save_config` | Lo anterior, y solo para administradores | [MCP alojados](mcp-alojados.mdx) |
 
@@ -75,7 +75,7 @@ mismas para administradores y usuarios.
 | `sync` | Actualiza el clon de un repositorio | No |
 | `commit_files` | Hace un commit y lo sube | Sí |
 | `request` | Lo que haga la petición en el servicio | Sí |
-| `api_call` | Lo que haga la operación en la API | Sí |
+| `api_call`, `api_upload` | Lo que haga la operación en la API | Sí |
 | `ssh` | Lo que haga el comando en la máquina | Sí |
 | `ssh_save_server`, `ssh_save_group`, `api_save` | Guardan un servidor, un grupo o una API del usuario | No |
 | `ssh_delete_server`, `ssh_delete_group`, `api_delete` | Borran uno | Sí |
@@ -99,6 +99,9 @@ de operaciones de APIs y las de MCP alojados **no tienen procedimiento**: así n
 existe un endpoint REST que haga de proxy para cualquier API key. Las que
 escriben servidores SSH, grupos y APIs usan el mismo código que la web, aunque
 los procedimientos equivalentes exijan una sesión del navegador.
+
+Un archivo no pasa por el MCP: `api_upload` da un ticket y el agente lo envía por
+HTTP a `/mcp/upload` (ver [APIs](apis.mdx#subir-archivos)).
 
 ## `read`
 

@@ -4,7 +4,7 @@ description: Cómo se da de alta una API HTTP desde su documento OpenAPI con su 
 workspaces: [api, frontend, db, backend]
 env_vars: [secrets-encryption-key]
 order: 16
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 Un usuario registra en `/me/apis` una API HTTP con la URL de su documento
@@ -129,6 +129,7 @@ reparten.
 | `api_operations` | Lista las operaciones de una, filtradas por texto o etiqueta, hasta 100, y marca las que una API de solo lectura no puede llamar | No |
 | `api_operation` | Los parámetros, el cuerpo y las respuestas de una operación, con sus esquemas (8 niveles, 100 KB como mucho) | No |
 | `api_call` | Llama a una operación | Sí |
+| `api_upload` | Da el comando que envía un archivo a una operación ([Subir archivos](#subir-archivos)) | Sí |
 | `api_save` | Crea o cambia una API propia por su nombre, key incluida | Sí |
 | `api_delete` | Borra una API propia, con su key y sus repartos | Sí |
 
@@ -156,7 +157,41 @@ segundos de plazo, cuerpos de texto hasta 1 MB y un estado de error que no es un
 error de la herramienta. La credencial aparece como `[credential:<nombre>]`
 (los valores de menos de 4 caracteres no se enmascaran).
 
-El código está en `packages/api/src/v1/openapi/`.
+## Subir archivos
+
+`api_call` solo envía JSON y texto. Para mandar un archivo o un cuerpo binario a
+cualquier API registrada:
+
+1. El agente llama a `api_upload` con lo mismo que `api_call`, sin cuerpo. Se
+   hacen las mismas comprobaciones y todavía no se envía nada.
+2. Recibe un comando `curl` con un ticket que sirve **una sola vez, durante 5
+   minutos**.
+3. Lo ejecuta en la máquina que tiene el archivo. La salida es la respuesta de
+   la API, como la daría `api_call`.
+
+`curl` monta el cuerpo y la plataforma lo reenvía a `/mcp/upload` byte a byte,
+con su `content-type` y la credencial de la API. Por eso vale para un
+`multipart/form-data` con cualquier nombre de campo, varios archivos y campos de
+texto, y para un cuerpo en crudo (un PDF, un zip, texto plano). Los campos de un
+multipart no los comprueba la plataforma, sino la API.
+
+| Límite | Valor |
+| --- | --- |
+| Tamaño del cuerpo | 100 MB |
+| Plazo de la respuesta de la API | 4 minutos |
+| Vida del ticket | 5 minutos, un solo uso aunque la subida falle |
+| Tickets pendientes por usuario | 20; el siguiente descarta el más antiguo |
+
+El ticket va en la cabecera `x-upload-ticket`, no en la dirección, así que no
+queda en los logs, y es la única autenticación de `/mcp/upload`. Al subir se
+comprueba todo otra vez: si entretanto se apaga la escritura, se deja de
+compartir la API o se borra, no se envía nada. Revocar la API key con la que se
+pidió no anula un ticket ya emitido, que caduca solo.
+
+Los tickets viven en la memoria del backend: si se reinicia, hay que pedir otro.
+
+El código está en `packages/api/src/v1/openapi/` y la ruta de subida en
+`packages/api/src/v1/mcp/upload.ts`.
 
 ## Si algo falla
 
@@ -168,4 +203,9 @@ El código está en `packages/api/src/v1/openapi/`.
 | «El documento no declara ningún servidor» | No hay URL base que usar | Escríbela |
 | «Key ilegible» | Cambió `SECRETS_ENCRYPTION_KEY` | Vuelve a escribir la key al editar |
 | `api_call` dice que solo permite métodos de lectura | `allowWrite` apagado y la operación no tiene etiqueta de lectura | Permite escritura o marca la etiqueta, si de verdad no escribe |
+| `/mcp/upload` responde `401` | El ticket ya se usó o caducó | Pide otro con `api_upload` |
+| `/mcp/upload` responde `415` | El `content-type` no es de los que declara la operación | Usa el comando tal como lo da `api_upload` |
+| `/mcp/upload` responde `413` | El cuerpo pasa de 100 MB | Envía un archivo menor |
+| `/mcp/upload` responde `403` | Una comprobación ya no se cumple desde que se pidió el ticket | El texto de la respuesta dice cuál |
+| `/mcp/upload` responde `502` | No se pudo llegar a la API o no contestó en 4 minutos | El texto dice el motivo |
 | Faltan operaciones nuevas | El documento guardado es el anterior | «Actualizar documento» |

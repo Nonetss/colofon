@@ -5,7 +5,7 @@ workspaces: [gateway, frontend, backend, mcp-runner]
 env_vars: [backend-url, cors-origin, backend-http-upstream, frontend-http-upstream, mcp-runner-url, mcp-runner-token]
 compose_files: [dev, gateway]
 order: 1
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 Ejemplo: abres `/admin/users` en el navegador.
@@ -47,6 +47,7 @@ y producción enrutan igual.
 | `/api/*` | El backend | La misma API en forma REST (OpenAPI), para clientes externos con API key |
 | `/api/v1/content/schemas/*` | El backend | Los schemas del editor, públicos y sin caché (ver [Editor](../contenido/editor.mdx)) |
 | `/mcp` | El backend | El MCP de documentación para agentes (ver [Agentes de IA](../contenido/agentes.mdx)) |
+| `/mcp/upload` | El backend | La subida de un archivo a una API, con un ticket de un solo uso (ver [APIs](../contenido/apis.mdx#subir-archivos)) |
 | `/git/*` | El backend | El servidor git de los repositorios que aloja la plataforma (`/git/<slug>.git`) |
 | `/scalar*`, `/openapi.json` | El backend | La referencia de la API, solo para admins |
 | `/health` | El propio gateway | Responde `ok`, para el healthcheck del compose |
