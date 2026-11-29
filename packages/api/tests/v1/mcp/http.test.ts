@@ -4,6 +4,7 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client"
 import type { CallToolResult } from "@modelcontextprotocol/server"
+import { DrizzleQueryError } from "drizzle-orm"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { serveMcp } from "#v1/mcp/http"
 import type { DocsClient, SkillsClient } from "#v1/mcp/scope"
@@ -580,6 +581,65 @@ describe("serveMcp", () => {
     expect(text(result)).toContain("HTTP 200 OK")
     expect(apiCalls).toEqual([
       { address: "grafana", operation: "search", query: { tag: ["a", "b"] } },
+    ])
+  })
+
+  test("a failed query is answered without its SQL or parameters", async () => {
+    enableSecrets()
+    const client = await connect({
+      ...scope,
+      openapi: {
+        ...openapi,
+        executor: {
+          ...openapi.executor,
+          save: async () => {
+            throw new DrizzleQueryError(
+              'insert into "open_api" ("name") values ($1)',
+              ["tiempo-interno"],
+              new Error("unsupported Unicode escape sequence")
+            )
+          },
+        },
+      },
+    })
+
+    const result = await client.callTool({
+      name: "api_save",
+      arguments: { name: "tiempo-interno" },
+    })
+
+    expect(result.isError).toBe(true)
+    expect(result.content).toEqual([
+      {
+        type: "text",
+        text: "The platform's database failed, so the call did not finish. Its log has the reason.",
+      },
+    ])
+  })
+
+  test("any other error a tool throws keeps its message", async () => {
+    enableSecrets()
+    const client = await connect({
+      ...scope,
+      openapi: {
+        ...openapi,
+        executor: {
+          ...openapi.executor,
+          save: async () => {
+            throw new Error("the runner is gone")
+          },
+        },
+      },
+    })
+
+    const result = await client.callTool({
+      name: "api_save",
+      arguments: { name: "tiempo" },
+    })
+
+    expect(result.isError).toBe(true)
+    expect(result.content).toEqual([
+      { type: "text", text: "the runner is gone" },
     ])
   })
 

@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server"
 import { secretsEnabled } from "#lib/cipher"
 import { docsInput } from "#v1/docs/input"
+import { hideQueryErrors } from "#v1/mcp/query-errors"
 import type { ToolScope } from "#v1/mcp/scope"
 import {
   addRepositoryInput,
@@ -270,6 +271,8 @@ export function createDocsMcpServer(scope: McpScope): McpServer {
       ),
     }
   )
+  // Before any tool is registered: it covers those registered after it.
+  hideQueryErrors(server)
 
   server.registerTool(
     "repositories",
