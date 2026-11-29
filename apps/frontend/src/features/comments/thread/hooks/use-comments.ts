@@ -1,6 +1,6 @@
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query"
 import type { CommentEntityRef } from "@/features/comments/thread/model/types"
-import { orpc } from "@/lib/orpc"
+import { orpc } from "@/lib/orpc/client"
 
 export function commentsListKey(entity: CommentEntityRef) {
   return orpc.v1.comment.list.queryKey({

@@ -1,13 +1,13 @@
 import { type SyntheticEvent, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { FormField } from "@/components/shared/form/field-label"
-import { FormDialog } from "@/components/shared/form/form-dialog"
+import { SegmentedPicker } from "@/components/shared/form/choice/segmented-picker"
+import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
+import { FormField } from "@/components/shared/form/field/field-label"
 import {
   FieldError,
   FormSection,
   invalid,
-} from "@/components/shared/form/form-parts"
-import { SegmentedPicker } from "@/components/shared/form/segmented-picker"
+} from "@/components/shared/form/field/form-parts"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -46,8 +46,8 @@ import {
 import {
   type UseDialogFormReturn,
   useDialogForm,
-} from "@/hooks/use-dialog-form"
-import { useOnOpen } from "@/hooks/use-on-open"
+} from "@/hooks/dialog/use-dialog-form"
+import { useOnOpen } from "@/hooks/dialog/use-on-open"
 
 type Form = UseDialogFormReturn<ApiFormValues>
 

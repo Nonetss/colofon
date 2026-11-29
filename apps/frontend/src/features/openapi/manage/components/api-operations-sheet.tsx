@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { SearchInput } from "@/components/shared/form/search-input"
+import { SearchInput } from "@/components/shared/form/search/search-input"
 import {
   Accordion,
   AccordionContent,
@@ -22,7 +22,7 @@ import {
   type OperationGroup,
 } from "@/features/openapi/manage/model/operations-filter"
 import type { OpenApiOperation } from "@/features/openapi/manage/model/types"
-import { useOnOpen } from "@/hooks/use-on-open"
+import { useOnOpen } from "@/hooks/dialog/use-on-open"
 
 /** The API the sheet shows: own or shared, it only needs these. */
 export type OperationsTarget = { id: string; name: string }

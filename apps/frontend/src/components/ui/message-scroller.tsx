@@ -6,7 +6,7 @@ import {
 } from "@shadcn/react/message-scroller"
 import type * as React from "react"
 import { Button } from "@/components/ui/button"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const ArrowDownIcon = getIcon("views", "scrollDown")

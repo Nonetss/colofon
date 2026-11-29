@@ -3,8 +3,8 @@ import type {
   ApiKey,
   ApiKeyListItem,
 } from "@/features/api-keys/manage/model/types"
-import { useResourceMutation } from "@/hooks/use-resource-mutation"
-import { orpc } from "@/lib/orpc"
+import { useResourceMutation } from "@/hooks/mutation/use-resource-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 export const useApiKeysList = () => {
   return useQuery(orpc.v1.apiKey.list.queryOptions())

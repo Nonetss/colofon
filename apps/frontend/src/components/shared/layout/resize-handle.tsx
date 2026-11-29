@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react"
 import type {
   ResizeHandleEventProps,
   WidthBounds,
-} from "@/hooks/use-resizable-width"
-import { getIcon } from "@/lib/icon-registry"
+} from "@/hooks/layout/use-resizable-width"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const GripIcon = getIcon("controls", "grip")

@@ -3,7 +3,7 @@ import type { ContentRepository } from "@/features/admin/content-repositories/mo
 import {
   lastSyncOf,
   shortCommit,
-} from "@/features/content-repositories/manage/model/last-sync"
+} from "@/features/content-repositories/manage/model/list/last-sync"
 
 const AT = "2026-02-01T10:00:00.000Z"
 

@@ -1,7 +1,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import type * as React from "react"
 import { Button } from "@/components/ui/button"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const XIcon = getIcon("controls", "close")

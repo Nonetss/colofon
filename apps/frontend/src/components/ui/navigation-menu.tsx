@@ -1,6 +1,6 @@
 import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/navigation-menu"
 import { cva } from "class-variance-authority"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const ChevronDownIcon = getIcon("controls", "expand")

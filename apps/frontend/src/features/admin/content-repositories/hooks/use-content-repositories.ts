@@ -7,9 +7,9 @@ import type {
   UpdateRepositoryInput,
 } from "@/features/admin/content-repositories/model/types"
 import type { foldersInput } from "@/features/content-repositories/manage"
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { useResourceMutation } from "@/hooks/use-resource-mutation"
-import { orpc } from "@/lib/orpc"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { useResourceMutation } from "@/hooks/mutation/use-resource-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 export const useContentRepositoriesList = () =>
   useQuery(orpc.v1.content.listRepositories.queryOptions())

@@ -1,8 +1,8 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import type * as React from "react"
 import { Children, isValidElement, type ReactNode } from "react"
-import { useDocumentBody } from "@/hooks/use-document-body"
-import { getIcon } from "@/lib/icon-registry"
+import { useDocumentBody } from "@/hooks/browser/use-document-body"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const CheckIcon = getIcon("controls", "checkIcon")

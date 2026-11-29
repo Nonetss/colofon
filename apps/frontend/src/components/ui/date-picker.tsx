@@ -6,8 +6,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { formatDate } from "@/lib/format"
-import { getIcon } from "@/lib/icon-registry"
+import { formatDate } from "@/lib/format/date-time"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const CalendarIcon = getIcon("scheduling", "calendar")

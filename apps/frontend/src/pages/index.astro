@@ -2,9 +2,9 @@
 import { DocsHome } from "@/features/docs/home"
 import { DOCS_SCOPE_COOKIE, resolveScope } from "@/features/docs/shared"
 import Docs from "@/layouts/Docs.astro"
-import { appSurfaces } from "@/lib/app-surfaces"
-import { isAdminUser } from "@/lib/auth"
-import { createServerClient } from "@/lib/orpc-server"
+import { isAdminUser } from "@/lib/auth/admin-role"
+import { appSurfaces } from "@/lib/navigation/app-surfaces"
+import { createServerClient } from "@/lib/orpc/server"
 
 // The "Todos" home, or the remembered repository's home when the scope is
 // one repository (always the case with a single repository).

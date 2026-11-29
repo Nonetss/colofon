@@ -1,8 +1,11 @@
 import type { SyntheticEvent } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { FormField } from "@/components/shared/form/field-label"
-import { FormDialog } from "@/components/shared/form/form-dialog"
-import { FieldError, FormSection } from "@/components/shared/form/form-parts"
+import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
+import { FormField } from "@/components/shared/form/field/field-label"
+import {
+  FieldError,
+  FormSection,
+} from "@/components/shared/form/field/form-parts"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -26,7 +29,7 @@ import {
   updateInputOf,
 } from "@/features/secrets/manage/model/secret-form"
 import type { SecretListItem } from "@/features/secrets/manage/model/types"
-import { useDialogForm } from "@/hooks/use-dialog-form"
+import { useDialogForm } from "@/hooks/dialog/use-dialog-form"
 
 type PermissionKey = "allowWrite" | "allowInUrl" | "allowInBody"
 

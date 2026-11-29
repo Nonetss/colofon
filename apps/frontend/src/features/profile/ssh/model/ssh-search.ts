@@ -5,7 +5,7 @@ import type {
   SshCredentialItem,
   SshGroupItem,
 } from "@/features/ssh/manage"
-import type { SearchTexts } from "@/lib/text-search"
+import type { SearchTexts } from "@/lib/search/text-search"
 
 // What each SSH list is searched by: what its table shows, plus the
 // description.

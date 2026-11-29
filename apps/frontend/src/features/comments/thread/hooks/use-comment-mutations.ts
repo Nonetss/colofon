@@ -3,8 +3,8 @@ import {
   commentsListKey,
 } from "@/features/comments/thread/hooks/use-comments"
 import type { CommentEntityRef } from "@/features/comments/thread/model/types"
-import { useResourceMutation } from "@/hooks/use-resource-mutation"
-import { orpc } from "@/lib/orpc"
+import { useResourceMutation } from "@/hooks/mutation/use-resource-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 type CreateInput = {
   entityType: string

@@ -3,7 +3,7 @@ import { DocTable } from "@/features/docs/tables/components/doc-table"
 import {
   type DomTable,
   prepareTables,
-} from "@/features/docs/tables/model/table-dom"
+} from "@/features/docs/tables/model/dom/table-dom"
 
 // The tables of a documentation page, made interactive over the server's
 // HTML. Each one is a TanStack table (`useDocTable`) whose rows are the

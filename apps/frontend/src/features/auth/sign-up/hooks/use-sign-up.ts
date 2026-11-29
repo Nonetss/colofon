@@ -1,6 +1,6 @@
 import { type SyntheticEvent, useState } from "react"
-import { authClient } from "@/lib/auth-client"
-import { navigate } from "@/lib/navigate"
+import { authClient } from "@/lib/auth/client"
+import { navigate } from "@/lib/navigation/navigate"
 
 /** Account state + submit lifecycle for the sign-up form. */
 export function useSignUp() {

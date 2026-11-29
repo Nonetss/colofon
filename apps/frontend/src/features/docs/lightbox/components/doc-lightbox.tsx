@@ -17,7 +17,7 @@ import {
   zoomAt,
   zoomLabel,
 } from "@/features/docs/lightbox/model/zoom"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 const CloseIcon = getIcon("controls", "close")
 const ZoomInIcon = getIcon("views", "zoomIn")

@@ -1,6 +1,9 @@
 import type { DocsNav, DocsNavNode } from "@/features/docs/shared/public"
-import { appSurfaceList, isSurfacePathActive } from "@/lib/app-surfaces"
-import { pageHrefOf } from "@/lib/site-nav"
+import {
+  appSurfaceList,
+  isSurfacePathActive,
+} from "@/lib/navigation/app-surfaces"
+import { pageHrefOf } from "@/lib/navigation/site-nav"
 
 /** The recent list the navbar keeps of documentation pages. */
 export const RECENT_DOC_PAGES = "doc-pages"

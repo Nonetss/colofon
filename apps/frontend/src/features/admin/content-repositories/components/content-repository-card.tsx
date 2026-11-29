@@ -1,8 +1,8 @@
 import { boxVariants } from "@/components/shared/brand/box"
 import { Text } from "@/components/shared/brand/typography"
-import { MetadataCell } from "@/components/shared/data-display/metadata-cell"
-import { RowActions } from "@/components/shared/data-display/row-action-items"
-import { CopyableUrl } from "@/components/shared/form/copyable-url"
+import { MetadataCell } from "@/components/shared/data-display/metadata/metadata-cell"
+import { RowActions } from "@/components/shared/data-display/row-actions/row-action-items"
+import { CopyableUrl } from "@/components/shared/form/copy/copyable-url"
 import { Button } from "@/components/ui/button"
 import {
   type ContentRepositoryCardContext,
@@ -14,7 +14,7 @@ import {
   RepositorySyncError,
   RepositorySyncStatus,
 } from "@/features/content-repositories/manage"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const ContentRepositoryIcon = getIcon("entities", "contentRepository")

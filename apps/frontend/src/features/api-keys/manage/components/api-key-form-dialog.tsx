@@ -1,8 +1,8 @@
 import type { SyntheticEvent } from "react"
-import type { DialogFieldDescriptor } from "@/components/shared/form/dialog-fields"
-import { FormDialog } from "@/components/shared/form/form-dialog"
+import type { DialogFieldDescriptor } from "@/components/shared/form/dialog/dialog-fields"
+import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
 import { useApiKeyCreate } from "@/features/api-keys/manage/hooks/use-api-keys"
-import { useDialogForm } from "@/hooks/use-dialog-form"
+import { useDialogForm } from "@/hooks/dialog/use-dialog-form"
 
 const EXPIRATION_OPTIONS = [
   { value: "30", label: "30 días" },

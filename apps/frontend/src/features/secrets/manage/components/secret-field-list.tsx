@@ -8,7 +8,7 @@ import {
   newFieldDraft,
   type SecretFieldDraft,
 } from "@/features/secrets/manage/model/secret-form"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 const AddIcon = getIcon("actions", "add")
 const CloseIcon = getIcon("controls", "close")

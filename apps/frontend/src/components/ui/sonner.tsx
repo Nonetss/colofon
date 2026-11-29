@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 const CircleCheckIcon = getIcon("status", "success")
 const InfoIcon = getIcon("status", "info")

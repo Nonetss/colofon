@@ -8,7 +8,7 @@ import {
   hostOfServer,
   hostOfUrl,
   readCredentialId,
-} from "@/features/content-repositories/manage/model/credential-choice"
+} from "@/features/content-repositories/manage/model/access/credential-choice"
 
 function credential(overrides: Partial<GitCredential>): GitCredential {
   return {

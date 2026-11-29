@@ -1,5 +1,5 @@
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { authClient, unwrapAuth } from "@/lib/auth-client"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { authClient, unwrapAuth } from "@/lib/auth/client"
 
 export function useProfileNameUpdate() {
   return useOrpcMutation({

@@ -1,11 +1,11 @@
 import { type ComponentType, Fragment, type ReactNode } from "react"
 import { Text } from "@/components/shared/brand/typography"
+import { resolveIconRef } from "@/lib/icons/registry"
 import {
   type AppSurface,
   getAppSurface,
   type SurfaceId,
-} from "@/lib/app-surfaces"
-import { resolveIconRef } from "@/lib/icon-registry"
+} from "@/lib/navigation/app-surfaces"
 import { cn } from "@/lib/utils"
 
 export interface HeroCountSegment {

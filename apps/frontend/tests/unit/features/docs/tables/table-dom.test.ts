@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test"
+import { tableTerms } from "@/features/docs/tables/model/cells/table-query"
 import {
   applyView,
   markIn,
   prepareTables,
   unmark,
-} from "@/features/docs/tables/model/table-dom"
-import { tableTerms } from "@/features/docs/tables/model/table-query"
+} from "@/features/docs/tables/model/dom/table-dom"
 
 function frame(rows: string[][], kv = false): string {
   const body = rows

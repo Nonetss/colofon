@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react"
 import { inlineLinkClass } from "@/components/shared/brand/inline-link"
 import { Text, textVariants } from "@/components/shared/brand/typography"
-import { DataTableView } from "@/components/shared/data-display/data-table-view"
-import { RowActions } from "@/components/shared/data-display/row-action-items"
+import { DataTableView } from "@/components/shared/data-display/data-table/data-table-view"
+import { RowActions } from "@/components/shared/data-display/row-actions/row-action-items"
 import { HeroCount } from "@/components/shared/layout/page-hero"
 import { ResourceOverview } from "@/components/shared/resource/resource-overview"
 import { Button } from "@/components/ui/button"
@@ -25,13 +25,16 @@ import {
   useApiKeyDelete,
   useApiKeysList,
 } from "@/features/api-keys/manage"
-import { useColumnPreferences } from "@/hooks/use-column-preferences"
-import { columnPreferenceProps, useDataTable } from "@/hooks/use-data-table"
-import { useSortQueryParam } from "@/hooks/use-sort-query-param"
-import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
-import { useTargetDialog } from "@/hooks/use-target-dialog"
-import { getIcon } from "@/lib/icon-registry"
-import { sortRows } from "@/lib/sort-rows"
+import { useColumnPreferences } from "@/hooks/data-table/use-column-preferences"
+import {
+  columnPreferenceProps,
+  useDataTable,
+} from "@/hooks/data-table/use-data-table"
+import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
+import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
+import { useSortQueryParam } from "@/hooks/url/use-sort-query-param"
+import { sortRows } from "@/lib/data-table/sort-rows"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const OpenExternalIcon = getIcon("actions", "openExternal")

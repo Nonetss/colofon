@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
-import { adminUserKeys } from "@/lib/admin-user-keys"
-import { authClient, unwrapAuth } from "@/lib/auth-client"
+import { authClient, unwrapAuth } from "@/lib/auth/client"
+import { adminUserKeys } from "@/lib/query/admin-user-keys"
 
 interface UserCountFilter {
   filterField: string

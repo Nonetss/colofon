@@ -16,7 +16,7 @@ import {
   PART_LOCATION_OPTIONS,
   type PartFormValues,
 } from "@/features/openapi/manage/model/openapi-forms"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 const AddIcon = getIcon("actions", "add")
 const CloseIcon = getIcon("controls", "close")

@@ -1,8 +1,8 @@
 import { boxVariants } from "@/components/shared/brand/box"
 import { Text, textVariants } from "@/components/shared/brand/typography"
 import { AppLink } from "@/components/ui/app-link"
-import { getIcon } from "@/lib/icon-registry"
-import type { SiteNavItem, SiteNavSubItem } from "@/lib/site-nav"
+import { getIcon } from "@/lib/icons/registry"
+import type { SiteNavItem, SiteNavSubItem } from "@/lib/navigation/site-nav"
 import { cn } from "@/lib/utils"
 
 const OpenSectionIcon = getIcon("navigation", "openSection")

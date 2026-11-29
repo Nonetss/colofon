@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { urlWithAccess } from "@/features/content-repositories/manage/model/access"
+import { urlWithAccess } from "@/features/content-repositories/manage/model/access/access"
 import {
   type CredentialChoice,
   credentialsForUrl,
@@ -7,7 +7,7 @@ import {
   type GitCredentials,
   hostOfUrl,
   readCredentialId,
-} from "@/features/content-repositories/manage/model/credential-choice"
+} from "@/features/content-repositories/manage/model/access/credential-choice"
 
 interface RepositoryAccessOptions {
   open: boolean

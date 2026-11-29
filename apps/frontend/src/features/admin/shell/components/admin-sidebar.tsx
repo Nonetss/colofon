@@ -21,11 +21,11 @@ import {
   SidebarMenuSubItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { authClient } from "@/lib/auth-client"
-import { getIcon } from "@/lib/icon-registry"
-import { navigate } from "@/lib/navigate"
-import { adminSidebarLinks, currentNavHref } from "@/lib/site-nav"
-import { userDisplayName } from "@/lib/user-display"
+import { authClient } from "@/lib/auth/client"
+import { userDisplayName } from "@/lib/format/user-display"
+import { getIcon } from "@/lib/icons/registry"
+import { navigate } from "@/lib/navigation/navigate"
+import { adminSidebarLinks, currentNavHref } from "@/lib/navigation/site-nav"
 
 const BackIcon = getIcon("navigation", "back")
 const ExpandIcon = getIcon("controls", "expand")

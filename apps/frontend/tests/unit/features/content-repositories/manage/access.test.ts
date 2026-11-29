@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { urlWithAccess } from "@/features/content-repositories/manage/model/access"
+import { urlWithAccess } from "@/features/content-repositories/manage/model/access/access"
 
 describe("urlWithAccess", () => {
   test("puts the user and token in the URL", () => {

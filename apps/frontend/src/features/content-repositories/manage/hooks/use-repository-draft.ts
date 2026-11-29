@@ -6,7 +6,7 @@ import {
   withName,
   withSlug,
   withSuggestedRef,
-} from "@/features/content-repositories/manage/model/repository-draft"
+} from "@/features/content-repositories/manage/model/draft/repository-draft"
 
 /**
  * The draft of a repository form, started again from `repository` (`null`

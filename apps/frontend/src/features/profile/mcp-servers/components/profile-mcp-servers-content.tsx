@@ -1,18 +1,18 @@
 import { useMemo, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
-import { DataTableView } from "@/components/shared/data-display/data-table-view"
-import { RowActions } from "@/components/shared/data-display/row-action-items"
+import { DataTableIdentityCell } from "@/components/shared/data-display/data-table/data-table-cell-content"
+import { DataTableView } from "@/components/shared/data-display/data-table/data-table-view"
+import { RowActions } from "@/components/shared/data-display/row-actions/row-action-items"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
-import { SearchInput } from "@/components/shared/form/search-input"
+import { SearchInput } from "@/components/shared/form/search/search-input"
 import { HeroCount, PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { ResourceOverview } from "@/components/shared/resource/resource-overview"
 import { Button } from "@/components/ui/button"
-import { McpConfigSheet } from "@/features/profile/mcp-servers/components/mcp-config-sheet"
-import { McpServerDetailSheet } from "@/features/profile/mcp-servers/components/mcp-server-detail-sheet"
-import { McpServerShareDialog } from "@/features/profile/mcp-servers/components/mcp-server-share-dialog"
+import { McpConfigSheet } from "@/features/profile/mcp-servers/components/config/mcp-config-sheet"
+import { McpServerDetailSheet } from "@/features/profile/mcp-servers/components/server/mcp-server-detail-sheet"
+import { McpServerShareDialog } from "@/features/profile/mcp-servers/components/server/mcp-server-share-dialog"
 import {
   MCP_SERVER_DEFAULT_SORT,
   MCP_SERVER_NAME_COLUMN,
@@ -30,14 +30,17 @@ import {
 } from "@/features/profile/mcp-servers/hooks/use-mcp-servers"
 import { mcpServerTexts } from "@/features/profile/mcp-servers/model/mcp-server-search"
 import type { McpServerItem } from "@/features/profile/mcp-servers/model/types"
-import { useColumnPreferences } from "@/hooks/use-column-preferences"
-import { columnPreferenceProps, useDataTable } from "@/hooks/use-data-table"
-import { useTextQueryParam } from "@/hooks/use-query-param"
-import { useSearchRows } from "@/hooks/use-search-rows"
-import { useSortQueryParam } from "@/hooks/use-sort-query-param"
-import { useTargetDialog } from "@/hooks/use-target-dialog"
-import { getIcon } from "@/lib/icon-registry"
-import { sortRows } from "@/lib/sort-rows"
+import { useColumnPreferences } from "@/hooks/data-table/use-column-preferences"
+import {
+  columnPreferenceProps,
+  useDataTable,
+} from "@/hooks/data-table/use-data-table"
+import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
+import { useSearchRows } from "@/hooks/search/use-search-rows"
+import { useTextQueryParam } from "@/hooks/url/use-query-param"
+import { useSortQueryParam } from "@/hooks/url/use-sort-query-param"
+import { sortRows } from "@/lib/data-table/sort-rows"
+import { getIcon } from "@/lib/icons/registry"
 
 const McpServerIcon = getIcon("entities", "mcpServer")
 const SettingsIcon = getIcon("actions", "settings")

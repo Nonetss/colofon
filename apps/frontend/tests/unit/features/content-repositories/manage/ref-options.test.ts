@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   refOptions,
   suggestedBranch,
-} from "@/features/content-repositories/manage/model/ref-options"
+} from "@/features/content-repositories/manage/model/fields/ref-options"
 
 describe("refOptions", () => {
   test("the branches stay as they are when the current ref is one of them", () => {

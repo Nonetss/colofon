@@ -9,7 +9,7 @@ import {
   useReceivedInvitationsList,
 } from "@/features/profile/organizations/hooks/use-my-organizations"
 import type { ReceivedInvitation } from "@/features/profile/organizations/model/types"
-import { formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format/date-time"
 import { cn } from "@/lib/utils"
 
 function InvitationRow({

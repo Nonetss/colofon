@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format/date-time"
 
 /** Months after which a page's data is marked for review. */
 export const STALE_MONTHS = 6

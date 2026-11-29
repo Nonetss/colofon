@@ -5,7 +5,7 @@ import {
   getDefaultClassNames,
 } from "react-day-picker"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const ChevronDownIcon = getIcon("controls", "expand")

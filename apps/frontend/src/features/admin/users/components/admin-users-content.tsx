@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react"
-import type { DataTableFilter } from "@/components/shared/data-display/data-table-column-filter"
-import { DataTableView } from "@/components/shared/data-display/data-table-view"
-import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
-import { InfiniteScrollSentinel } from "@/components/shared/data-display/infinite-scroll-sentinel"
-import { RowActions } from "@/components/shared/data-display/row-action-items"
+import type { DataTableFilter } from "@/components/shared/data-display/data-table/columns/data-table-column-filter"
+import { DataTableView } from "@/components/shared/data-display/data-table/data-table-view"
+import { FilteredEmpty } from "@/components/shared/data-display/list/filtered-empty"
+import { InfiniteScrollSentinel } from "@/components/shared/data-display/list/infinite-scroll-sentinel"
+import { RowActions } from "@/components/shared/data-display/row-actions/row-action-items"
 import { HeroCount } from "@/components/shared/layout/page-hero"
 import { ResourceOverview } from "@/components/shared/resource/resource-overview"
 import { Button } from "@/components/ui/button"
@@ -31,21 +31,24 @@ import {
 } from "@/features/admin/users/hooks/use-user-mutations"
 import { useUsersList } from "@/features/admin/users/hooks/use-users-list"
 import type { UserRow } from "@/features/admin/users/model/types"
-import { useAdminUserSearch } from "@/hooks/use-admin-user-search"
-import { useColumnPreferences } from "@/hooks/use-column-preferences"
-import { columnPreferenceProps, useDataTable } from "@/hooks/use-data-table"
-import { useInfiniteScroll } from "@/hooks/use-infinite-scroll"
+import { useAdminUserSearch } from "@/hooks/admin-users/use-admin-user-search"
+import { useColumnPreferences } from "@/hooks/data-table/use-column-preferences"
+import {
+  columnPreferenceProps,
+  useDataTable,
+} from "@/hooks/data-table/use-data-table"
+import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
+import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
+import { useInfiniteScroll } from "@/hooks/scroll/use-infinite-scroll"
 import {
   NO_VALUES,
   useQueryParam,
   valueListCodec,
-} from "@/hooks/use-query-param"
-import { useSortQueryParam } from "@/hooks/use-sort-query-param"
-import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
-import { useTargetDialog } from "@/hooks/use-target-dialog"
-import { authClient } from "@/lib/auth-client"
-import { getIcon } from "@/lib/icon-registry"
-import { userDisplayName } from "@/lib/user-display"
+} from "@/hooks/url/use-query-param"
+import { useSortQueryParam } from "@/hooks/url/use-sort-query-param"
+import { authClient } from "@/lib/auth/client"
+import { userDisplayName } from "@/lib/format/user-display"
+import { getIcon } from "@/lib/icons/registry"
 
 const AddIcon = getIcon("actions", "add")
 const UsersIcon = getIcon("admin", "users")

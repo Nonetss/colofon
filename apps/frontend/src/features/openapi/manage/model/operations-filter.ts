@@ -1,5 +1,5 @@
 import type { OpenApiOperation } from "@/features/openapi/manage/model/types"
-import { foldText } from "@/lib/fold-text"
+import { foldText } from "@/lib/search/fold-text"
 
 // The operations sheet's filter, the same one `api_operations` applies:
 // whatever holds the text in its id, path, summary or tags, ignoring case

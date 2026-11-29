@@ -1,8 +1,8 @@
 import { CORS_ORIGIN } from "astro:env/server"
 import type { APIRoute } from "astro"
 import { skillsIndexResponse } from "@/features/docs/llm-text"
-import { createServerClient } from "@/lib/orpc-server"
-import { publicOrigin } from "@/lib/public-origin"
+import { createServerClient } from "@/lib/orpc/server"
+import { publicOrigin } from "@/lib/server/public-origin"
 
 // `/.well-known/agent-skills/index.json` (Agent Skills discovery): the skills
 // the caller can see, the platform's for everyone and, with a credential,

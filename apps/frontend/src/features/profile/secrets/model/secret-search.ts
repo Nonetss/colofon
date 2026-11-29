@@ -2,7 +2,7 @@ import type {
   SecretListItem,
   SharedSecretItem,
 } from "@/features/secrets/manage"
-import type { SearchTexts } from "@/lib/text-search"
+import type { SearchTexts } from "@/lib/search/text-search"
 
 // What a secret is searched by: its names and where it goes. Its values never
 // reach the browser.

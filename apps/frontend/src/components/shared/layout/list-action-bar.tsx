@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect } from "react"
 import { Button } from "@/components/ui/button"
+import { useScrollDirection } from "@/hooks/scroll/use-scroll-direction"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { useScrollDirection } from "@/hooks/use-scroll-direction"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const FiltersIcon = getIcon("views", "filters")

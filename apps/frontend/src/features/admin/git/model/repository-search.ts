@@ -1,4 +1,4 @@
-import { matchesText } from "@/lib/text-search"
+import { matchesText } from "@/lib/search/text-search"
 
 /**
  * Whether `repository` matches the search `query`: every word of it, ignoring

@@ -12,9 +12,9 @@ import type {
   Comment,
   CommentEntityRef,
 } from "@/features/comments/thread/model/types"
-import { authClient } from "@/lib/auth-client"
-import { formatDateTime } from "@/lib/format"
-import { getIcon } from "@/lib/icon-registry"
+import { authClient } from "@/lib/auth/client"
+import { formatDateTime } from "@/lib/format/date-time"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const ReplyIcon = getIcon("communication", "reply")

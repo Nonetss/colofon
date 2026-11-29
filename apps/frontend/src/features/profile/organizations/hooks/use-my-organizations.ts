@@ -5,9 +5,9 @@ import {
   useQuery,
 } from "@tanstack/react-query"
 import type { MyOrganizationInput } from "@/features/profile/organizations/model/types"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { orpc } from "@/lib/orpc"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { useDebouncedValue } from "@/hooks/search/use-debounced-value"
+import { orpc } from "@/lib/orpc/client"
 
 // A membership change also changes which shared repositories the reader
 // lists, the organizations the repository and secret forms offer, and the

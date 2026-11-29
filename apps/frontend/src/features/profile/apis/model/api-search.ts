@@ -1,5 +1,5 @@
 import type { OpenApiItem, SharedOpenApiItem } from "@/features/openapi/manage"
-import type { SearchTexts } from "@/lib/text-search"
+import type { SearchTexts } from "@/lib/search/text-search"
 
 export function apiTexts(api: OpenApiItem): SearchTexts {
   return [

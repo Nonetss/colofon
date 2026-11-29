@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
-import { DataTableColumnFilter } from "@/components/shared/data-display/data-table-column-filter"
+import { DataTableColumnFilter } from "@/components/shared/data-display/data-table/columns/data-table-column-filter"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import {
   DocTableEmpty,
@@ -9,6 +9,17 @@ import {
 import { DocTableToolbar } from "@/features/docs/tables/components/doc-table-toolbar"
 import { useDocTable } from "@/features/docs/tables/hooks/use-doc-table"
 import { useFullscreen } from "@/features/docs/tables/hooks/use-fullscreen"
+import {
+  download,
+  exportName,
+  toCsv,
+  toMarkdownTable,
+} from "@/features/docs/tables/model/cells/table-export"
+import {
+  applyView,
+  type DomTable,
+  viewCells,
+} from "@/features/docs/tables/model/dom/table-dom"
 import {
   type DocTableState,
   facetOptions,
@@ -20,27 +31,16 @@ import {
   tableChips,
   termsCache,
   withoutFilters,
-} from "@/features/docs/tables/model/doc-table"
-import {
-  applyView,
-  type DomTable,
-  viewCells,
-} from "@/features/docs/tables/model/table-dom"
-import {
-  download,
-  exportName,
-  toCsv,
-  toMarkdownTable,
-} from "@/features/docs/tables/model/table-export"
+} from "@/features/docs/tables/model/view/doc-table"
 import {
   stateFromSearch,
   viewHref,
-} from "@/features/docs/tables/model/table-url"
+} from "@/features/docs/tables/model/view/table-url"
 import {
   PAGE_SIZE,
   pageLabel,
   rowsLabel,
-} from "@/features/docs/tables/model/table-view"
+} from "@/features/docs/tables/model/view/table-view"
 
 /** The state a table opens with: the view its address names, or the first. */
 function openingState(dom: DomTable): {

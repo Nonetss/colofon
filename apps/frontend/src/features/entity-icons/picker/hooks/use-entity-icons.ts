@@ -5,7 +5,7 @@ import {
   type EntityIconValue,
   entityIconKey,
 } from "@/features/entity-icons/picker/model/types"
-import { orpc } from "@/lib/orpc"
+import { orpc } from "@/lib/orpc/client"
 
 /** Prefix shared by every batched icon query, for cache updates. */
 export function entityIconsKey() {

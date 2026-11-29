@@ -1,12 +1,12 @@
 import type { SyntheticEvent } from "react"
 import { textVariants } from "@/components/shared/brand/typography"
-import { FormField } from "@/components/shared/form/field-label"
-import { FormDialog } from "@/components/shared/form/form-dialog"
+import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
+import { FormField } from "@/components/shared/form/field/field-label"
 import {
   FieldError,
   FormSection,
   invalid,
-} from "@/components/shared/form/form-parts"
+} from "@/components/shared/form/field/form-parts"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -35,7 +35,7 @@ import {
   emptyCredentialForm,
 } from "@/features/ssh/manage/model/ssh-forms"
 import type { SshCredentialItem } from "@/features/ssh/manage/model/types"
-import { useDialogForm } from "@/hooks/use-dialog-form"
+import { useDialogForm } from "@/hooks/dialog/use-dialog-form"
 import { cn } from "@/lib/utils"
 
 const KIND_OPTIONS: { value: CredentialKind; label: string }[] = [

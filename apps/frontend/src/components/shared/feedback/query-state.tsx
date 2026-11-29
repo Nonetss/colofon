@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import { Button } from "@/components/ui/button"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 const ClearFiltersIcon = getIcon("views", "clearFilters")
 

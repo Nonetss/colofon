@@ -31,12 +31,12 @@ import {
   useStoredScope,
 } from "@/features/docs/sidebar/hooks/use-docs-scope"
 import { useSidebarMemory } from "@/features/docs/sidebar/hooks/use-sidebar-memory"
+import { usePathname } from "@/hooks/navigation/use-pathname"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { usePathname } from "@/hooks/use-pathname"
-import { getIcon } from "@/lib/icon-registry"
-import { navigate } from "@/lib/navigate"
-import { orpc } from "@/lib/orpc"
-import { PAGE_SIDEBAR_TOGGLE_EVENT } from "@/lib/page-sidebar"
+import { getIcon } from "@/lib/icons/registry"
+import { navigate } from "@/lib/navigation/navigate"
+import { PAGE_SIDEBAR_TOGGLE_EVENT } from "@/lib/navigation/page-sidebar"
+import { orpc } from "@/lib/orpc/client"
 import { cn } from "@/lib/utils"
 import { QueryProvider } from "@/providers/query-provider"
 

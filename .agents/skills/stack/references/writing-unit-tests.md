@@ -12,11 +12,11 @@ Code that holds a rule ships with the unit tests that pin that rule, in the same
 | An entity-icon target or cron discovery rule | `packages/api/tests/v1/<feature>/<topic>.test.ts` | `@nonete/api` |
 | Anything in `packages/cron/src/` (scheduler, cron service, declared-job sync) | `packages/cron/tests/<module>.test.ts` | `@nonete/cron` |
 | Anything in `packages/content/src/` (meta-schema, entity schemas, loader, editor schemas and catalog, content source and git sync) | `packages/content/tests/<module>.test.ts` | `@nonete/content` |
-| A helper in `apps/frontend/src/lib/` | `apps/frontend/tests/unit/lib/<file>.test.ts` | `frontend` |
-| A hook in `apps/frontend/src/hooks/` that depends only on React and the browser | `apps/frontend/tests/unit/hooks/<hook>.test.tsx` | `frontend` |
-| A component in `apps/frontend/src/components/shared/` with logic of its own (parsing, bounds, branches, callbacks) | `apps/frontend/tests/unit/components/<group>/<component>.test.tsx` | `frontend` |
+| A helper in `apps/frontend/src/lib/<topic>/` | `apps/frontend/tests/unit/lib/<topic>/<file>.test.ts` | `frontend` |
+| A hook in `apps/frontend/src/hooks/<topic>/` that depends only on React and the browser | `apps/frontend/tests/unit/hooks/<topic>/<hook>.test.tsx` | `frontend` |
+| A component in `apps/frontend/src/components/shared/` with logic of its own (parsing, bounds, branches, callbacks) | `apps/frontend/tests/unit/components/<path below shared>/<component>.test.tsx` | `frontend` |
 | A pure `model/` module of a frontend feature with logic of its own (grouping, defaults, derived state) | `apps/frontend/tests/unit/features/<feature path>/<module>.test.ts` | `frontend` |
-| A surface in `app-surfaces.ts` or a nav rule in `site-nav.ts` | the matching `tests/unit/lib/` test, when the change alters a lookup the tests assert | `frontend` |
+| A surface in `app-surfaces.ts` or a nav rule in `site-nav.ts` | the matching `tests/unit/lib/navigation/` test, when the change alters a lookup the tests assert | `frontend` |
 | A bug fix anywhere above | a test that fails without the fix, written first | the owning suite |
 
 - Removing or renaming code removes or renames its tests; a dead test file is not left behind.

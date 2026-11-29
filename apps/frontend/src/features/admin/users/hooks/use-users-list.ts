@@ -4,8 +4,8 @@ import type {
   UserSortKey,
   UserStatus,
 } from "@/features/admin/users/definitions/user-columns.definition"
-import type { SortOrdering } from "@/hooks/use-sort-query-param"
-import { orpc } from "@/lib/orpc"
+import type { SortOrdering } from "@/hooks/url/use-sort-query-param"
+import { orpc } from "@/lib/orpc/client"
 
 const PAGE_SIZE = 25
 

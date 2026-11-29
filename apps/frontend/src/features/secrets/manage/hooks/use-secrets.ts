@@ -4,8 +4,8 @@ import type {
   SecretShareInput,
   SecretUpdateInput,
 } from "@/features/secrets/manage/model/types"
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { orpc } from "@/lib/orpc"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 /** Every read of the secrets: the list and each secret's usage. */
 const secretsKey = orpc.v1.secret.key()

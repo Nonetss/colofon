@@ -4,8 +4,8 @@ import type {
   SharedRepository,
   UpdateSharedRepositoryPathInput,
 } from "@/features/profile/repositories/model/types"
-import { useResourceMutation } from "@/hooks/use-resource-mutation"
-import { orpc } from "@/lib/orpc"
+import { useResourceMutation } from "@/hooks/mutation/use-resource-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 const listKey = orpc.v1.content.listSharedRepositories.queryKey()
 // The reader's sidebar and pages come from the folder the repository is read at.

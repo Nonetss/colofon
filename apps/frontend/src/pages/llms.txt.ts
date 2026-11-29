@@ -1,8 +1,8 @@
 import { CORS_ORIGIN } from "astro:env/server"
 import type { APIRoute } from "astro"
 import { llmsGuide, llmsIndex, textResponse } from "@/features/docs/llm-text"
-import { createServerClient } from "@/lib/orpc-server"
-import { publicOrigin } from "@/lib/public-origin"
+import { createServerClient } from "@/lib/orpc/server"
+import { publicOrigin } from "@/lib/server/public-origin"
 
 // `/llms.txt` (https://llmstxt.org): the agent's way in. Without a credential
 // it is only the guide (the key, the MCP, the platform's skills); with one,

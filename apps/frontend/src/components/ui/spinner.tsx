@@ -1,4 +1,4 @@
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const Loader2Icon = getIcon("status", "loading")

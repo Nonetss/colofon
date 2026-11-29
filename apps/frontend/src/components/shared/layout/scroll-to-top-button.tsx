@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 import { Hint } from "@/components/shared/feedback/hint"
 import { Button } from "@/components/ui/button"
-import { useScrolled } from "@/hooks/use-scrolled"
-import { getIcon } from "@/lib/icon-registry"
+import { useScrolled } from "@/hooks/scroll/use-scrolled"
+import { getIcon } from "@/lib/icons/registry"
 
 const ScrollToTopIcon = getIcon("navigation", "scrollToTop")
 

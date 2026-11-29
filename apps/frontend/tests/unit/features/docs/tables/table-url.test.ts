@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test"
 import {
   type DocTableState,
   initialState,
-} from "@/features/docs/tables/model/doc-table"
+} from "@/features/docs/tables/model/view/doc-table"
 import {
   stateFromSearch,
   tableId,
   viewHref,
-} from "@/features/docs/tables/model/table-url"
-import { tableModel } from "@/features/docs/tables/model/table-view"
+} from "@/features/docs/tables/model/view/table-url"
+import { tableModel } from "@/features/docs/tables/model/view/table-view"
 
 const model = tableModel(
   ["Name", "Kind", "IP", "Notes"],

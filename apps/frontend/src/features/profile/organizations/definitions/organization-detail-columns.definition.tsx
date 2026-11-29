@@ -1,15 +1,18 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { Text } from "@/components/shared/brand/typography"
-import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
+import { DataTableIdentityCell } from "@/components/shared/data-display/data-table/data-table-cell-content"
 import { UserAvatar } from "@/components/shared/user/user-avatar"
 import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options.definition"
 import type {
   OrganizationInvitation,
   OrganizationMember,
 } from "@/features/profile/organizations/model/types"
-import { columnLayoutOf, type DataTableFeatures } from "@/hooks/use-data-table"
-import { formatDate } from "@/lib/format"
-import type { SortValue } from "@/lib/sort-rows"
+import {
+  columnLayoutOf,
+  type DataTableFeatures,
+} from "@/hooks/data-table/use-data-table"
+import type { SortValue } from "@/lib/data-table/sort-rows"
+import { formatDate } from "@/lib/format/date-time"
 
 /**
  * The tables of an organization's sheet: its members and its pending

@@ -1,4 +1,4 @@
-import type { SiteNavSearchExcerpt } from "@/lib/site-nav"
+import type { SiteNavSearchExcerpt } from "@/lib/navigation/site-nav"
 
 /** A run of an excerpt's text, marked when it is a matched word. */
 export interface ExcerptPart {

@@ -1,14 +1,17 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { Text } from "@/components/shared/brand/typography"
-import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
+import type { RowActionDescriptor } from "@/components/shared/data-display/row-actions/row-action-items"
 import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options.definition"
 import { canEditOrganization } from "@/features/profile/organizations/model/permissions"
 import type { MyOrganization } from "@/features/profile/organizations/model/types"
-import { columnLayoutOf, type DataTableFeatures } from "@/hooks/use-data-table"
-import type { SortOrdering } from "@/hooks/use-sort-query-param"
-import { formatDate } from "@/lib/format"
-import { iconRef } from "@/lib/icon-registry"
-import type { SortValue } from "@/lib/sort-rows"
+import {
+  columnLayoutOf,
+  type DataTableFeatures,
+} from "@/hooks/data-table/use-data-table"
+import type { SortOrdering } from "@/hooks/url/use-sort-query-param"
+import type { SortValue } from "@/lib/data-table/sort-rows"
+import { formatDate } from "@/lib/format/date-time"
+import { iconRef } from "@/lib/icons/registry"
 
 export interface MyOrganizationsRowContext {
   onOpen: (organization: MyOrganization) => void

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { SearchInput } from "@/components/shared/form/search-input"
+import { SearchInput } from "@/components/shared/form/search/search-input"
 import { HeroCount } from "@/components/shared/layout/page-hero"
 import { ResourceOverview } from "@/components/shared/resource/resource-overview"
 import { Button } from "@/components/ui/button"
@@ -8,8 +8,8 @@ import { ContentRepositoryFormDialog } from "@/features/admin/content-repositori
 import { GitRepositoryCard } from "@/features/admin/git/components/git-repository-card"
 import { matchesSearch } from "@/features/admin/git/model/repository-search"
 import { useHostedRepositoriesList } from "@/features/admin/shared"
-import { useTextQueryParam } from "@/hooks/use-query-param"
-import { getIcon } from "@/lib/icon-registry"
+import { useTextQueryParam } from "@/hooks/url/use-query-param"
+import { getIcon } from "@/lib/icons/registry"
 
 const ContentRepositoryIcon = getIcon("entities", "contentRepository")
 const AddIcon = getIcon("actions", "add")

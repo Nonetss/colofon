@@ -1,5 +1,5 @@
 import { Text } from "@/components/shared/brand/typography"
-import { StatusTag } from "@/components/shared/data-display/status-dot"
+import { StatusTag } from "@/components/shared/data-display/status/status-dot"
 import {
   Card,
   CardContent,
@@ -12,7 +12,7 @@ import { SecretFieldNames } from "@/features/profile/secrets/components/secret-f
 import { SecretOrigins } from "@/features/profile/secrets/components/secret-origins"
 import { allowedLabels } from "@/features/profile/secrets/model/secret-labels"
 import type { SharedSecretItem } from "@/features/secrets/manage"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 const OrganizationIcon = getIcon("entities", "organization")
 

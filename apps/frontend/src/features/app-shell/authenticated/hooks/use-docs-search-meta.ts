@@ -9,7 +9,7 @@ import {
   getSearchSourceSurfaces,
   sourceSearchText,
 } from "@/features/app-shell/authenticated/model/surface-search-sources"
-import { orpc } from "@/lib/orpc"
+import { orpc } from "@/lib/orpc/client"
 
 interface UseDocsSearchMetaOptions {
   isAdmin: boolean

@@ -1,6 +1,6 @@
-import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
+import type { RowActionDescriptor } from "@/components/shared/data-display/row-actions/row-action-items"
 import type { MyRepository } from "@/features/profile/repositories/model/types"
-import { iconRef } from "@/lib/icon-registry"
+import { iconRef } from "@/lib/icons/registry"
 
 export interface MyRepositoryCardContext {
   onEdit: (repository: MyRepository) => void

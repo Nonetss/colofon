@@ -9,7 +9,7 @@ import {
   refHint,
   URL_DEBOUNCE_MS,
 } from "@/features/content-repositories/manage"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useDebouncedValue } from "@/hooks/search/use-debounced-value"
 
 const HOSTED_REF_HINT =
   "Rama que se publica: cada push a ella actualiza el contenido."

@@ -1,6 +1,6 @@
 import type { ComponentType } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
+import { FilteredEmpty } from "@/components/shared/data-display/list/filtered-empty"
 import { Hint } from "@/components/shared/feedback/hint"
 import { Button } from "@/components/ui/button"
 import {
@@ -10,8 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { PAGE_SIZES } from "@/features/docs/tables/model/table-view"
-import { getIcon } from "@/lib/icon-registry"
+import { PAGE_SIZES } from "@/features/docs/tables/model/view/table-view"
+import { getIcon } from "@/lib/icons/registry"
 
 const FirstIcon = getIcon("controls", "first")
 const LastIcon = getIcon("controls", "last")

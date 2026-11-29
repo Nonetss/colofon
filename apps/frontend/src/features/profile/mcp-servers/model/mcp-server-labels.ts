@@ -1,5 +1,5 @@
-import type { DataTableStatus } from "@/components/shared/data-display/data-table-cell-content"
-import type { StatusDotTone } from "@/components/shared/data-display/status-dot"
+import type { DataTableStatus } from "@/components/shared/data-display/data-table/data-table-cell-content"
+import type { StatusDotTone } from "@/components/shared/data-display/status/status-dot"
 import type {
   McpServerItem,
   McpServerStatus,

@@ -1,7 +1,7 @@
-import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
-import { DataTableView } from "@/components/shared/data-display/data-table-view"
-import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
-import { RowActions } from "@/components/shared/data-display/row-action-items"
+import { DataTableIdentityCell } from "@/components/shared/data-display/data-table/data-table-cell-content"
+import { DataTableView } from "@/components/shared/data-display/data-table/data-table-view"
+import { FilteredEmpty } from "@/components/shared/data-display/list/filtered-empty"
+import { RowActions } from "@/components/shared/data-display/row-actions/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import {
   editActions,
@@ -13,8 +13,8 @@ import {
   sshGroupSortValues,
 } from "@/features/profile/ssh/definitions/ssh-columns.definition"
 import type { SshGroupItem } from "@/features/ssh/manage"
-import { useLocalDataTable } from "@/hooks/use-data-table"
-import { getIcon } from "@/lib/icon-registry"
+import { useLocalDataTable } from "@/hooks/data-table/use-data-table"
+import { getIcon } from "@/lib/icons/registry"
 
 const GroupIcon = getIcon("entities", "sshGroup")
 const groupActions = editActions<SshGroupItem>()

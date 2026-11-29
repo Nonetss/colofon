@@ -1,8 +1,8 @@
 ---
 import { ProfileMcpServersPage } from "@/features/profile/mcp-servers"
 import WithSidebar from "@/layouts/WithSidebar.astro"
-import { appSurfaces } from "@/lib/app-surfaces"
-import { isAdminUser } from "@/lib/auth"
+import { isAdminUser } from "@/lib/auth/admin-role"
+import { appSurfaces } from "@/lib/navigation/app-surfaces"
 
 // Only admins install hosted MCP servers; anyone else lands on their profile.
 if (Astro.locals.user !== null && !isAdminUser(Astro.locals.user)) {

@@ -15,7 +15,7 @@ import type {
   DocsNavNode,
 } from "@/features/docs/shared/public"
 import { DocIcon } from "@/features/docs/sidebar/components/doc-icon"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const ChevronRightIcon = getIcon("controls", "chevronRight")

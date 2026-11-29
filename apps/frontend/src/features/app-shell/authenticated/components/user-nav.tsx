@@ -17,10 +17,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useReleaseStatus } from "@/features/app-shell/authenticated/hooks/use-release-status"
-import { authClient } from "@/lib/auth-client"
-import { getIcon } from "@/lib/icon-registry"
-import { navigate } from "@/lib/navigate"
-import { userDisplayName } from "@/lib/user-display"
+import { authClient } from "@/lib/auth/client"
+import { userDisplayName } from "@/lib/format/user-display"
+import { getIcon } from "@/lib/icons/registry"
+import { navigate } from "@/lib/navigation/navigate"
 
 const LoginActionIcon = getIcon("auth", "loginAction")
 const LogoutIcon = getIcon("actions", "logout")

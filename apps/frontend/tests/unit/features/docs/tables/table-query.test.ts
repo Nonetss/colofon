@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   rowMatches,
   tableTerms,
-} from "@/features/docs/tables/model/table-query"
+} from "@/features/docs/tables/model/cells/table-query"
 
 const headers = ["Nombre", "Estado", "Estación", "IP"]
 

@@ -7,8 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type { SortOrder } from "@/hooks/use-sort-query-param"
-import { getIcon } from "@/lib/icon-registry"
+import type { SortOrder } from "@/hooks/url/use-sort-query-param"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const SortAscendingIcon = getIcon("views", "sortAscending")

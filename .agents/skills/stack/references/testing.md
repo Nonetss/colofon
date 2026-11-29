@@ -51,7 +51,7 @@ It checks what the code reads and writes, not the SQL. Queue results in the orde
   - `errors.ts`: `expectErrorCode(promise, code)`.
 - Call procedures with `call(procedure, input, { context })` from `@orpc/server`, which runs the middleware chain as the router does, or call the handler directly when the rule under test lives there. Assert a failure by its `ORPCError` `code`.
 - Registries are tested in place. Entity-icon handler tests register a fake target in `beforeEach` and delete it in `afterEach`.
-- Mock any other module only when there is no injection point: `tests/index.test.ts` replaces `#lib/permissions` before dynamically importing `#index`.
+- Mock any other module only when there is no injection point: `tests/index.test.ts` replaces `#lib/auth/permissions` before dynamically importing `#index`.
 
 ### `packages/cron` — `bun test`
 
@@ -70,11 +70,11 @@ It checks what the code reads and writes, not the SQL. Queue results in the orde
 - `bunfig.toml` sets `root = "./tests/unit"`, so `bun test` only discovers the unit suite.
 - `tests/unit/setup.ts` (preload) pins `TZ=UTC` registers a happy-dom window at `https://localhost:4321/` and replaces `fetch` with one that answers `null`, before any module loads (Better Auth's client keeps the `fetch` it finds when it is created), so nothing reaches the network; a test that cares about a request spies on it. The URL matters: `history.replaceState` needs a real origin. `tests/unit/bun-env.d.ts` references `bun` types so `astro check` knows `bun:test`, because TypeScript 6 no longer includes every installed `@types/*`.
 - Layout:
-  - `tests/unit/lib/<file>.test.ts` covers `src/lib`.
-  - `tests/unit/hooks/<hook>.test.tsx` covers `src/hooks`.
-  - `tests/unit/components/<group>/<component>.test.tsx` covers `src/components/shared`.
+  - `tests/unit/lib/<topic>/<file>.test.ts` covers `src/lib/<topic>/`.
+  - `tests/unit/hooks/<topic>/<hook>.test.tsx` covers `src/hooks/<topic>/`.
+  - `tests/unit/components/<path below shared>/<component>.test.tsx` covers `src/components/shared` (`shared/form/dialog/dialog-fields.tsx` → `components/form/dialog/dialog-fields.test.tsx`).
 - Render with `@testing-library/react` (`render`, `renderHook`, `act`, `fireEvent`, `screen`), query by role and accessible name, and call `cleanup()` in `afterEach`: `bun test` doesn't clean up on its own. There is no `user-event` and no `jest-dom`.
-- Tests of registries (`app-surfaces`, `site-nav`, `icon-registry`) assert this repo's surfaces; adding or moving a surface may need its test updated.
+- Tests of registries (`lib/navigation/app-surfaces`, `lib/navigation/site-nav`, `lib/icons/registry`) assert this repo's surfaces; adding or moving a surface may need its test updated.
 - Not covered yet: hooks built on TanStack Query or Better Auth's client, and feature components under `src/features/`.
 
 ## Not present

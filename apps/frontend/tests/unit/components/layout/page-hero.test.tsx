@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { cleanup, render, screen } from "@testing-library/react"
 import { PageHero } from "@/components/shared/layout/page-hero"
-import { appSurfaces } from "@/lib/app-surfaces"
+import { appSurfaces } from "@/lib/navigation/app-surfaces"
 
 const surface = appSurfaces["profile-secrets"]
 

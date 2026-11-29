@@ -12,8 +12,8 @@ import type {
   SecretListItem,
   SecretUsageEntry,
 } from "@/features/secrets/manage/model/types"
-import { useInfiniteScroll } from "@/hooks/use-infinite-scroll"
-import { formatDateTime, formatDurationMs } from "@/lib/format"
+import { useInfiniteScroll } from "@/hooks/scroll/use-infinite-scroll"
+import { formatDateTime, formatDurationMs } from "@/lib/format/date-time"
 
 const OUTCOME_LABELS = {
   sent: "Enviada",

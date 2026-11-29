@@ -1,8 +1,8 @@
 import { PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { SurfaceCardGrid } from "@/components/shared/navigation/surface-card"
-import { getAppSurfaceByPath } from "@/lib/app-surfaces"
-import { getSiteNavItemByHref } from "@/lib/site-nav"
+import { getAppSurfaceByPath } from "@/lib/navigation/app-surfaces"
+import { getSiteNavItemByHref } from "@/lib/navigation/site-nav"
 
 interface SectionNavOverviewProps {
   /** Section href in `siteNavItems` (e.g. "/snmp"). Drives hero + cards. */

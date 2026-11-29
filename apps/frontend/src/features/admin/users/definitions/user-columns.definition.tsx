@@ -1,19 +1,22 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { Text } from "@/components/shared/brand/typography"
+import type { DataTableFilterOption } from "@/components/shared/data-display/data-table/columns/data-table-column-filter"
 import {
   DataTableIdentityCell,
   type DataTableStatus,
   DataTableStatusCell,
-} from "@/components/shared/data-display/data-table-cell-content"
-import type { DataTableFilterOption } from "@/components/shared/data-display/data-table-column-filter"
-import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
+} from "@/components/shared/data-display/data-table/data-table-cell-content"
+import type { RowActionDescriptor } from "@/components/shared/data-display/row-actions/row-action-items"
 import type { UserRow } from "@/features/admin/users/model/types"
-import { columnLayoutOf, type DataTableFeatures } from "@/hooks/use-data-table"
-import type { SortOrdering } from "@/hooks/use-sort-query-param"
-import { isAdminUser } from "@/lib/auth"
-import { formatDate } from "@/lib/format"
-import { type IconRef, iconRef } from "@/lib/icon-registry"
-import { userDisplayName } from "@/lib/user-display"
+import {
+  columnLayoutOf,
+  type DataTableFeatures,
+} from "@/hooks/data-table/use-data-table"
+import type { SortOrdering } from "@/hooks/url/use-sort-query-param"
+import { isAdminUser } from "@/lib/auth/admin-role"
+import { formatDate } from "@/lib/format/date-time"
+import { userDisplayName } from "@/lib/format/user-display"
+import { type IconRef, iconRef } from "@/lib/icons/registry"
 
 export interface UsersRowContext {
   currentUserId: string | undefined

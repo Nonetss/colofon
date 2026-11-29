@@ -16,14 +16,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { IconGlyph } from "@/features/entity-icons/picker/components/entity-icon"
-import { IconPickerPanel } from "@/features/entity-icons/picker/components/icon-picker-panel"
+import { IconPickerPanel } from "@/features/entity-icons/picker/components/panel/icon-picker-panel"
 import type { IconCategoryId } from "@/features/entity-icons/picker/model/icon-categories.generated"
 import { DEFAULT_ICON_COLOR } from "@/features/entity-icons/picker/model/palette"
 import type {
   EntityIconColor,
   EntityIconValue,
 } from "@/features/entity-icons/picker/model/types"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 const PickIcon = getIcon("actions", "pickIcon")
 

@@ -1,7 +1,7 @@
 import { AppLogo } from "@/components/shared/brand/app-logo"
 import { ThemeToggle } from "@/components/shared/navigation/theme-toggle"
 import { AppLink } from "@/components/ui/app-link"
-import { useScrolled } from "@/hooks/use-scrolled"
+import { useScrolled } from "@/hooks/scroll/use-scrolled"
 import { cn } from "@/lib/utils"
 
 interface NavbarGuestProps {

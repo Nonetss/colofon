@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { Text, textVariants } from "@/components/shared/brand/typography"
-import { HighlightedTokens } from "@/components/shared/data-display/highlighted-tokens"
+import { HighlightedTokens } from "@/components/shared/data-display/code/highlighted-tokens"
 import { fileTokens } from "@/features/admin/git-repository/model/file-highlight"
 import {
   formatBytes,

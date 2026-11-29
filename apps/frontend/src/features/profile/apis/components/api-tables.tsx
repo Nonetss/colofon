@@ -1,7 +1,7 @@
-import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
-import { DataTableView } from "@/components/shared/data-display/data-table-view"
-import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
-import { RowActions } from "@/components/shared/data-display/row-action-items"
+import { DataTableIdentityCell } from "@/components/shared/data-display/data-table/data-table-cell-content"
+import { DataTableView } from "@/components/shared/data-display/data-table/data-table-view"
+import { FilteredEmpty } from "@/components/shared/data-display/list/filtered-empty"
+import { RowActions } from "@/components/shared/data-display/row-actions/row-action-items"
 import { StateCard } from "@/components/shared/feedback/state-card"
 import type { OpenApiItem, SharedOpenApiItem } from "@/features/openapi/manage"
 import {
@@ -23,10 +23,10 @@ import {
   sharedApiTexts,
 } from "@/features/profile/apis/model/api-search"
 import { TableSection } from "@/features/profile/shared"
-import { useLocalDataTable } from "@/hooks/use-data-table"
-import { useSearchRows } from "@/hooks/use-search-rows"
-import { formatRelativeDay } from "@/lib/format"
-import { getIcon } from "@/lib/icon-registry"
+import { useLocalDataTable } from "@/hooks/data-table/use-data-table"
+import { useSearchRows } from "@/hooks/search/use-search-rows"
+import { formatRelativeDay } from "@/lib/format/date-time"
+import { getIcon } from "@/lib/icons/registry"
 
 const ApiIcon = getIcon("entities", "openApi")
 const OrganizationIcon = getIcon("entities", "organization")

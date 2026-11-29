@@ -1,14 +1,14 @@
 import { type SyntheticEvent, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { CheckboxRow } from "@/components/shared/form/checkbox-row"
-import { FormField } from "@/components/shared/form/field-label"
-import { FormDialog } from "@/components/shared/form/form-dialog"
+import { CheckboxRow } from "@/components/shared/form/choice/checkbox-row"
+import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
+import { FormField } from "@/components/shared/form/field/field-label"
 import {
   FieldError,
   FormSection,
   invalid,
-} from "@/components/shared/form/form-parts"
-import { SearchInput } from "@/components/shared/form/search-input"
+} from "@/components/shared/form/field/form-parts"
+import { SearchInput } from "@/components/shared/form/search/search-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -30,7 +30,7 @@ import {
   groupUpdateInput,
 } from "@/features/ssh/manage/model/ssh-forms"
 import type { SshGroupItem } from "@/features/ssh/manage/model/types"
-import { useDialogForm } from "@/hooks/use-dialog-form"
+import { useDialogForm } from "@/hooks/dialog/use-dialog-form"
 
 function dialogCopy(group: SshGroupItem | null) {
   if (group === null) return { title: "Nuevo grupo", submit: "Crear grupo" }

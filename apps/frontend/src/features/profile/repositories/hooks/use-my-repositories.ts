@@ -9,9 +9,9 @@ import type {
   ShareMyRepositoryInput,
   UpdateMyRepositoryInput,
 } from "@/features/profile/repositories/model/types"
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { useResourceMutation } from "@/hooks/use-resource-mutation"
-import { orpc } from "@/lib/orpc"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { useResourceMutation } from "@/hooks/mutation/use-resource-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 const listKey = orpc.v1.content.listMyRepositories.queryKey()
 // The reader's sidebar lists the user's repositories too.

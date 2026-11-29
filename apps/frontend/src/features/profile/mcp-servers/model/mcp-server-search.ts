@@ -1,5 +1,5 @@
 import type { McpServerItem } from "@/features/profile/mcp-servers/model/types"
-import type { SearchTexts } from "@/lib/text-search"
+import type { SearchTexts } from "@/lib/search/text-search"
 
 export function mcpServerTexts(server: McpServerItem): SearchTexts {
   return [

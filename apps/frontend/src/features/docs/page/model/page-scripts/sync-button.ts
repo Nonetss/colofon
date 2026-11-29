@@ -1,7 +1,7 @@
 import { COPIED_MS } from "@/features/docs/page/model/page-scripts/copy-code"
-import { navigate } from "@/lib/navigate"
-import { client, orpc } from "@/lib/orpc"
-import { getQueryClient } from "@/lib/query-client"
+import { navigate } from "@/lib/navigation/navigate"
+import { client, orpc } from "@/lib/orpc/client"
+import { getQueryClient } from "@/lib/query/query-client"
 
 // The sync button an admin sees: syncs the page's repository now and
 // reloads the page when it is done.

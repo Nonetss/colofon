@@ -1,4 +1,7 @@
-import { highlightRanges, takeSearchHighlight } from "@/lib/search-highlight"
+import {
+  highlightRanges,
+  takeSearchHighlight,
+} from "@/lib/search/search-highlight"
 
 // The words a search found, highlighted in the page it opened, around
 // the section the search linked to.

@@ -7,8 +7,8 @@ import {
   sourceSearchText,
   surfaceSearchSources,
 } from "@/features/app-shell/authenticated/model/surface-search-sources"
-import { resolveIconRef } from "@/lib/icon-registry"
-import type { SiteNavSearchGroup } from "@/lib/site-nav"
+import { resolveIconRef } from "@/lib/icons/registry"
+import type { SiteNavSearchGroup } from "@/lib/navigation/site-nav"
 
 interface UseSurfaceSearchRecordsOptions {
   isAdmin: boolean

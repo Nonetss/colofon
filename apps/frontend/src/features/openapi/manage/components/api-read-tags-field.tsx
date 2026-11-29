@@ -1,5 +1,5 @@
-import { FormField } from "@/components/shared/form/field-label"
-import { FieldError, invalid } from "@/components/shared/form/form-parts"
+import { FormField } from "@/components/shared/form/field/field-label"
+import { FieldError, invalid } from "@/components/shared/form/field/form-parts"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useOpenApiOperations } from "@/features/openapi/manage/hooks/use-openapi"

@@ -1,7 +1,7 @@
 import { AppLogo } from "@/components/shared/brand/app-logo"
 import { inlineLinkClass } from "@/components/shared/brand/inline-link"
 import { Text, textVariants } from "@/components/shared/brand/typography"
-import { FormField } from "@/components/shared/form/field-label"
+import { FormField } from "@/components/shared/form/field/field-label"
 import { AppLink } from "@/components/ui/app-link"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { useSignUp } from "@/features/auth/sign-up/hooks/use-sign-up"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 const LoadingIcon = getIcon("status", "loading")
 

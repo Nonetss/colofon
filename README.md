@@ -322,7 +322,7 @@ The frontend groups code by domain under `apps/frontend/src/features/<domain>/`
 (one folder per use case: `overview`, `detail`…), with reusable UI in
 `src/components/ui` (shadcn) and `src/components/shared`. Page identity
 (title, label, icon, nav placement) is declared once in
-`src/lib/app-surfaces.ts`.
+`src/lib/navigation/app-surfaces.ts`.
 
 Imports: `@nonete/<pkg>` between workspaces, `#…` subpath imports (each
 package's `package.json` `imports`) inside a package, and `@/…` inside an app.

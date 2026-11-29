@@ -5,9 +5,9 @@ import {
   SectionSidebar,
 } from "@/features/app-shell/sidebar"
 import Layout from "@/layouts/Layout.astro"
-import { isAdminUser } from "@/lib/auth"
-import { PAGE_SIDEBAR_ATTRIBUTE } from "@/lib/page-sidebar"
-import type { SidebarSection } from "@/lib/site-nav"
+import { isAdminUser } from "@/lib/auth/admin-role"
+import { PAGE_SIDEBAR_ATTRIBUTE } from "@/lib/navigation/page-sidebar"
+import type { SidebarSection } from "@/lib/navigation/site-nav"
 
 interface Props {
   title: string

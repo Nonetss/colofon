@@ -11,7 +11,7 @@ import type {
   EntityIconRef,
   EntityIconValue,
 } from "@/features/entity-icons/picker/model/types"
-import { notifyError } from "@/lib/toast"
+import { notifyError } from "@/lib/browser/toast"
 
 interface EntityIconPickerProps
   extends Omit<IconPickerProps, "value" | "onChange"> {

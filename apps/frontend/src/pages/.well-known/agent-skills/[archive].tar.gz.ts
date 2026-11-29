@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro"
 import { skillArchiveResponse, skillNotFound } from "@/features/docs/llm-text"
 import { isMissing } from "@/features/docs/shared"
-import { createServerClient } from "@/lib/orpc-server"
+import { createServerClient } from "@/lib/orpc/server"
 
 // `/.well-known/agent-skills/<name>.tar.gz`: the archive of a platform skill
 // with files besides its SKILL.md, the bytes the index's digest covers. A

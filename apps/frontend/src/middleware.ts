@@ -2,13 +2,13 @@ import { CORS_ORIGIN } from "astro:env/server"
 import { defineMiddleware } from "astro:middleware"
 import type { APIContext, MiddlewareNext } from "astro"
 import { splitSetCookieHeader } from "better-auth/cookies"
-import { authServer } from "@/lib/auth-server"
-import { logger } from "@/lib/logger"
+import { authServer } from "@/lib/auth/server"
+import { logger } from "@/lib/server/logger"
 import {
   isMarkdownTextPath,
   isOptionalCredentialPath,
-} from "@/lib/markdown-text-path"
-import { publicOrigin } from "@/lib/public-origin"
+} from "@/lib/server/markdown-text-path"
+import { publicOrigin } from "@/lib/server/public-origin"
 
 const publicPaths = ["/login", "/signup"]
 const publicExactPaths = new Set(["/logo.svg"])

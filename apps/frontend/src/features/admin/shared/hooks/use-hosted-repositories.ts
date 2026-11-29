@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { orpc } from "@/lib/orpc"
+import { orpc } from "@/lib/orpc/client"
 
 /** The content repositories the platform hosts, ordered by name. */
 export const useHostedRepositoriesList = () =>

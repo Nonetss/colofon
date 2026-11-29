@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type SyntheticEvent, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const LoadingIcon = getIcon("status", "loading")

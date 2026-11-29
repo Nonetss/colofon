@@ -5,7 +5,7 @@ import {
 } from "@/components/shared/feedback/query-state"
 import { PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
-import type { SurfaceId } from "@/lib/app-surfaces"
+import type { SurfaceId } from "@/lib/navigation/app-surfaces"
 
 interface StateCardDefinition {
   icon?: ReactNode

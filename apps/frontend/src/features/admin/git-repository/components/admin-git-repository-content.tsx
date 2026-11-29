@@ -1,6 +1,6 @@
 import { Text, textVariants } from "@/components/shared/brand/typography"
 import { QueryState } from "@/components/shared/feedback/query-state"
-import { CopyableUrl } from "@/components/shared/form/copyable-url"
+import { CopyableUrl } from "@/components/shared/form/copy/copyable-url"
 import { PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { AppLink } from "@/components/ui/app-link"
@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button"
 import { GitBrowser } from "@/features/admin/git-repository/components/git-browser"
 import { repositoryNamed } from "@/features/admin/git-repository/model/git-location"
 import { useHostedRepositoriesList } from "@/features/admin/shared"
-import { appSurfaces } from "@/lib/app-surfaces"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
+import { appSurfaces } from "@/lib/navigation/app-surfaces"
 import { cn } from "@/lib/utils"
 
 const BackIcon = getIcon("navigation", "back")

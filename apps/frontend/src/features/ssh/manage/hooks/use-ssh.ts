@@ -9,8 +9,8 @@ import type {
   SshServerCreateInput,
   SshServerUpdateInput,
 } from "@/features/ssh/manage/model/types"
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { orpc } from "@/lib/orpc"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 // The SSH reads and writes of `/me/ssh`. The three lists depend on each
 // other (a credential lists the servers using it, a server its credential

@@ -1,10 +1,10 @@
 import { Text } from "@/components/shared/brand/typography"
-import { FilteredEmpty } from "@/components/shared/data-display/filtered-empty"
-import { StatusTag } from "@/components/shared/data-display/status-dot"
+import { FilteredEmpty } from "@/components/shared/data-display/list/filtered-empty"
+import { StatusTag } from "@/components/shared/data-display/status/status-dot"
 import { Hint } from "@/components/shared/feedback/hint"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
-import { SearchInput } from "@/components/shared/form/search-input"
+import { SearchInput } from "@/components/shared/form/search/search-input"
 import { PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { SectionHeading } from "@/components/shared/layout/section-heading"
@@ -38,13 +38,13 @@ import {
   useSecretDelete,
   useSecretsList,
 } from "@/features/secrets/manage"
-import { useEditDialog } from "@/hooks/use-edit-dialog"
-import { useTextQueryParam } from "@/hooks/use-query-param"
-import { useSearchRows } from "@/hooks/use-search-rows"
-import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
-import { useTargetDialog } from "@/hooks/use-target-dialog"
-import { formatDate } from "@/lib/format"
-import { getIcon } from "@/lib/icon-registry"
+import { useEditDialog } from "@/hooks/dialog/use-edit-dialog"
+import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
+import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
+import { useSearchRows } from "@/hooks/search/use-search-rows"
+import { useTextQueryParam } from "@/hooks/url/use-query-param"
+import { formatDate } from "@/lib/format/date-time"
+import { getIcon } from "@/lib/icons/registry"
 
 const AddIcon = getIcon("actions", "add")
 const EditIcon = getIcon("actions", "edit")

@@ -1,6 +1,6 @@
 import { type SyntheticEvent, useEffect, useState } from "react"
-import { authClient } from "@/lib/auth-client"
-import { navigate } from "@/lib/navigate"
+import { authClient } from "@/lib/auth/client"
+import { navigate } from "@/lib/navigation/navigate"
 
 /** Credential state + submit lifecycle for the sign-in form. */
 export function useSignIn() {

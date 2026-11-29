@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import { pendingSlugOf } from "@/features/content-repositories/manage/model/pending-slug"
-import { refHint } from "@/features/content-repositories/manage/model/ref-hint"
+import { pendingSlugOf } from "@/features/content-repositories/manage/model/draft/pending-slug"
 import {
   draftOf,
   withChosenRef,
   withName,
   withSlug,
   withSuggestedRef,
-} from "@/features/content-repositories/manage/model/repository-draft"
+} from "@/features/content-repositories/manage/model/draft/repository-draft"
+import { refHint } from "@/features/content-repositories/manage/model/fields/ref-hint"
 
 const repository = {
   name: "Mis apuntes",

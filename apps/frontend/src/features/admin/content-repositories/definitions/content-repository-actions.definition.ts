@@ -1,6 +1,6 @@
-import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
+import type { RowActionDescriptor } from "@/components/shared/data-display/row-actions/row-action-items"
 import type { ContentRepository } from "@/features/admin/content-repositories/model/types"
-import { iconRef } from "@/lib/icon-registry"
+import { iconRef } from "@/lib/icons/registry"
 
 export interface ContentRepositoryCardContext {
   onEdit: (repository: ContentRepository) => void

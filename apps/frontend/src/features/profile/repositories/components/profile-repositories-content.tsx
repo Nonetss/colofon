@@ -1,5 +1,5 @@
 import { Text } from "@/components/shared/brand/typography"
-import { SearchInput } from "@/components/shared/form/search-input"
+import { SearchInput } from "@/components/shared/form/search/search-input"
 import { HeroCount } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { ResourceOverview } from "@/components/shared/resource/resource-overview"
@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { pendingSlugOf } from "@/features/content-repositories/manage"
 import { GitCredentialsSection } from "@/features/profile/repositories/components/git-credentials-section"
-import { MyRepositoryCard } from "@/features/profile/repositories/components/my-repository-card"
-import { MyRepositoryFormDialog } from "@/features/profile/repositories/components/my-repository-form-dialog"
-import { SharedRepositoriesSection } from "@/features/profile/repositories/components/shared-repositories-section"
+import { MyRepositoryCard } from "@/features/profile/repositories/components/my-repositories/my-repository-card"
+import { MyRepositoryFormDialog } from "@/features/profile/repositories/components/my-repositories/my-repository-form-dialog"
+import { SharedRepositoriesSection } from "@/features/profile/repositories/components/shared-repositories/shared-repositories-section"
 import type { MyRepositoryCardContext } from "@/features/profile/repositories/definitions/my-repository-actions.definition"
 import {
   useMyRepositoriesList,
@@ -19,11 +19,11 @@ import {
 import { useSharedRepositoriesList } from "@/features/profile/repositories/hooks/use-shared-repositories"
 import { myRepositoryTexts } from "@/features/profile/repositories/model/repository-search"
 import type { MyRepository } from "@/features/profile/repositories/model/types"
-import { useEditDialog } from "@/hooks/use-edit-dialog"
-import { useTextQueryParam } from "@/hooks/use-query-param"
-import { useSearchRows } from "@/hooks/use-search-rows"
-import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
-import { getIcon } from "@/lib/icon-registry"
+import { useEditDialog } from "@/hooks/dialog/use-edit-dialog"
+import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
+import { useSearchRows } from "@/hooks/search/use-search-rows"
+import { useTextQueryParam } from "@/hooks/url/use-query-param"
+import { getIcon } from "@/lib/icons/registry"
 
 const ContentRepositoryIcon = getIcon("entities", "contentRepository")
 const AddIcon = getIcon("actions", "add")

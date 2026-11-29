@@ -1,6 +1,6 @@
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { StateCard } from "@/components/shared/feedback/state-card"
-import { SearchInput } from "@/components/shared/form/search-input"
+import { SearchInput } from "@/components/shared/form/search/search-input"
 import { HeroCount, PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
 import { Button } from "@/components/ui/button"
@@ -15,11 +15,11 @@ import {
   useOpenApisList,
 } from "@/features/openapi/manage"
 import { ApiTables } from "@/features/profile/apis/components/api-tables"
-import { useEditDialog } from "@/hooks/use-edit-dialog"
-import { useTextQueryParam } from "@/hooks/use-query-param"
-import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
-import { useTargetDialog } from "@/hooks/use-target-dialog"
-import { getIcon } from "@/lib/icon-registry"
+import { useEditDialog } from "@/hooks/dialog/use-edit-dialog"
+import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
+import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
+import { useTextQueryParam } from "@/hooks/url/use-query-param"
+import { getIcon } from "@/lib/icons/registry"
 
 const AddIcon = getIcon("actions", "add")
 

@@ -5,9 +5,9 @@ import { plaintext } from "@tanstack/highlight/languages/plaintext"
 import { shell } from "@tanstack/highlight/languages/shell"
 import { toml } from "@tanstack/highlight/languages/toml"
 import { Text, textVariants } from "@/components/shared/brand/typography"
-import { HighlightedTokens } from "@/components/shared/data-display/highlighted-tokens"
-import { CopyButton } from "@/components/shared/form/copy-button"
-import { FormField } from "@/components/shared/form/field-label"
+import { HighlightedTokens } from "@/components/shared/data-display/code/highlighted-tokens"
+import { CopyButton } from "@/components/shared/form/copy/copy-button"
+import { FormField } from "@/components/shared/form/field/field-label"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -23,7 +23,7 @@ import {
   type AgentSetup,
   agentSetups,
 } from "@/features/api-keys/manage/model/agent-setups"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const WarningIcon = getIcon("security", "warning")

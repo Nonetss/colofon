@@ -13,8 +13,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { foldText } from "@/lib/fold-text"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
+import { foldText } from "@/lib/search/fold-text"
 import { cn } from "@/lib/utils"
 
 const Check = getIcon("controls", "check")

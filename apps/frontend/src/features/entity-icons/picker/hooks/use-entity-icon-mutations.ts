@@ -5,7 +5,7 @@ import {
   type EntityIconValue,
   entityIconKey,
 } from "@/features/entity-icons/picker/model/types"
-import { orpc } from "@/lib/orpc"
+import { orpc } from "@/lib/orpc/client"
 
 type EntityIconRow = EntityIconRef & EntityIconValue
 

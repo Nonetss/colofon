@@ -1,6 +1,6 @@
 import { Menu as DropdownMenuPrimitive } from "@base-ui/react/menu"
 import type * as React from "react"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const CheckIcon = getIcon("controls", "checkIcon")

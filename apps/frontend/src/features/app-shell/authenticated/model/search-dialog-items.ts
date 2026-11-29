@@ -1,5 +1,5 @@
 import type { DocsSearchEntity } from "@/features/app-shell/authenticated/model/doc-search-entries"
-import type { SiteNavSearchItem } from "@/lib/site-nav"
+import type { SiteNavSearchItem } from "@/lib/navigation/site-nav"
 
 /**
  * What the dialog's filter matches a result against: its own texts and

@@ -1,4 +1,4 @@
-import type { client } from "@/lib/orpc"
+import type { client } from "@/lib/orpc/client"
 
 /** A user as the administrator list returns it (`v1.adminUser.list`). */
 export type UserRow = Awaited<

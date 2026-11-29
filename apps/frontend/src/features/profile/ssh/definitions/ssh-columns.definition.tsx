@@ -1,7 +1,7 @@
 import { createColumnHelper, type RowData } from "@tanstack/react-table"
 import { Text } from "@/components/shared/brand/typography"
-import { DataTableStatusCell } from "@/components/shared/data-display/data-table-cell-content"
-import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
+import { DataTableStatusCell } from "@/components/shared/data-display/data-table/data-table-cell-content"
+import type { RowActionDescriptor } from "@/components/shared/data-display/row-actions/row-action-items"
 import { NameChips } from "@/features/profile/shared"
 import {
   connectionLabel,
@@ -18,9 +18,12 @@ import type {
   SshGroupItem,
   SshServerItem,
 } from "@/features/ssh/manage"
-import { columnLayoutOf, type DataTableFeatures } from "@/hooks/use-data-table"
-import { iconRef } from "@/lib/icon-registry"
-import type { SortValue } from "@/lib/sort-rows"
+import {
+  columnLayoutOf,
+  type DataTableFeatures,
+} from "@/hooks/data-table/use-data-table"
+import type { SortValue } from "@/lib/data-table/sort-rows"
+import { iconRef } from "@/lib/icons/registry"
 
 // The five tables of `/me/ssh`: the user's servers, groups and credentials,
 // and, read-only, the servers and credentials shared with them. The

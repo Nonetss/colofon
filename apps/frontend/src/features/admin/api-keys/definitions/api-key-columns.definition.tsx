@@ -4,15 +4,18 @@ import {
   DataTableIdentityCell,
   type DataTableStatus,
   DataTableStatusCell,
-} from "@/components/shared/data-display/data-table-cell-content"
-import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
+} from "@/components/shared/data-display/data-table/data-table-cell-content"
+import type { RowActionDescriptor } from "@/components/shared/data-display/row-actions/row-action-items"
 import type { ApiKeyListItem } from "@/features/api-keys/manage"
 import { apiKeyName } from "@/features/api-keys/manage"
-import { columnLayoutOf, type DataTableFeatures } from "@/hooks/use-data-table"
-import type { SortOrdering } from "@/hooks/use-sort-query-param"
-import { formatDate } from "@/lib/format"
-import { iconRef } from "@/lib/icon-registry"
-import type { SortValue } from "@/lib/sort-rows"
+import {
+  columnLayoutOf,
+  type DataTableFeatures,
+} from "@/hooks/data-table/use-data-table"
+import type { SortOrdering } from "@/hooks/url/use-sort-query-param"
+import type { SortValue } from "@/lib/data-table/sort-rows"
+import { formatDate } from "@/lib/format/date-time"
+import { iconRef } from "@/lib/icons/registry"
 
 export interface ApiKeysRowContext {
   deletingId: string | null

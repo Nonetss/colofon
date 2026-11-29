@@ -1,7 +1,7 @@
 import { type SyntheticEvent, useEffect, useState } from "react"
 import { Text, textVariants } from "@/components/shared/brand/typography"
-import { FormField } from "@/components/shared/form/field-label"
-import { FormDialog } from "@/components/shared/form/form-dialog"
+import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
+import { FormField } from "@/components/shared/form/field/field-label"
 import { SectionHeading } from "@/components/shared/layout/section-heading"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -14,8 +14,8 @@ import {
   useGitCredentialReplace,
   useGitCredentialsList,
 } from "@/features/content-repositories/manage"
-import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
-import { useTargetDialog } from "@/hooks/use-target-dialog"
+import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
+import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
 
 interface ReplaceTokenDialogProps {
   credential: GitCredential | null

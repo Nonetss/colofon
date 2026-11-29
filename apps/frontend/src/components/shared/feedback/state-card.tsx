@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { boxVariants } from "@/components/shared/brand/box"
 import { Text } from "@/components/shared/brand/typography"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const LoadingIcon = getIcon("status", "loading")

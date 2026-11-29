@@ -1,7 +1,7 @@
 import { type SyntheticEvent, useEffect, useState } from "react"
-import { FormField } from "@/components/shared/form/field-label"
-import { FormDialog } from "@/components/shared/form/form-dialog"
-import { SegmentedPicker } from "@/components/shared/form/segmented-picker"
+import { SegmentedPicker } from "@/components/shared/form/choice/segmented-picker"
+import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
+import { FormField } from "@/components/shared/form/field/field-label"
 import { ContentRepositoryRefField } from "@/features/admin/content-repositories/components/content-repository-ref-field"
 import {
   useContentRepositoryCreate,
@@ -34,7 +34,7 @@ import {
   useRepositoryAccess,
   useRepositoryDraft,
 } from "@/features/content-repositories/manage"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useDebouncedValue } from "@/hooks/search/use-debounced-value"
 
 interface ContentRepositoryFormDialogProps {
   /** The repository to edit, or `null` to create one. */

@@ -1,16 +1,16 @@
 import type { CSSProperties, ReactNode } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { MetadataCell } from "@/components/shared/data-display/metadata-cell"
+import { SoftCardList } from "@/components/shared/data-display/list/soft-card-list"
+import { MetadataCell } from "@/components/shared/data-display/metadata/metadata-cell"
 import {
   type RowActionDescriptor,
   RowActions,
-} from "@/components/shared/data-display/row-action-items"
-import { SoftCardList } from "@/components/shared/data-display/soft-card-list"
+} from "@/components/shared/data-display/row-actions/row-action-items"
 import {
   StatusDot,
   type StatusDotTone,
   StatusTag,
-} from "@/components/shared/data-display/status-dot"
+} from "@/components/shared/data-display/status/status-dot"
 import { AppLink } from "@/components/ui/app-link"
 import { cn } from "@/lib/utils"
 

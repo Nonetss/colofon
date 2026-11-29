@@ -5,7 +5,7 @@ import {
   entityKeywords,
   searchItemKeywords,
 } from "@/features/app-shell/authenticated/model/search-dialog-items"
-import type { SiteNavSearchItem } from "@/lib/site-nav"
+import type { SiteNavSearchItem } from "@/lib/navigation/site-nav"
 
 const entity: DocsSearchEntity = {
   repository: { slug: "acme", name: "Acme" },

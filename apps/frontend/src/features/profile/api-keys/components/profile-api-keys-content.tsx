@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { SoftCardList } from "@/components/shared/data-display/soft-card-list"
+import { SoftCardList } from "@/components/shared/data-display/list/soft-card-list"
 import { Hint } from "@/components/shared/feedback/hint"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { PageHero } from "@/components/shared/layout/page-hero"
@@ -16,10 +16,10 @@ import {
   useApiKeyDelete,
   useApiKeysList,
 } from "@/features/api-keys/manage"
-import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
-import { useTargetDialog } from "@/hooks/use-target-dialog"
-import { formatDate } from "@/lib/format"
-import { getIcon } from "@/lib/icon-registry"
+import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
+import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
+import { formatDate } from "@/lib/format/date-time"
+import { getIcon } from "@/lib/icons/registry"
 
 const AddIcon = getIcon("actions", "add")
 const EditIcon = getIcon("actions", "edit")

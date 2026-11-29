@@ -1,18 +1,18 @@
 import type { ComponentType, KeyboardEvent } from "react"
 import { Text } from "@/components/shared/brand/typography"
 import { Hint } from "@/components/shared/feedback/hint"
-import { CheckboxRow } from "@/components/shared/form/checkbox-row"
-import { SearchInput } from "@/components/shared/form/search-input"
+import { CheckboxRow } from "@/components/shared/form/choice/checkbox-row"
+import { SearchInput } from "@/components/shared/form/search/search-input"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import type { TableChip } from "@/features/docs/tables/model/doc-table"
-import type { TableColumn } from "@/features/docs/tables/model/table-view"
-import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
-import { getIcon } from "@/lib/icon-registry"
+import type { TableChip } from "@/features/docs/tables/model/view/doc-table"
+import type { TableColumn } from "@/features/docs/tables/model/view/table-view"
+import { useCopyToClipboard } from "@/hooks/browser/use-copy-to-clipboard"
+import { getIcon } from "@/lib/icons/registry"
 
 const CheckIcon = getIcon("controls", "check")
 const CloseIcon = getIcon("controls", "close")

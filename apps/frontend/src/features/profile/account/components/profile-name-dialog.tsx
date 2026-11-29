@@ -1,8 +1,8 @@
 import type { SyntheticEvent } from "react"
-import type { DialogFieldDescriptor } from "@/components/shared/form/dialog-fields"
-import { FormDialog } from "@/components/shared/form/form-dialog"
+import type { DialogFieldDescriptor } from "@/components/shared/form/dialog/dialog-fields"
+import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
 import { useProfileNameUpdate } from "@/features/profile/account/hooks/use-profile-mutations"
-import { useDialogForm } from "@/hooks/use-dialog-form"
+import { useDialogForm } from "@/hooks/dialog/use-dialog-form"
 
 interface ProfileNameFormValues {
   name: string

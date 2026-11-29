@@ -6,7 +6,7 @@ import type {
   Comment,
   CommentEntityRef,
 } from "@/features/comments/thread/model/types"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 const ConversationIcon = getIcon("communication", "conversation")
 

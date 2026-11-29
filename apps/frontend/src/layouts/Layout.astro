@@ -7,7 +7,7 @@ import { NavbarAuthenticated } from "@/features/app-shell/authenticated"
 import { NavbarGuest, SiteFooter } from "@/features/app-shell/guest"
 import FontPreload from "@/layouts/font-preload.astro"
 import ServiceWorker from "@/layouts/service-worker.astro"
-import { isAdminUser } from "@/lib/auth"
+import { isAdminUser } from "@/lib/auth/admin-role"
 
 interface Props {
   title: string

@@ -13,9 +13,9 @@ import {
 } from "@/features/admin/content-repositories/hooks/use-content-repositories"
 import type { ContentRepository } from "@/features/admin/content-repositories/model/types"
 import { pendingSlugOf } from "@/features/content-repositories/manage"
-import { useEditDialog } from "@/hooks/use-edit-dialog"
-import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
-import { getIcon } from "@/lib/icon-registry"
+import { useEditDialog } from "@/hooks/dialog/use-edit-dialog"
+import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
+import { getIcon } from "@/lib/icons/registry"
 
 const ContentRepositoryIcon = getIcon("entities", "contentRepository")
 const AddIcon = getIcon("actions", "add")

@@ -9,11 +9,11 @@ import {
   keptValues,
   tableChips,
   withoutFilters,
-} from "@/features/docs/tables/model/doc-table"
+} from "@/features/docs/tables/model/view/doc-table"
 import {
   type TableModel,
   tableModel,
-} from "@/features/docs/tables/model/table-view"
+} from "@/features/docs/tables/model/view/table-view"
 
 afterEach(() => {
   cleanup()

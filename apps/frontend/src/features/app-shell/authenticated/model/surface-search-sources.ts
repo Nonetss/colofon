@@ -9,10 +9,13 @@ import {
   appSurfaceList,
   isSurfacePathActive,
   type SurfaceSearchSourceId,
-} from "@/lib/app-surfaces"
-import { foldText } from "@/lib/fold-text"
-import { orpc } from "@/lib/orpc"
-import type { SiteNavSearchExcerpt, SiteNavSearchSection } from "@/lib/site-nav"
+} from "@/lib/navigation/app-surfaces"
+import type {
+  SiteNavSearchExcerpt,
+  SiteNavSearchSection,
+} from "@/lib/navigation/site-nav"
+import { orpc } from "@/lib/orpc/client"
+import { foldText } from "@/lib/search/fold-text"
 
 /** One record behind a dynamic surface, as the navbar search lists it. */
 export interface SurfaceSearchEntry {

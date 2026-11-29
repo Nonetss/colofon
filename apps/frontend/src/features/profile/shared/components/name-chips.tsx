@@ -1,7 +1,7 @@
 import { Text } from "@/components/shared/brand/typography"
 import { Hint } from "@/components/shared/feedback/hint"
 import { Badge, badgeVariants } from "@/components/ui/badge"
-import { type IconRef, resolveIconRef } from "@/lib/icon-registry"
+import { type IconRef, resolveIconRef } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 /** Chips shown before the rest fold into a "+N" chip. */

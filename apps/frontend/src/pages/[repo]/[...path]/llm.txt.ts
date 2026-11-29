@@ -4,8 +4,8 @@ import { pageMarkdown } from "@nonete/api/v1/docs/text/markdown"
 import type { APIRoute } from "astro"
 import { textNotFound, textResponse } from "@/features/docs/llm-text"
 import { isMissing } from "@/features/docs/shared"
-import { createServerClient } from "@/lib/orpc-server"
-import { publicOrigin } from "@/lib/public-origin"
+import { createServerClient } from "@/lib/orpc/server"
+import { publicOrigin } from "@/lib/server/public-origin"
 
 // `/<slug>/llm.txt` and `/<slug>/<page path>/llm.txt`: the page as Markdown,
 // the same text "Copiar en Markdown" copies, so an AI reads it without the

@@ -4,8 +4,8 @@ import type {
   OpenApiShareInput,
   OpenApiUpdateInput,
 } from "@/features/openapi/manage/model/types"
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { orpc } from "@/lib/orpc"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 // The API reads and writes of `/me/apis`. Each API carries its own
 // credential, so every write refreshes the one list (and the operations of

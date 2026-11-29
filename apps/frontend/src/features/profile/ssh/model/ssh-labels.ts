@@ -1,7 +1,7 @@
-import type { DataTableStatus } from "@/components/shared/data-display/data-table-cell-content"
-import type { StatusDotTone } from "@/components/shared/data-display/status-dot"
+import type { DataTableStatus } from "@/components/shared/data-display/data-table/data-table-cell-content"
+import type { StatusDotTone } from "@/components/shared/data-display/status/status-dot"
 import type { SshServerStatus } from "@/features/ssh/manage"
-import { formatRelativeDay } from "@/lib/format"
+import { formatRelativeDay } from "@/lib/format/date-time"
 
 const STATUS_LABELS = {
   usable: "Disponible",

@@ -14,16 +14,16 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { usePathname } from "@/hooks/use-pathname"
-import { appSurfaces } from "@/lib/app-surfaces"
-import { getIcon, resolveIconRef } from "@/lib/icon-registry"
-import { PAGE_SIDEBAR_TOGGLE_EVENT } from "@/lib/page-sidebar"
+import { usePathname } from "@/hooks/navigation/use-pathname"
+import { getIcon, resolveIconRef } from "@/lib/icons/registry"
+import { appSurfaces } from "@/lib/navigation/app-surfaces"
+import { PAGE_SIDEBAR_TOGGLE_EVENT } from "@/lib/navigation/page-sidebar"
 import {
   currentNavHref,
   type SidebarSection,
   sectionSidebars,
   visibleSidebarLinks,
-} from "@/lib/site-nav"
+} from "@/lib/navigation/site-nav"
 
 const SidebarIcon = getIcon("views", "sidebar")
 const BackIcon = getIcon("navigation", "back")

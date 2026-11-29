@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
-import type { DataTableFilterOption } from "@/components/shared/data-display/data-table-column-filter"
-import type { AdminUserSearchResult } from "@/hooks/use-admin-user-search"
+import type { DataTableFilterOption } from "@/components/shared/data-display/data-table/columns/data-table-column-filter"
+import type { AdminUserSearchResult } from "@/hooks/admin-users/use-admin-user-search"
 
 /** A user the page has seen, with enough to name it in the filter. */
 export interface FilterUser {

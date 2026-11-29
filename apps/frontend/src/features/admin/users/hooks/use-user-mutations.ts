@@ -1,7 +1,7 @@
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { adminUserKeys } from "@/lib/admin-user-keys"
-import { authClient, unwrapAuth } from "@/lib/auth-client"
-import { orpc } from "@/lib/orpc"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { authClient, unwrapAuth } from "@/lib/auth/client"
+import { orpc } from "@/lib/orpc/client"
+import { adminUserKeys } from "@/lib/query/admin-user-keys"
 
 // The table's list plus every other admin user read (lookups by id, the
 // search, the overview counters), all keyed under `adminUserKeys.all()`.

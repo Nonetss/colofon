@@ -11,9 +11,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useThemeMode } from "@/hooks/use-theme-mode"
-import { getIcon } from "@/lib/icon-registry"
-import { type ThemeMode, themeModeOptions } from "@/lib/theme"
+import { useThemeMode } from "@/hooks/browser/use-theme-mode"
+import { type ThemeMode, themeModeOptions } from "@/lib/browser/theme"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const CheckIcon = getIcon("controls", "checkIcon")

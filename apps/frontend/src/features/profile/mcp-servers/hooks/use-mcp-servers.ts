@@ -1,6 +1,6 @@
 import { skipToken, useQuery } from "@tanstack/react-query"
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { orpc } from "@/lib/orpc"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 /** Every read of the hosted MCP servers: status, configuration and list. */
 const mcpServerKey = orpc.v1.mcpServer.key()

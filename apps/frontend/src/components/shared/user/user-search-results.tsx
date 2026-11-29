@@ -1,6 +1,6 @@
 import { Text, textVariants } from "@/components/shared/brand/typography"
-import { SearchSuggestionsList } from "@/components/shared/form/search-suggestions-list"
-import type { AdminUserSearchResult } from "@/hooks/use-admin-user-search"
+import { SearchSuggestionsList } from "@/components/shared/form/search/search-suggestions-list"
+import type { AdminUserSearchResult } from "@/hooks/admin-users/use-admin-user-search"
 import { cn } from "@/lib/utils"
 
 interface UserSearchResultsProps {

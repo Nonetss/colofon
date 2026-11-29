@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { orpc } from "@/lib/orpc"
+import { orpc } from "@/lib/orpc/client"
 
 // The backend looks GitHub up at most every few hours; an hour here keeps
 // page navigations from asking again.

@@ -1,10 +1,10 @@
 import { boxVariants } from "@/components/shared/brand/box"
 import { Text } from "@/components/shared/brand/typography"
-import { CopyableUrl } from "@/components/shared/form/copyable-url"
+import { CopyableUrl } from "@/components/shared/form/copy/copyable-url"
 import { AppLink } from "@/components/ui/app-link"
 import { Button } from "@/components/ui/button"
 import type { HostedRepository } from "@/features/admin/git/model/types"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const ContentRepositoryIcon = getIcon("entities", "contentRepository")

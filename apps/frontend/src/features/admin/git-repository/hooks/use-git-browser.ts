@@ -1,6 +1,6 @@
 import { type skipToken, useQuery } from "@tanstack/react-query"
 import type { RepositoryTarget } from "@/features/admin/git-repository/model/git-location"
-import { orpc } from "@/lib/orpc"
+import { orpc } from "@/lib/orpc/client"
 
 /** A hosted repository's branches (`branchesInput`). */
 export const useRepositoryBranches = (

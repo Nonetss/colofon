@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { CommentsSheet } from "@/features/comments/thread/components/comments-sheet"
 import { useCommentCount } from "@/features/comments/thread/hooks/use-comments"
 import type { CommentEntityRef } from "@/features/comments/thread/model/types"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const ConversationIcon = getIcon("communication", "conversation")

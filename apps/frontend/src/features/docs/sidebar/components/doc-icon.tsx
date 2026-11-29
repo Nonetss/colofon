@@ -1,5 +1,5 @@
 import { type ComponentType, lazy, type ReactElement, Suspense } from "react"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 
 // A page's `icono` in the sidebar. Not `IconGlyph` from entity-icons: that
 // one paints every icon in an entity palette color, and the reader keeps its

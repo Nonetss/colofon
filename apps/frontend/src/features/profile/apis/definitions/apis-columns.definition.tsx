@@ -1,16 +1,19 @@
 import { createColumnHelper, type RowData } from "@tanstack/react-table"
 import { Text } from "@/components/shared/brand/typography"
-import { DataTableStatusCell } from "@/components/shared/data-display/data-table-cell-content"
-import type { RowActionDescriptor } from "@/components/shared/data-display/row-action-items"
+import { DataTableStatusCell } from "@/components/shared/data-display/data-table/data-table-cell-content"
+import type { RowActionDescriptor } from "@/components/shared/data-display/row-actions/row-action-items"
 import type { OpenApiItem, SharedOpenApiItem } from "@/features/openapi/manage"
 import {
   apiStatus,
   STATUS_ORDER,
 } from "@/features/profile/apis/model/api-labels"
 import { NameChips } from "@/features/profile/shared"
-import { columnLayoutOf, type DataTableFeatures } from "@/hooks/use-data-table"
-import { iconRef } from "@/lib/icon-registry"
-import type { SortValue } from "@/lib/sort-rows"
+import {
+  columnLayoutOf,
+  type DataTableFeatures,
+} from "@/hooks/data-table/use-data-table"
+import type { SortValue } from "@/lib/data-table/sort-rows"
+import { iconRef } from "@/lib/icons/registry"
 
 // The two tables of `/me/apis`: the user's APIs and, read-only, the APIs
 // shared with them. The identifying

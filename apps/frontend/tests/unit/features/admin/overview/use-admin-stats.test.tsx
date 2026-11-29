@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { useAdminStats } from "@/features/admin/overview/hooks/use-admin-stats"
-import * as authModule from "@/lib/auth-client"
+import * as authModule from "@/lib/auth/client"
 
 // The client keeps the `fetch` it was created with, so the request can't be
 // watched there: the module is swapped, and put back for the other files.
@@ -14,7 +14,7 @@ const listUsers = mock(async (_: { query: Record<string, unknown> }) => ({
   error: null,
 }))
 
-mock.module("@/lib/auth-client", () => ({
+mock.module("@/lib/auth/client", () => ({
   authClient: { admin: { listUsers } },
   unwrapAuth,
 }))
@@ -24,7 +24,7 @@ afterEach(() => {
 })
 
 afterAll(() => {
-  mock.module("@/lib/auth-client", () => ({ authClient, unwrapAuth }))
+  mock.module("@/lib/auth/client", () => ({ authClient, unwrapAuth }))
 })
 
 function wrapper({ children }: { children: ReactNode }) {

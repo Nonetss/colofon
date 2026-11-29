@@ -1,14 +1,14 @@
 import { useMemo } from "react"
 import { Text } from "@/components/shared/brand/typography"
-import { DataTableIdentityCell } from "@/components/shared/data-display/data-table-cell-content"
-import { DataTableView } from "@/components/shared/data-display/data-table-view"
-import { RowActions } from "@/components/shared/data-display/row-action-items"
+import { DataTableIdentityCell } from "@/components/shared/data-display/data-table/data-table-cell-content"
+import { DataTableView } from "@/components/shared/data-display/data-table/data-table-view"
+import { RowActions } from "@/components/shared/data-display/row-actions/row-action-items"
 import { HeroCount } from "@/components/shared/layout/page-hero"
 import { ResourceOverview } from "@/components/shared/resource/resource-overview"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { OrganizationDetailSheet } from "@/features/profile/organizations/components/organization-detail-sheet"
-import { OrganizationFormDialog } from "@/features/profile/organizations/components/organization-form-dialog"
+import { OrganizationDetailSheet } from "@/features/profile/organizations/components/organization/organization-detail-sheet"
+import { OrganizationFormDialog } from "@/features/profile/organizations/components/organization/organization-form-dialog"
 import { ReceivedInvitations } from "@/features/profile/organizations/components/received-invitations"
 import {
   type MyOrganizationsRowContext,
@@ -26,14 +26,17 @@ import {
   useOrganizationLeave,
 } from "@/features/profile/organizations/hooks/use-my-organizations"
 import type { MyOrganization } from "@/features/profile/organizations/model/types"
-import { useColumnPreferences } from "@/hooks/use-column-preferences"
-import { columnPreferenceProps, useDataTable } from "@/hooks/use-data-table"
-import { useEditDialog } from "@/hooks/use-edit-dialog"
-import { useSortQueryParam } from "@/hooks/use-sort-query-param"
-import { useTargetConfirmDialog } from "@/hooks/use-target-confirm-dialog"
-import { useTargetDialog } from "@/hooks/use-target-dialog"
-import { getIcon } from "@/lib/icon-registry"
-import { sortRows } from "@/lib/sort-rows"
+import { useColumnPreferences } from "@/hooks/data-table/use-column-preferences"
+import {
+  columnPreferenceProps,
+  useDataTable,
+} from "@/hooks/data-table/use-data-table"
+import { useEditDialog } from "@/hooks/dialog/use-edit-dialog"
+import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
+import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
+import { useSortQueryParam } from "@/hooks/url/use-sort-query-param"
+import { sortRows } from "@/lib/data-table/sort-rows"
+import { getIcon } from "@/lib/icons/registry"
 
 const OrganizationIcon = getIcon("entities", "organization")
 const AddIcon = getIcon("actions", "add")

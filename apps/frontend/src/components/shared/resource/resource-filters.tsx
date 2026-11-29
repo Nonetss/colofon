@@ -4,9 +4,9 @@ import { Text } from "@/components/shared/brand/typography"
 import {
   CollapsibleFilters,
   FilterField,
-} from "@/components/shared/form/collapsible-filters"
-import type { SuggestInputItem } from "@/components/shared/form/suggest-input"
-import { SuggestInput } from "@/components/shared/form/suggest-input"
+} from "@/components/shared/form/field/collapsible-filters"
+import type { SuggestInputItem } from "@/components/shared/form/search/suggest-input"
+import { SuggestInput } from "@/components/shared/form/search/suggest-input"
 import { ListActionBar } from "@/components/shared/layout/list-action-bar"
 import { FilterSheet } from "@/components/shared/resource/filter-sheet"
 import {
@@ -38,8 +38,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { formatDate } from "@/lib/format"
-import { getIcon } from "@/lib/icon-registry"
+import { formatDate } from "@/lib/format/date-time"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const ExcludeIcon = getIcon("controls", "exclude")

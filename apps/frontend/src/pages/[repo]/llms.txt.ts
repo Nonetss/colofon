@@ -5,8 +5,8 @@ import {
   textNotFound,
   textResponse,
 } from "@/features/docs/llm-text"
-import { createServerClient } from "@/lib/orpc-server"
-import { publicOrigin } from "@/lib/public-origin"
+import { createServerClient } from "@/lib/orpc/server"
+import { publicOrigin } from "@/lib/server/public-origin"
 
 // `/<slug>/llms.txt`: `/llms.txt` for one repository, its skills included. An unknown repository
 // or one without readable content is a 404.

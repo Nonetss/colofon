@@ -26,7 +26,7 @@ import {
   shownBranch,
 } from "@/features/admin/git-repository/model/git-location"
 import type { HostedRepository } from "@/features/admin/git-repository/model/types"
-import { getIcon } from "@/lib/icon-registry"
+import { getIcon } from "@/lib/icons/registry"
 import { cn } from "@/lib/utils"
 
 const GitBranchIcon = getIcon("entities", "gitBranch")

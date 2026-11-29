@@ -97,7 +97,7 @@ Read only the references the task needs. A task crossing layers reads several (a
 - Server data is read and written through TanStack Query with oRPC's options and keys (`useQuery(orpc.….queryOptions())`, `useOrpcMutation`/`useResourceMutation`), never fetched into state from an effect; a read that waits on a value gets `skipToken`, never a stand-in id; every mutation invalidates every read that shows what it changed, by `.key()` prefix (`references/frontend/data-fetching.md`).
 - Charts are TanStack Charts definitions rendered with `Chart` (`components/ui/chart.tsx`); never the shadcn `chart`/Recharts or hand-drawn bars. Categories take the `--chart-*` palette, states take their UI token (`references/frontend/charts.md`).
 - A resource list is a data table: columns in a `*-columns.definition.tsx`, rendered with `DataTableView`; a page's sort lives in the URL (`useSortQueryParam`), a sheet's in local state (`useLocalDataTable`), and a paginated list is sorted by its procedure (`references/frontend/data-tables.md`).
-- Route identity (title, label, description, icon, nav placement) is declared once in `apps/frontend/src/lib/app-surfaces.ts`, never hardcoded.
+- Route identity (title, label, description, icon, nav placement) is declared once in `apps/frontend/src/lib/navigation/app-surfaces.ts`, never hardcoded.
 - A `*-page.tsx` holds only the provider boundary around `<XContent />`; the surface lives in `*-content.tsx`.
 
 ### API

@@ -3,7 +3,7 @@ import {
   forwardRef,
   type MouseEvent,
 } from "react"
-import { navigate } from "@/lib/navigate"
+import { navigate } from "@/lib/navigation/navigate"
 
 type AppLinkProps = ComponentPropsWithoutRef<"a"> & {
   href: string

@@ -7,7 +7,7 @@ import {
   ROOT_LABEL,
   ROOT_VALUE,
   toSelectValue,
-} from "@/features/content-repositories/manage/model/path-options"
+} from "@/features/content-repositories/manage/model/fields/path-options"
 
 describe("select values", () => {
   test("the root travels as a sentinel and comes back empty", () => {

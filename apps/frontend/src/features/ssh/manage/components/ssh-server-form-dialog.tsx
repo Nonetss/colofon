@@ -1,13 +1,13 @@
 import type { SyntheticEvent } from "react"
 import { inlineLinkClass } from "@/components/shared/brand/inline-link"
 import { Text, textVariants } from "@/components/shared/brand/typography"
-import { FormField } from "@/components/shared/form/field-label"
-import { FormDialog } from "@/components/shared/form/form-dialog"
+import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
+import { FormField } from "@/components/shared/form/field/field-label"
 import {
   FieldError,
   FormSection,
   invalid,
-} from "@/components/shared/form/form-parts"
+} from "@/components/shared/form/field/form-parts"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -36,7 +36,7 @@ import type {
   SshCredentialList,
   SshServerItem,
 } from "@/features/ssh/manage/model/types"
-import { useDialogForm } from "@/hooks/use-dialog-form"
+import { useDialogForm } from "@/hooks/dialog/use-dialog-form"
 import { cn } from "@/lib/utils"
 
 type CredentialOption = { value: string; label: string }

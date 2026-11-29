@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
-import type { SaveGitCredentialInput } from "@/features/content-repositories/manage/model/credential-choice"
-import { useOrpcMutation } from "@/hooks/use-orpc-mutation"
-import { orpc } from "@/lib/orpc"
+import type { SaveGitCredentialInput } from "@/features/content-repositories/manage/model/access/credential-choice"
+import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
+import { orpc } from "@/lib/orpc/client"
 
 const credentialsKey = orpc.v1.gitCredential.key()
 // A credential's `inUse` follows the repositories that reference it.
