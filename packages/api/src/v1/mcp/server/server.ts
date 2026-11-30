@@ -55,6 +55,9 @@ export function createDocsMcpServer(scope: McpScope): McpServer {
         hostedMcpEnabled(),
         scope.hosted.admin !== undefined
       ),
+      // Stateless: there is no session to send `tools/list_changed` on, so
+      // the capability is not announced; new tools show on reconnect.
+      capabilities: { tools: { listChanged: false } },
     }
   )
   // Before any tool is registered: it covers those registered after it.

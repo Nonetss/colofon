@@ -397,6 +397,12 @@ describe("serveMcp", () => {
     expect(names).toEqual([...MCP_TOOL_NAMES].sort())
   })
 
+  test("doesn't announce tools/list_changed, which a stateless server can't send", async () => {
+    const client = await connect()
+
+    expect(client.getServerCapabilities()?.tools?.listChanged).not.toBe(true)
+  })
+
   test("annotates every tool but sync, add_repository, commit_files and the notice tools that write as read-only and idempotent", async () => {
     const client = await connect()
     const { tools } = await client.listTools()
