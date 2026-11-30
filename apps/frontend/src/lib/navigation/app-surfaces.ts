@@ -22,6 +22,7 @@ export type SurfaceId =
   | "profile-mcp-servers"
   | "profile-repositories"
   | "profile-organizations"
+  | "profile-notices"
   | "profile-agent-skills"
   | "login"
   | "signup"
@@ -253,6 +254,14 @@ const appSurfaceDefinitions: Partial<Record<SurfaceId, SurfaceDefinition>> = {
         description:
           "Crea organizaciones e invita a otras personas para compartir con ellas tus repositorios.",
         icon: iconRef("entities", "organization"),
+      },
+      "profile-notices": {
+        path: "/me/avisos",
+        title: "Mi perfil · Avisos",
+        label: "Avisos",
+        description:
+          "Los avisos que has mandado a tus compañeros desde tu IA, quién los ha recibido ya, y los que te han mandado a ti.",
+        icon: iconRef("entities", "notice"),
       },
       "profile-agent-skills": {
         path: "/me/skills",

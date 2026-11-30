@@ -1,0 +1,9 @@
+---
+import { ProfileNoticesPage } from "@/features/profile/notices"
+import WithSidebar from "@/layouts/WithSidebar.astro"
+import { appSurfaces } from "@/lib/navigation/app-surfaces"
+---
+
+<WithSidebar title={appSurfaces["profile-notices"].title} section="profile">
+  <ProfileNoticesPage client:only="react" />
+</WithSidebar>

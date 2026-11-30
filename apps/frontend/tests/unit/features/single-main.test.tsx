@@ -25,6 +25,7 @@ const { ProfileAgentSkillsPage } = await import(
 )
 const { ProfileApiKeysPage } = await import("@/features/profile/api-keys")
 const { ProfileMcpServersPage } = await import("@/features/profile/mcp-servers")
+const { ProfileNoticesPage } = await import("@/features/profile/notices")
 const { ProfileOrganizationsPage } = await import(
   "@/features/profile/organizations"
 )
@@ -74,6 +75,7 @@ describe("one <main> per route", () => {
     ["/me/api-keys", ProfileApiKeysPage],
     ["/me/mcp", ProfileMcpServersPage],
     ["/me/organizations", ProfileOrganizationsPage],
+    ["/me/avisos", ProfileNoticesPage],
     ["/me/repositories", ProfileRepositoriesPage],
     ["/me/secrets", ProfileSecretsPage],
     ["/me/ssh", ProfileSshPage],

@@ -86,6 +86,7 @@ describe("sectionSidebarLinks", () => {
       "/me/mcp",
       "/me/repositories",
       "/me/organizations",
+      "/me/avisos",
       "/me/skills",
     ])
   })

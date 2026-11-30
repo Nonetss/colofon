@@ -45,6 +45,7 @@ const entityIcons = {
   sshGroup: Lucide.Boxes,
   sshCredential: Lucide.KeySquare,
   openApi: Lucide.Webhook,
+  notice: Lucide.Megaphone,
   contentRepository: Lucide.FolderGit2,
   gitBranch: Lucide.GitBranch,
   folder: Lucide.Folder,
