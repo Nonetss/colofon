@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { UserAvatar } from "@/components/shared/user/user-avatar"
@@ -8,7 +8,7 @@ import { NoticeMessage } from "@/features/profile/notices/components/notice-mess
 import { NoticeMessageDialog } from "@/features/profile/notices/components/notice-message-dialog"
 import { NoticeMeta } from "@/features/profile/notices/components/notice-meta"
 import {
-  NoticeFootnote,
+  NoticeHeading,
   NoticeRow,
 } from "@/features/profile/notices/components/notice-row"
 import { NoticeStateTag } from "@/features/profile/notices/components/notice-state-tag"
@@ -17,24 +17,23 @@ import {
   useNoticeReply,
   useReceivedNotices,
 } from "@/features/profile/notices/hooks/use-notices"
-import { placeLabel } from "@/features/profile/notices/model/notice-labels"
+import { audienceLabel } from "@/features/profile/notices/model/notice-labels"
 import {
   noticeQuote,
   noticeState,
 } from "@/features/profile/notices/model/notice-state"
 import type { ReceivedNotice } from "@/features/profile/notices/model/types"
-import { formatTime } from "@/lib/format/date-time"
 import { getIcon } from "@/lib/icons/registry"
 
 const ReplyIcon = getIcon("communication", "reply")
 
-/** What the notice is beside its sender's name; nothing for a plain one. */
+/** What a reply or withdrawal refers to, above its text. */
 function context(notice: ReceivedNotice): string | null {
   if (notice.kind === "withdrawal") {
-    return `retiró el aviso ${noticeQuote(notice.refersTo)}`
+    return `Retiró el aviso ${noticeQuote(notice.refersTo)}`
   }
   if (notice.kind === "reply") {
-    return `respondió a tu aviso ${noticeQuote(notice.refersTo)}`
+    return `Respuesta a tu aviso ${noticeQuote(notice.refersTo)}`
   }
   return null
 }
@@ -51,41 +50,34 @@ function ReceivedNoticeRow({
   const about = context(notice)
   return (
     <NoticeRow
-      leading={
-        <UserAvatar
-          displayName={notice.sender.name}
-          size="xs"
-          className="shrink-0"
-        />
+      heading={
+        <>
+          <UserAvatar
+            displayName={notice.sender.name}
+            size="xs"
+            className="shrink-0"
+          />
+          <NoticeHeading
+            label="De"
+            who={notice.sender.name}
+            detail={`Para ${audienceLabel(notice, "ti")}`}
+          />
+        </>
       }
+      createdAt={notice.createdAt}
       status={
         <NoticeStateTag
           state={noticeState(notice, now)}
           takenAt={notice.takenAt}
         />
       }
-      action={
-        notice.kind !== "withdrawal" && (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground"
-            onClick={() => onReply(notice)}
-          >
-            <ReplyIcon />
-            Responder
-          </Button>
-        )
-      }
+      action={replyAction(notice, onReply)}
     >
-      <div className="flex min-h-6 flex-wrap items-baseline gap-x-2">
-        <Text variant="title">{notice.sender.name}</Text>
-        {about !== null && (
-          <Text variant="meta-sm" tone="muted" className="wrap-break-word">
-            {about}
-          </Text>
-        )}
-      </div>
+      {about !== null && (
+        <Text as="p" variant="meta-sm" tone="muted" className="wrap-break-word">
+          {about}
+        </Text>
+      )}
       <NoticeMeta
         level={notice.level}
         startsAt={notice.startsAt}
@@ -97,10 +89,26 @@ function ReceivedNoticeRow({
           muted={notice.kind === "withdrawal"}
         />
       )}
-      <NoticeFootnote
-        parts={[placeLabel(notice), formatTime(notice.createdAt)]}
-      />
     </NoticeRow>
+  )
+}
+
+/** «Responder» on anything but a withdrawal. */
+function replyAction(
+  notice: ReceivedNotice,
+  onReply: (notice: ReceivedNotice) => void
+): ReactNode {
+  if (notice.kind === "withdrawal") return undefined
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      className="ml-auto text-muted-foreground"
+      onClick={() => onReply(notice)}
+    >
+      <ReplyIcon />
+      Responder
+    </Button>
   )
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
 import {
   StatusDot,
@@ -12,7 +12,7 @@ import { NoticeMessage } from "@/features/profile/notices/components/notice-mess
 import { NoticeMessageDialog } from "@/features/profile/notices/components/notice-message-dialog"
 import { NoticeMeta } from "@/features/profile/notices/components/notice-meta"
 import {
-  NoticeFootnote,
+  NoticeHeading,
   NoticeRow,
 } from "@/features/profile/notices/components/notice-row"
 import { NOTICE_STATE_TONES } from "@/features/profile/notices/components/notice-state-tag"
@@ -21,7 +21,7 @@ import {
   useNoticeWithdraw,
   useSentNotices,
 } from "@/features/profile/notices/hooks/use-notices"
-import { placeLabel } from "@/features/profile/notices/model/notice-labels"
+import { audienceLabel } from "@/features/profile/notices/model/notice-labels"
 import {
   noticeQuote,
   noticeState,
@@ -37,7 +37,7 @@ import type {
   SentNotice,
   SentRecipient,
 } from "@/features/profile/notices/model/types"
-import { formatDateTime, formatTime } from "@/lib/format/date-time"
+import { formatDateTime } from "@/lib/format/date-time"
 
 const STATUS_TONES = {
   active: "primary",
@@ -59,17 +59,16 @@ function statusHint(
   return undefined
 }
 
-/** Where it went, when, how many have it and, while active, its expiry. */
-function footnote(notice: SentNotice, status: SentStatus): string[] {
-  const parts = [
-    placeLabel(notice),
-    formatTime(notice.createdAt),
-    receivedSummary(notice.recipients),
-  ]
-  if (status === "active") {
-    parts.push(`Caduca el ${formatDateTime(notice.expiresAt)}`)
-  }
-  return parts
+/** The expiry while it can still arrive; nothing once it no longer holds. */
+function expiryLabel(notice: SentNotice, status: SentStatus): string | null {
+  if (status !== "active") return null
+  return `Caduca el ${formatDateTime(notice.expiresAt)}`
+}
+
+/** «Respuesta a «…»» above a reply's text; nothing for a plain notice. */
+function replyContext(notice: SentNotice): string | null {
+  if (notice.kind !== "reply") return null
+  return `Respuesta a ${noticeQuote(notice.refersTo)}`
 }
 
 function Recipients({ notice, now }: { notice: SentNotice; now: Date }) {
@@ -127,8 +126,18 @@ function SentNoticeRow({
   onWithdraw: (notice: SentNotice) => void
 }) {
   const status = sentStatus(notice, now)
+  const names = notice.recipients.map((recipient) => recipient.name)
+  const expiry = expiryLabel(notice, status)
   return (
     <NoticeRow
+      heading={
+        <NoticeHeading
+          label="Para"
+          who={audienceLabel(notice, names.join(", "))}
+          detail={replyContext(notice)}
+        />
+      }
+      createdAt={notice.createdAt}
       status={
         <StatusTag
           dotTone={STATUS_TONES[status]}
@@ -137,33 +146,51 @@ function SentNoticeRow({
           {SENT_STATUS_LABELS[status]}
         </StatusTag>
       }
-      action={
-        notice.withdrawnAt === null && (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground"
-            onClick={() => onWithdraw(notice)}
-          >
-            Retirar
-          </Button>
-        )
+      footer={
+        <>
+          <Text variant="label" tone="muted">
+            Entrega
+          </Text>
+          <Recipients notice={notice} now={now} />
+          {notice.recipients.length > 1 && (
+            <Text variant="meta-sm" tone="muted">
+              {receivedSummary(notice.recipients)}
+            </Text>
+          )}
+          {expiry !== null && (
+            <Text variant="meta-sm" tone="muted">
+              {expiry}
+            </Text>
+          )}
+        </>
       }
+      action={withdrawAction(notice, onWithdraw)}
     >
       <NoticeMeta
         level={notice.level}
         startsAt={notice.startsAt}
         endsAt={notice.endsAt}
       />
-      {notice.kind === "reply" && (
-        <Text as="p" variant="meta-sm" tone="muted">
-          Respuesta a {noticeQuote(notice.refersTo)}
-        </Text>
-      )}
       <NoticeMessage message={notice.message} muted={status !== "active"} />
-      <Recipients notice={notice} now={now} />
-      <NoticeFootnote parts={footnote(notice, status)} />
     </NoticeRow>
+  )
+}
+
+/** «Retirar» while the notice hasn't been withdrawn. */
+function withdrawAction(
+  notice: SentNotice,
+  onWithdraw: (notice: SentNotice) => void
+): ReactNode {
+  if (notice.withdrawnAt !== null) return undefined
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      className="text-muted-foreground"
+      onClick={() => onWithdraw(notice)}
+    >
+      Retirar
+    </Button>
   )
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  audienceLabel,
   placeLabel,
   windowLabel,
 } from "@/features/profile/notices/model/notice-labels"
@@ -59,5 +60,50 @@ describe("windowLabel", () => {
       `Desde ${formatDateTime(start)}`
     )
     expect(windowLabel({ startsAt: null, endsAt: null })).toBeNull()
+  })
+})
+
+describe("audienceLabel", () => {
+  test("a whole organization, by its name", () => {
+    expect(
+      audienceLabel(
+        { organization: acme, resource: null, wholeOrganization: true },
+        "Ana"
+      )
+    ).toBe("toda la organización Acme")
+  })
+
+  test("everyone who uses a resource, with its article", () => {
+    expect(
+      audienceLabel(
+        { organization: null, resource: server, wholeOrganization: true },
+        "Ana"
+      )
+    ).toBe("todos los que usan el servidor proxmox-1")
+    expect(
+      audienceLabel(
+        {
+          organization: null,
+          resource: { kind: "api", name: "grafana" },
+          wholeOrganization: true,
+        },
+        "Ana"
+      )
+    ).toBe("todos los que usan la API grafana")
+  })
+
+  test("named recipients, and where", () => {
+    expect(
+      audienceLabel(
+        { organization: acme, resource: null, wholeOrganization: false },
+        "Ana, Luis"
+      )
+    ).toBe("Ana, Luis · Acme")
+    expect(
+      audienceLabel(
+        { organization: null, resource: server, wholeOrganization: false },
+        "ti"
+      )
+    ).toBe("ti · Servidor proxmox-1")
   })
 })

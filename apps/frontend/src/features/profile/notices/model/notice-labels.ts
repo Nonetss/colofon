@@ -13,6 +13,14 @@ const RESOURCE_LABELS = {
   repository: "Repositorio",
 } satisfies Record<ResourceKind, string>
 
+/** A resource with its article, inside a sentence. */
+const RESOURCE_PHRASES = {
+  ssh_server: "el servidor",
+  ssh_group: "el grupo",
+  api: "la API",
+  repository: "el repositorio",
+} satisfies Record<ResourceKind, string>
+
 export const LEVEL_LABELS = {
   info: "Información",
   warning: "Aviso",
@@ -35,6 +43,23 @@ export function placeLabel(notice: NoticePlace): string {
   if (!notice.wholeOrganization) return place
   if (notice.resource !== null) return `${place} · Todos los que lo usan`
   return `${place} · Toda la organización`
+}
+
+/**
+ * Who a notice went to, to follow «Para»: «toda la organización Acme»,
+ * «todos los que usan el servidor proxmox-1», or the named recipients
+ * (`named`) and where, «Ana, Luis · Acme».
+ */
+export function audienceLabel(notice: NoticePlace, named: string): string {
+  if (notice.wholeOrganization && notice.resource !== null) {
+    const { kind, name } = notice.resource
+    return `todos los que usan ${RESOURCE_PHRASES[kind]} ${name}`
+  }
+  if (notice.wholeOrganization && notice.organization !== null) {
+    return `toda la organización ${notice.organization.name}`
+  }
+  if (notice.wholeOrganization) return "todos"
+  return `${named} · ${placeName(notice)}`
 }
 
 function placeName(notice: NoticePlace): string {
