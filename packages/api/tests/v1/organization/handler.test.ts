@@ -162,6 +162,7 @@ describe("organization invitations", () => {
         inviterId: "user-id",
       },
     ])
+    fakeDb.queue("query.user.findFirst", undefined)
 
     const invitation = await organizationHandler.createInvitation({
       context: userContext(),

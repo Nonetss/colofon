@@ -18,6 +18,7 @@ import {
   sshServerGroup,
   sshServerGroupShare,
 } from "@nonete/db/schema"
+import { logger } from "@nonete/logger"
 import { and, eq, inArray } from "drizzle-orm"
 import type { z } from "zod"
 
@@ -26,6 +27,8 @@ import { errors } from "#errors"
 import { INVITATION_TTL_MS, ROLE_NAMES } from "#shared/organizations/rules"
 import { toIso } from "#shared/procedures/dates"
 import { assertFound } from "#shared/procedures/not-found"
+import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
+import type { LiveTopic } from "#v1/live/output"
 import type { myOrganizationInput } from "#v1/my-organization/input"
 import type { myOrganizationOutput } from "#v1/my-organization/output"
 
@@ -48,6 +51,40 @@ type MemberItem = z.infer<typeof myOrganizationOutput.updateMemberRole>
 type InvitationItem = z.infer<typeof myOrganizationOutput.invite>
 
 type User = NonNullable<Context["user"]>
+
+/** What a change to an organization itself, its roles or invitations touches. */
+const ORGANIZATION_TOPICS: LiveTopic[] = ["organizations"]
+
+/** A change of membership also changes what the members can use. */
+const MEMBERSHIP_TOPICS: LiveTopic[] = [
+  "organizations",
+  "ssh",
+  "apis",
+  "secrets",
+  "repositories",
+  "mcp-servers",
+]
+
+function organizationTarget(id: string): LiveTarget {
+  return { kind: "organization", id }
+}
+
+/**
+ * The account invited at `email`, told of the invitation too; none when it
+ * has no account or the lookup fails, which must not fail the change.
+ */
+async function inviteeIds(email: string): Promise<string[]> {
+  try {
+    const row = await db.query.user.findFirst({
+      where: { email: email.toLowerCase() },
+    })
+    if (row === undefined) return []
+    return [row.id]
+  } catch (error) {
+    logger.warn({ err: error }, "live invitee lookup failed")
+    return []
+  }
+}
 
 /**
  * The most powerful built-in role in a stored role, which may hold several
@@ -392,6 +429,7 @@ export const myOrganizationHandler = {
         createdAt: now,
       })
     })
+    liveNotifier().publish({ users: [userId], topics: ORGANIZATION_TOPICS })
     return {
       id,
       name: input.name,
@@ -417,6 +455,10 @@ export const myOrganizationHandler = {
         .update(organization)
         .set({ name: input.name, slug: input.slug })
         .where(eq(organization.id, input.id))
+      liveNotifier().publish({
+        targets: [organizationTarget(input.id)],
+        topics: ORGANIZATION_TOPICS,
+      })
     }
     return summaryOf(input.id, "owner")
   },
@@ -428,10 +470,18 @@ export const myOrganizationHandler = {
     context: Context
     input: z.infer<typeof myOrganizationInput.delete>
   }): Promise<z.infer<typeof myOrganizationOutput.delete>> {
-    const own = await membershipOf(input.id, callerOf(context).id)
+    const callerId = callerOf(context).id
+    const own = await membershipOf(input.id, callerId)
     requireOwner(own)
+    const members = await liveNotifier().audience([
+      organizationTarget(input.id),
+    ])
     // Members, invitations and repository shares go with it (cascade).
     await db.delete(organization).where(eq(organization.id, input.id))
+    liveNotifier().publish({
+      users: new Set([...members, callerId]),
+      topics: MEMBERSHIP_TOPICS,
+    })
     return { id: input.id, success: true }
   },
 
@@ -444,7 +494,14 @@ export const myOrganizationHandler = {
   }): Promise<z.infer<typeof myOrganizationOutput.leave>> {
     const own = await membershipOf(input.id, callerOf(context).id)
     await assertNotLastOwner(own)
+    const members = await liveNotifier().audience([
+      organizationTarget(input.id),
+    ])
     await removeMembership(own)
+    liveNotifier().publish({
+      users: new Set([...members, own.userId]),
+      topics: MEMBERSHIP_TOPICS,
+    })
     return { id: input.id, success: true }
   },
 
@@ -493,6 +550,13 @@ export const myOrganizationHandler = {
       })
       .returning()
     if (!row) throw errors.INTERNAL_SERVER_ERROR()
+    const invited: string[] = []
+    if (invitee !== undefined) invited.push(invitee.id)
+    liveNotifier().publish({
+      users: invited,
+      targets: [organizationTarget(input.organizationId)],
+      topics: ORGANIZATION_TOPICS,
+    })
     return toInvitationItem(row)
   },
 
@@ -515,6 +579,11 @@ export const myOrganizationHandler = {
       .update(invitation)
       .set({ status: "canceled" })
       .where(eq(invitation.id, row.id))
+    liveNotifier().publish({
+      users: await inviteeIds(row.email),
+      targets: [organizationTarget(row.organizationId)],
+      topics: ORGANIZATION_TOPICS,
+    })
     return { id: row.id, success: true }
   },
 
@@ -544,6 +613,10 @@ export const myOrganizationHandler = {
       .update(member)
       .set({ role: input.role })
       .where(eq(member.id, target.id))
+    liveNotifier().publish({
+      targets: [organizationTarget(target.organizationId)],
+      topics: ORGANIZATION_TOPICS,
+    })
     return toMemberItem({ ...target, role: input.role }, target.user, callerId)
   },
 
@@ -562,7 +635,14 @@ export const myOrganizationHandler = {
     requireManager(own)
     if (roleOf(target.role) === "owner") requireOwner(own)
     await assertNotLastOwner(target)
+    const members = await liveNotifier().audience([
+      organizationTarget(target.organizationId),
+    ])
     await removeMembership(target)
+    liveNotifier().publish({
+      users: new Set([...members, target.userId]),
+      topics: MEMBERSHIP_TOPICS,
+    })
     return { id: target.id, success: true }
   },
 
@@ -624,6 +704,15 @@ export const myOrganizationHandler = {
         .set({ status: "accepted" })
         .where(eq(invitation.id, row.id))
     })
+    // Joining changes what the caller can use; an existing member only
+    // answers the invitation.
+    const topics =
+      existing === undefined ? MEMBERSHIP_TOPICS : ORGANIZATION_TOPICS
+    liveNotifier().publish({
+      users: [caller.id],
+      targets: [organizationTarget(row.organizationId)],
+      topics,
+    })
     if (existing !== undefined)
       return summaryOf(row.organizationId, roleOf(existing.role))
     return summaryOf(row.organizationId, role)
@@ -636,11 +725,17 @@ export const myOrganizationHandler = {
     context: Context
     input: z.infer<typeof myOrganizationInput.rejectInvitation>
   }): Promise<z.infer<typeof myOrganizationOutput.rejectInvitation>> {
-    const row = await invitationFor(input.id, callerOf(context))
+    const caller = callerOf(context)
+    const row = await invitationFor(input.id, caller)
     await db
       .update(invitation)
       .set({ status: "rejected" })
       .where(eq(invitation.id, row.id))
+    liveNotifier().publish({
+      users: [caller.id],
+      targets: [organizationTarget(row.organizationId)],
+      topics: ORGANIZATION_TOPICS,
+    })
     return { id: row.id, success: true }
   },
 }

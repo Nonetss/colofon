@@ -469,6 +469,7 @@ describe("myOrganization.cancelInvitation", () => {
     fakeDb.queue("query.invitation.findFirst", invitationRow())
     fakeDb.queue("query.member.findFirst", ownAdmin)
     fakeDb.queue("update", undefined)
+    fakeDb.queue("query.user.findFirst", undefined)
     await myOrganizationHandler.cancelInvitation({
       context,
       input: { id: "invitation-1" },
