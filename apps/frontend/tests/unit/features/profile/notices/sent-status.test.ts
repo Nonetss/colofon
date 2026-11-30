@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test"
 import {
-  receivedSummary,
   recipientDetail,
   sentStatus,
 } from "@/features/profile/notices/model/sent-status"
@@ -27,30 +26,6 @@ describe("sentStatus", () => {
     expect(
       sentStatus({ expiresAt: yesterday, withdrawnAt: yesterday }, now)
     ).toBe("withdrawn")
-  })
-})
-
-describe("receivedSummary", () => {
-  test("counts who has received it", () => {
-    expect(
-      receivedSummary([
-        { takenAt: yesterday },
-        { takenAt: null },
-        { takenAt: null },
-      ])
-    ).toBe("Recibido por 1 de 3")
-  })
-
-  test("says everyone once all of several have it", () => {
-    expect(
-      receivedSummary([{ takenAt: yesterday }, { takenAt: yesterday }])
-    ).toBe("Recibido por todos")
-  })
-
-  test("a single recipient is counted, not «todos»", () => {
-    expect(receivedSummary([{ takenAt: yesterday }])).toBe(
-      "Recibido por 1 de 1"
-    )
   })
 })
 

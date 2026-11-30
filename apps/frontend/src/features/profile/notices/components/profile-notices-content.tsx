@@ -1,57 +1,59 @@
-import { useState } from "react"
+import { QueryState } from "@/components/shared/feedback/query-state"
 import { PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ReceivedNotices } from "@/features/profile/notices/components/received-notices"
-import { SentNotices } from "@/features/profile/notices/components/sent-notices"
+import { NoticesChat } from "@/features/profile/notices/components/notices-chat"
+import { noticesEmpty } from "@/features/profile/notices/components/notices-empty"
+import { useConversations } from "@/features/profile/notices/hooks/use-notices"
+import type { Conversation } from "@/features/profile/notices/model/types"
 
-const TABS = [
-  { value: "sent", label: "Enviados" },
-  { value: "received", label: "Recibidos" },
-] as const
-
-type Tab = (typeof TABS)[number]["value"]
-
-function isTab(value: unknown): value is Tab {
-  return TABS.some((tab) => tab.value === value)
+/** Every loaded page's conversations; none before the first loads. */
+function loadedConversations(
+  data: { pages: { conversations: Conversation[] }[] } | undefined
+): Conversation[] {
+  if (data === undefined) return []
+  return data.pages.flatMap((page) => page.conversations)
 }
 
 /**
- * The notices of the last 30 days: those the user sent from their agent,
- * with who has received each, and those sent to them. Reading them here
- * never marks one as received, so it still reaches the user's agent.
+ * The notices of the last 30 days as conversations: each notice with the
+ * replies and withdrawals that refer back to it, as far as the user sent or
+ * received them. With conversations, the chat fills the whole page column;
+ * while loading, on error or with none, the page keeps its hero. Reading
+ * them here never marks one as received, so it still reaches the agent.
  */
 export function ProfileNoticesContent() {
-  const [tab, setTab] = useState<Tab>("sent")
+  const query = useConversations()
+  const conversations = loadedConversations(query.data)
+  const chat = (
+    <NoticesChat
+      conversations={conversations}
+      hasNextPage={query.hasNextPage}
+      isFetchingNextPage={query.isFetchingNextPage}
+      fetchNextPage={query.fetchNextPage}
+    />
+  )
+
+  if (conversations.length > 0) {
+    return (
+      <PageShell maxWidth="full" padding="none">
+        {chat}
+      </PageShell>
+    )
+  }
 
   return (
     <PageShell maxWidth="full">
       <div className="flex flex-col gap-6">
         <PageHero surface="profile-notices" />
-        <Tabs
-          value={tab}
-          onValueChange={(next) => {
-            if (isTab(next)) setTab(next)
-          }}
+        <QueryState
+          query={query}
+          loading="Cargando las conversaciones..."
+          error={{ title: "No se pudieron cargar los avisos." }}
+          isEmpty={(data) => loadedConversations(data).length === 0}
+          empty={noticesEmpty("No hay avisos en los últimos 30 días.")}
         >
-          <TabsList variant="line" className="w-full justify-start">
-            {TABS.map((each) => (
-              <TabsTrigger
-                key={each.value}
-                value={each.value}
-                className="flex-none"
-              >
-                {each.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <TabsContent value="sent" className="mt-4">
-            <SentNotices />
-          </TabsContent>
-          <TabsContent value="received" className="mt-4">
-            <ReceivedNotices />
-          </TabsContent>
-        </Tabs>
+          {() => chat}
+        </QueryState>
       </div>
     </PageShell>
   )
