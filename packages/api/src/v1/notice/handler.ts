@@ -112,8 +112,13 @@ export const noticeHandler = {
     const timing = noticeTiming(input, new Date())
     const target = await sendTarget(senderId, input)
     const wholeOrganization = isWholeOrganization(input.to)
-    const recipients = resolveRecipients(target.roster, input.to).filter(
-      (recipient) => recipient.id !== senderId
+    const recipients = withSender(
+      resolveRecipients(target.roster, input.to).filter(
+        (recipient) => recipient.id !== senderId
+      ),
+      input.includeSelf,
+      target.roster,
+      senderId
     )
     if (recipients.length === 0) {
       throw errors.BAD_REQUEST({
@@ -740,6 +745,22 @@ async function sendTarget(
     .where(eq(member.organizationId, picked.id))
     .orderBy(asc(user.name))
   return { organization: picked, resource: null, roster }
+}
+
+/**
+ * The recipients, plus the sender when they asked to include themselves (to
+ * see how a notice arrives), taken from the roster they belong to.
+ */
+function withSender(
+  recipients: OrganizationMember[],
+  includeSelf: boolean,
+  roster: OrganizationMember[],
+  senderId: string
+): OrganizationMember[] {
+  if (!includeSelf) return recipients
+  const sender = roster.find((candidate) => candidate.id === senderId)
+  if (sender === undefined) return recipients
+  return [...recipients, sender]
 }
 
 /** The columns that place a notice in its organization or on its resource. */

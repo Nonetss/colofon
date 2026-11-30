@@ -77,6 +77,12 @@ export const noticeInput = {
         "When what it announces ends, with a time zone; it is also its expiry, at most 168 hours ahead"
       ),
     expiresInHours,
+    includeSelf: z
+      .boolean()
+      .default(false)
+      .describe(
+        "Also send it to the caller, to see how a notice arrives without a second account"
+      ),
     dryRun: z
       .boolean()
       .default(false)

@@ -33,6 +33,7 @@ function sendInput(overrides: Partial<SendInput>): SendInput {
     message: "Voy a cambiar el DNS",
     expiresInHours: 24,
     dryRun: false,
+    includeSelf: false,
     level: "info",
     ...overrides,
   }
@@ -218,6 +219,23 @@ describe("notice.send", () => {
       "BAD_REQUEST"
     )
     expect(fakeDb.calls("insert")).toEqual([])
+  })
+
+  test("includeSelf adds the sender, even alone in the organization", async () => {
+    queueOrganization([acme], [ana])
+    fakeDb.queue("insert", [{ id: "notice-1" }], undefined)
+
+    const result = await noticeHandler.send({
+      context,
+      input: sendInput({ includeSelf: true }),
+    })
+
+    expect(result.recipients).toEqual(["Ana"])
+    const [, recipients] = fakeDb.calls("insert")
+    if (!recipients) throw new Error("expected the recipients insert")
+    expect(stepArgs(recipients, "values")[0]).toEqual([
+      { noticeId: "notice-1", userId: SENDER_ID },
+    ])
   })
 
   test("a dry run answers the recipients and writes nothing", async () => {
