@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
   boolean,
   index,
   pgTable,
@@ -11,9 +12,13 @@ import {
 
 import { organization, user } from "#schema/auth"
 
+/** What a notice is: see `notice.kind`. */
+export type NoticeKind = "notice" | "reply" | "withdrawal"
+
 /**
  * A short text a user sends to members of one of their organizations, which
- * reaches each recipient's agent once (`notice_recipient.taken_at`). Agents
+ * reaches each recipient's agent once (`notice_recipient.taken_at`); replies
+ * and withdrawals are notices too, pointing at the one they refer to. Agents
  * can take it until `expiresAt`; the row stays for the history until it is
  * 30 days old, when the daily purge deletes it.
  */
@@ -30,6 +35,17 @@ export const notice = pgTable(
     message: text("message").notNull(),
     // Sent to every member but the sender, rather than to named members.
     wholeOrganization: boolean("whole_organization").notNull(),
+    // "notice" | "reply" | "withdrawal". A reply answers `refersToId` and
+    // goes to its sender; a withdrawal tells the recipients who had taken
+    // `refersToId` that it no longer holds, its message being the reason.
+    kind: text("kind").$type<NoticeKind>().default("notice").notNull(),
+    // The notice a reply answers or a withdrawal withdraws; null once the
+    // purge deletes it.
+    refersToId: uuid("refers_to_id").references((): AnyPgColumn => notice.id, {
+      onDelete: "set null",
+    }),
+    // Set when the sender withdraws it: no one takes it from then on.
+    withdrawnAt: timestamp("withdrawn_at"),
     expiresAt: timestamp("expires_at").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
