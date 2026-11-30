@@ -12,6 +12,7 @@ import type { z } from "zod"
 import { apiKeyContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import { liveCalls, resetLive } from "#tests/fixtures/live"
 import { noticeHandler } from "#v1/notice/handler"
 import type { noticeInput } from "#v1/notice/input"
 import { noticeRouter } from "#v1/notice/router"
@@ -61,6 +62,7 @@ async function rejectedMessage(
 
 beforeEach(() => {
   fakeDb.reset()
+  resetLive()
   setSystemTime(NOW)
 })
 
@@ -98,6 +100,9 @@ describe("notice.send", () => {
       { noticeId: "notice-1", userId: "user-marta" },
     ])
     expect(fakeDb.calls("transaction")).toHaveLength(1)
+    expect(liveCalls.published).toEqual([
+      { users: [SENDER_ID, "user-luis", "user-marta"], topics: ["notices"] },
+    ])
   })
 
   test("the only organization is used when none is given", async () => {
@@ -191,6 +196,7 @@ describe("notice.send", () => {
     expect(message).toContain("«pepe»")
     expect(message).toContain("Luis <luis@acme.test>")
     expect(fakeDb.calls("insert")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("a name shared by several members is BAD_REQUEST", async () => {
@@ -236,6 +242,9 @@ describe("notice.send", () => {
     expect(stepArgs(recipients, "values")[0]).toEqual([
       { noticeId: "notice-1", userId: SENDER_ID },
     ])
+    expect(liveCalls.published).toEqual([
+      { users: [SENDER_ID], topics: ["notices"] },
+    ])
   })
 
   test("a dry run answers the recipients and writes nothing", async () => {
@@ -253,6 +262,7 @@ describe("notice.send", () => {
     })
     expect(fakeDb.calls("insert")).toEqual([])
     expect(fakeDb.calls("transaction")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("a dry run still refuses an unknown recipient", async () => {
@@ -287,6 +297,32 @@ describe("notice.take", () => {
 
     expect(result).toEqual({ notices: [] })
     expect(fakeDb.calls("select")).toEqual([])
+    expect(liveCalls.published).toEqual([])
+  })
+
+  test("tells the caller and each sender once that they were received", async () => {
+    fakeDb.queue("update", [
+      { noticeId: "notice-1" },
+      { noticeId: "notice-2" },
+      { noticeId: "notice-3" },
+    ])
+    const taken = (id: string, senderId: string) => ({
+      notice: noticeRow({ id, senderId }),
+      organization: { slug: "acme", name: "Acme" },
+      senderName: "Ana",
+      referredMessage: null,
+    })
+    fakeDb.queue("select", [
+      taken("notice-1", "user-luis"),
+      taken("notice-2", "user-marta"),
+      taken("notice-3", "user-luis"),
+    ])
+
+    await noticeHandler.take({ context })
+
+    expect(liveCalls.published).toEqual([
+      { users: [SENDER_ID, "user-luis", "user-marta"], topics: ["notices"] },
+    ])
   })
 
   test("marks the caller's notices received and returns them", async () => {
@@ -588,6 +624,10 @@ describe("notice.withdraw", () => {
       { noticeId: "notice-w", userId: "user-luis" },
     ])
     expect(fakeDb.calls("transaction")).toHaveLength(1)
+    // Those who had taken it and those who no longer will.
+    expect(liveCalls.published).toEqual([
+      { users: [SENDER_ID, "user-luis", "user-marta"], topics: ["notices"] },
+    ])
   })
 
   test("nobody had taken it: no withdrawal, empty reason allowed", async () => {
@@ -644,6 +684,7 @@ describe("notice.withdraw", () => {
       "CONFLICT"
     )
     expect(fakeDb.calls("insert")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("an API key may withdraw", async () => {
@@ -705,6 +746,9 @@ describe("notice.reply", () => {
     expect(stepArgs(recipients, "values")[0]).toEqual([
       { noticeId: "notice-r", userId: "user-luis" },
     ])
+    expect(liveCalls.published).toEqual([
+      { users: [SENDER_ID, "user-luis"], topics: ["notices"] },
+    ])
   })
 
   test("a notice not addressed to the caller is NOT_FOUND and nothing is written", async () => {
@@ -745,6 +789,7 @@ describe("notice.reply", () => {
     )
     expect(message).toContain("Luis")
     expect(fakeDb.calls("insert")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 })
 

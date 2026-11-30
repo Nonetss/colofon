@@ -31,6 +31,7 @@ import {
 } from "#shared/lists/pagination"
 import { toIso, toIsoOrNull } from "#shared/procedures/dates"
 import { requireUserId } from "#shared/procedures/session"
+import { liveNotifier } from "#v1/live/notifier/notifier"
 import type { noticeInput } from "#v1/notice/input"
 import type { noticeOutput } from "#v1/notice/output"
 import {
@@ -147,6 +148,13 @@ export const noticeHandler = {
         recipients.map((recipient) => recipient.id)
       )
     )
+    liveNotifier().publish({
+      users: new Set([
+        senderId,
+        ...recipients.map((recipient) => recipient.id),
+      ]),
+      topics: ["notices"],
+    })
     return { id, dryRun: false, ...summary }
   },
 
@@ -222,6 +230,10 @@ export const noticeHandler = {
         )
       }
       return rows
+    })
+    liveNotifier().publish({
+      users: new Set([senderId, ...recipients.map((row) => row.id)]),
+      topics: ["notices"],
     })
     return {
       id: target.id,
@@ -321,6 +333,10 @@ export const noticeHandler = {
         [target.senderId]
       )
     )
+    liveNotifier().publish({
+      users: new Set([userId, target.senderId]),
+      topics: ["notices"],
+    })
     return {
       id,
       organization: target.organization,
@@ -404,6 +420,11 @@ export const noticeHandler = {
         )
       )
       .orderBy(asc(notice.createdAt), asc(notice.id))
+    // Each sender's sent list shows when it was received.
+    liveNotifier().publish({
+      users: new Set([userId, ...rows.map((row) => row.notice.senderId)]),
+      topics: ["notices"],
+    })
     return {
       notices: rows.map((row) => ({
         ...noticeFields(row.notice, row.organization, row.referredMessage),
