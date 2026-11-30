@@ -120,13 +120,50 @@ export function noticesUrl(origin: string): string {
 }
 
 /**
+ * Where Claude Code keeps the user's key for the site at `origin`, one file
+ * per site, read by the MCP's `headersHelper` and the notices hook, so the
+ * key lives in one place and rotating it is overwriting this file.
+ */
+export function keyFilePath(origin: string): string {
+  const host = new URL(origin).host.replaceAll(":", "_")
+  return `~/.config/colofon/${host}.key`
+}
+
+/** Saves `key` in the site's key file, readable only by the user. */
+export function saveKeyCommand(origin: string, key: string): string {
+  return `(umask 077 && mkdir -p ~/.config/colofon && printf '%s' '${key}' > ${keyFilePath(origin)})`
+}
+
+/**
+ * The MCP's `headersHelper`: prints the `x-api-key` header from the key
+ * file. No single quotes, so the entry fits a single-quoted shell argument.
+ */
+export function mcpHeadersHelper(origin: string): string {
+  return `echo "{\\"x-api-key\\":\\"$(cat ${keyFilePath(origin)})\\"}"`
+}
+
+/**
+ * Claude Code's command adding the MCP at user scope with the key read from
+ * the key file on every connection (`claude mcp add` can't set a helper).
+ */
+export function claudeCodeKeyFileCommand(origin: string): string {
+  const entry = {
+    type: "http",
+    url: mcpUrl(origin),
+    headersHelper: mcpHeadersHelper(origin),
+  }
+  return `claude mcp add-json ${SERVER_NAME} --scope user '${JSON.stringify(entry)}'`
+}
+
+/**
  * The hook's command: takes the user's pending notices and prints them for
- * the agent's context. It gives up after a few seconds and never fails, so a
- * slow or unreachable site never holds up or breaks a message; `-f` keeps an
+ * the agent's context, with the key read from the site's key file. It gives
+ * up after a few seconds and never fails, so a slow or unreachable site (or
+ * a missing key file) never holds up or breaks a message; `-f` keeps an
  * error page out of the context.
  */
-export function noticesHookCommand(origin: string, key: string): string {
-  return `curl -fsS --max-time 3 -X POST -H 'x-api-key: ${key}' ${noticesUrl(origin)} || true`
+export function noticesHookCommand(origin: string): string {
+  return `curl -fsS --max-time 3 -X POST -H "x-api-key: $(cat ${keyFilePath(origin)})" ${noticesUrl(origin)} || true`
 }
 
 /**
@@ -148,16 +185,12 @@ export function claudeCodeToolRule(server: string, tool: string): string {
  * whatever permission mode it runs in. `server` is the name the site's MCP
  * was connected under.
  */
-export function claudeCodeNoticesHook(
-  origin: string,
-  key: string,
-  server: string
-): string {
+export function claudeCodeNoticesHook(origin: string, server: string): string {
   const hook = {
     hooks: [
       {
         type: "command",
-        command: noticesHookCommand(origin, key),
+        command: noticesHookCommand(origin),
         timeout: 5,
       },
     ],

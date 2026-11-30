@@ -9,7 +9,7 @@ import {
   repositoryLlmsIndex,
 } from "#v1/docs/text/llm-text"
 import {
-  claudeCodeCommand,
+  claudeCodeKeyFileCommand,
   MCP_HOSTED_ADMIN_TOOL_NAMES,
   MCP_HOSTED_TOOL_NAMES,
   MCP_OPENAPI_TOOL_NAMES,
@@ -197,7 +197,7 @@ describe("agentGuide", () => {
 
   test("gives the MCP's address, the dialog's Claude Code command and the tools", () => {
     expect(guide).toContain("https://docs.example.org/mcp")
-    expect(guide).toContain(claudeCodeCommand(origin, "<tu API key>"))
+    expect(guide).toContain(claudeCodeKeyFileCommand(origin))
     for (const name of MCP_TOOL_NAMES) expect(guide).toContain(`\`${name}\``)
   })
 
@@ -260,7 +260,7 @@ describe("agentGuide", () => {
     expect(guide).toContain("https://docs.example.org/mcp/notices")
     expect(guide).toContain('"UserPromptSubmit"')
     expect(guide).toContain(
-      "curl -fsS --max-time 3 -X POST -H 'x-api-key: <tu API key>' https://docs.example.org/mcp/notices || true"
+      'curl -fsS --max-time 3 -X POST -H \\"x-api-key: $(cat ~/.config/colofon/docs.example.org.key)\\" https://docs.example.org/mcp/notices || true'
     )
     expect(guide.indexOf("5. Si eres Claude Code")).toBeLessThan(
       guide.indexOf("## Los avisos")
@@ -281,8 +281,17 @@ describe("agentGuide", () => {
     expect(guide).toContain("`startsAt` y `endsAt`")
   })
 
+  test("keeps Claude Code's key in one file per site, read by the MCP and the hook", () => {
+    expect(guide).toContain(
+      "(umask 077 && mkdir -p ~/.config/colofon && printf '%s' '<tu API key>' > ~/.config/colofon/docs.example.org.key)"
+    )
+    expect(guide).toContain("claude mcp add-json colofon --scope user")
+    expect(guide).toContain("headersHelper")
+    expect(guide).toContain("Para cambiar la key, sobrescribe ese fichero")
+  })
+
   test("says new tools need the MCP reconnected", () => {
-    expect(guide).toContain("solo aparecen al reconectar el MCP")
+    expect(guide).toContain("aparecen solo al reconectar el MCP")
   })
 
   test("lists only the platform's skills, an archive by its archive", () => {
