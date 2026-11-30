@@ -7,6 +7,7 @@ import {
   registerHostedAdminTools,
   registerHostedTools,
 } from "#v1/mcp/server/register/hosted"
+import { registerNoticeTools } from "#v1/mcp/server/register/notices"
 import { registerOpenApiTools } from "#v1/mcp/server/register/openapi"
 import { registerRepositoryTools } from "#v1/mcp/server/register/repositories"
 import { registerSecretTools } from "#v1/mcp/server/register/secrets"
@@ -16,6 +17,7 @@ import type { ToolScope } from "#v1/mcp/shared/scope"
 import type { ContentClient, CredentialClient } from "#v1/mcp/tools/content"
 import type { EditingClient } from "#v1/mcp/tools/editing"
 import type { HostedMcpAccess } from "#v1/mcp/tools/hosted"
+import type { NoticeClient } from "#v1/mcp/tools/notices"
 import type { OpenApiAccess } from "#v1/mcp/tools/openapi"
 import type { SecretsAccess } from "#v1/mcp/tools/secrets"
 import type { SshAccess } from "#v1/mcp/tools/ssh"
@@ -29,8 +31,8 @@ import { hostedMcpEnabled } from "#v1/mcp-server/runner/client"
  * What the server is built with: the documentation tools' scope, the
  * caller's secrets, SSH servers and APIs (whose tools are listed only when
  * secrets are on), the
- * content and credential clients of the repository tools, and the caller's
- * hosted MCP servers (listed only when the runner is configured).
+ * content and credential clients of the repository tools, the notice
+ * client, and the caller's hosted MCP servers (listed only when the runner is configured).
  */
 export type McpScope = ToolScope & {
   secrets: SecretsAccess
@@ -40,6 +42,7 @@ export type McpScope = ToolScope & {
   editing: EditingClient
   credentials: CredentialClient
   hosted: HostedMcpAccess
+  notice: NoticeClient
 }
 
 /** The MCP server for one request, its tools reading as that request's user. */
@@ -60,6 +63,7 @@ export function createDocsMcpServer(scope: McpScope): McpServer {
   registerDocsTools(server, scope)
   registerRepositoryTools(server, scope)
   registerEditingTools(server, scope)
+  registerNoticeTools(server, scope)
   if (secretsEnabled()) {
     registerSecretTools(server, scope)
     registerSshTools(server, scope)

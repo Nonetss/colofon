@@ -9,6 +9,7 @@ import {
   type HostedExecutor,
   mcpRunner,
   serveMcp,
+  serveNotices,
 } from "@nonete/api/server"
 import { env } from "@nonete/env/server"
 import { child } from "@nonete/logger"
@@ -16,7 +17,7 @@ import { createRouterClient } from "@orpc/server"
 import { Hono } from "hono"
 import type { AuthVariables } from "@/middlewares/auth"
 
-// The documentation MCP (`/mcp`), for agents. The session middleware has
+// The documentation MCP (`/mcp`) and its notices endpoint (`/mcp/notices`), for agents. The session middleware has
 // already turned an `x-api-key` header (or a session cookie) into the user;
 // the tools then call the API's procedures as that user, so they see what the
 // reader shows them, manage that user's repositories as the profile page does,
@@ -96,6 +97,7 @@ router.all("/mcp", async (c) => {
     content: client.v1.content,
     editing: client.v1.contentEditing,
     credentials: client.v1.gitCredential,
+    notice: client.v1.notice,
     hosted: {
       list: client.v1.mcpServer.available,
       tools: hosted.tools,
@@ -104,6 +106,25 @@ router.all("/mcp", async (c) => {
     },
     origin: publicUrl.origin,
   })
+})
+
+// `POST /mcp/notices`, for the Claude Code hook that brings the caller's
+// notices with every message: the same key, Origin check and 401 as `/mcp`,
+// and the caller's pending notices taken through `v1.notice.take`.
+router.post("/mcp/notices", async (c) => {
+  const rejected = originValidationResponse(c.req.raw, [publicUrl.hostname])
+  if (rejected) return rejected
+
+  const user = c.get("user")
+  if (!user)
+    return c.text(UNAUTHORIZED_TEXT, 401, { "cache-control": "no-store" })
+
+  const context = await createContext({
+    context: c,
+    request: c.get("requestScope"),
+  })
+  const client = createRouterClient(appRouter, { context })
+  return serveNotices(() => client.v1.notice.take())
 })
 
 export default router

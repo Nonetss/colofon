@@ -101,3 +101,15 @@ export const addRepositoryAnnotations = {
   idempotentHint: false,
   openWorldHint: true,
 }
+
+/**
+ * `notify` stores a notice, and `notices` marks the caller's notices
+ * received, so a second call answers something else; neither leaves the
+ * site.
+ */
+export const noticeAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false,
+}
