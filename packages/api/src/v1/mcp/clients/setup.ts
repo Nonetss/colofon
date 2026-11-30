@@ -23,6 +23,8 @@ export const MCP_TOOL_NAMES = [
   "list_files",
   "read_files",
   "commit_files",
+  "notify",
+  "notices",
 ] as const
 
 /**
@@ -107,4 +109,42 @@ export function mcpServersJson(origin: string, key: string): string {
     },
   }
   return JSON.stringify(config, null, 2)
+}
+
+/** The notices endpoint the Claude Code hook calls, on `origin`. */
+export function noticesUrl(origin: string): string {
+  return `${origin}/mcp/notices`
+}
+
+/**
+ * The hook's command: takes the user's pending notices and prints them for
+ * the agent's context. It gives up after a few seconds and never fails, so a
+ * slow or unreachable site never holds up or breaks a message; `-f` keeps an
+ * error page out of the context.
+ */
+export function noticesHookCommand(origin: string, key: string): string {
+  return `curl -fsS --max-time 3 -X POST -H 'x-api-key: ${key}' ${noticesUrl(origin)} || true`
+}
+
+/**
+ * The `~/.claude/settings.json` entry of the notices hook, to merge into the
+ * file's `hooks` without dropping the hooks already there.
+ */
+export function claudeCodeNoticesHook(origin: string, key: string): string {
+  const settings = {
+    hooks: {
+      UserPromptSubmit: [
+        {
+          hooks: [
+            {
+              type: "command",
+              command: noticesHookCommand(origin, key),
+              timeout: 5,
+            },
+          ],
+        },
+      ],
+    },
+  }
+  return JSON.stringify(settings, null, 2)
 }

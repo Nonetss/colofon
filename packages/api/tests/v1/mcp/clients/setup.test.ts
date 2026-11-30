@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import {
   claudeCodeCommand,
+  claudeCodeNoticesHook,
   codexConfig,
   mcpServersJson,
   mcpUrl,
+  noticesHookCommand,
+  noticesUrl,
 } from "#v1/mcp/clients/setup"
 
 const origin = "https://doc.example.com"
@@ -43,6 +46,40 @@ describe("mcpServersJson", () => {
           url: "https://doc.example.com/mcp",
           headers: { "x-api-key": "sk_secret" },
         },
+      },
+    })
+  })
+})
+
+describe("noticesUrl", () => {
+  test("is /mcp/notices on the site", () => {
+    expect(noticesUrl(origin)).toBe("https://doc.example.com/mcp/notices")
+  })
+})
+
+describe("noticesHookCommand", () => {
+  test("posts with the key, gives up after 3 seconds and never fails", () => {
+    expect(noticesHookCommand(origin, key)).toBe(
+      "curl -fsS --max-time 3 -X POST -H 'x-api-key: sk_secret' https://doc.example.com/mcp/notices || true"
+    )
+  })
+})
+
+describe("claudeCodeNoticesHook", () => {
+  test("is a UserPromptSubmit command hook with the command", () => {
+    expect(JSON.parse(claudeCodeNoticesHook(origin, key))).toEqual({
+      hooks: {
+        UserPromptSubmit: [
+          {
+            hooks: [
+              {
+                type: "command",
+                command: noticesHookCommand(origin, key),
+                timeout: 5,
+              },
+            ],
+          },
+        ],
       },
     })
   })

@@ -169,6 +169,7 @@ const GUIDE_HEADINGS = new Set([
   "## Para agentes",
   "## Configurar tu agente",
   "## El MCP",
+  "## Los avisos",
   "## Skills de la plataforma",
 ])
 
@@ -249,6 +250,20 @@ describe("agentGuide", () => {
     )
     expect(guide.indexOf("## Configurar tu agente")).toBeLessThan(
       guide.indexOf("## El MCP")
+    )
+  })
+
+  test("offers the notices hook as an optional last step, with its settings entry", () => {
+    expect(guide).toContain("salvo las preguntas de los pasos 4 y 5")
+    expect(guide).toContain("5. Si eres Claude Code")
+    expect(guide).toContain("## Los avisos")
+    expect(guide).toContain("https://docs.example.org/mcp/notices")
+    expect(guide).toContain('"UserPromptSubmit"')
+    expect(guide).toContain(
+      "curl -fsS --max-time 3 -X POST -H 'x-api-key: <tu API key>' https://docs.example.org/mcp/notices || true"
+    )
+    expect(guide.indexOf("5. Si eres Claude Code")).toBeLessThan(
+      guide.indexOf("## Los avisos")
     )
   })
 
