@@ -5,6 +5,7 @@ import { Hint } from "@/components/shared/feedback/hint"
 import { NavbarAction } from "@/components/shared/navigation/navbar-action"
 import { ThemeToggle } from "@/components/shared/navigation/theme-toggle"
 import { AppLink } from "@/components/ui/app-link"
+import { LiveUpdates } from "@/features/app-shell/authenticated/components/live-updates"
 import { NavbarSearchTrigger } from "@/features/app-shell/authenticated/components/search/navbar-search-trigger"
 import { SurfaceSearchDialog } from "@/features/app-shell/authenticated/components/search/surface-search-dialog"
 import { UserNav } from "@/features/app-shell/authenticated/components/user-nav"
@@ -69,6 +70,7 @@ export function NavbarAuthenticated({
   // client, sharing its cache with the page islands.
   return (
     <QueryProvider>
+      <LiveUpdates />
       <header
         className={cn(
           "fixed top-0 z-40 w-full border-b bg-background/80 backdrop-blur transition-shadow duration-300 supports-backdrop-filter:bg-background/60",
