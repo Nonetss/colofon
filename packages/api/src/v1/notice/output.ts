@@ -2,6 +2,27 @@ import { z } from "zod"
 
 const organization = z.object({ slug: z.string(), name: z.string() })
 
+const resource = z
+  .object({
+    kind: z.enum(["ssh_server", "ssh_group", "api", "repository"]),
+    name: z.string().describe("Its own name, or a repository's slug"),
+  })
+  .describe("What it is about; it then belongs to no organization")
+
+const level = z.enum(["info", "warning", "urgent"])
+
+const timing = {
+  level,
+  startsAt: z
+    .string()
+    .nullable()
+    .describe("When what it announces starts; null without a window"),
+  endsAt: z
+    .string()
+    .nullable()
+    .describe("When what it announces ends; null without a window"),
+}
+
 const noticeKind = z
   .enum(["notice", "reply", "withdrawal"])
   .describe(
@@ -17,10 +38,16 @@ const noticeFields = {
     .describe(
       "The notice a reply answers or a withdrawal withdraws; null for a notice, or once it left the history"
     ),
-  organization,
+  organization: organization
+    .nullable()
+    .describe("Null for a notice about a resource"),
+  resource: resource.nullable(),
   wholeOrganization: z
     .boolean()
-    .describe("Sent to every member but the sender, not to named members"),
+    .describe(
+      "Sent to every member, or everyone who can use the resource, but the sender, not to named members"
+    ),
+  ...timing,
   message: z.string(),
   createdAt: z.string(),
   expiresAt: z
@@ -36,6 +63,16 @@ const withdrawnAt = z
 const takenNotice = z.object({
   ...noticeFields,
   sender: z.object({ name: z.string() }),
+})
+
+const aboutNotice = z.object({
+  id: z.string(),
+  resource,
+  sender: z.object({ name: z.string() }),
+  ...timing,
+  message: z.string(),
+  createdAt: z.string(),
+  expiresAt: z.string(),
 })
 
 const sentNotice = z.object({
@@ -69,7 +106,8 @@ export const noticeOutput = {
   send: z.object({
     id: z.string().nullable().describe("Null on a dry run"),
     dryRun: z.boolean().describe("Nothing was sent"),
-    organization,
+    organization: organization.nullable(),
+    resource: resource.nullable(),
     wholeOrganization: z.boolean(),
     recipients: z.array(z.string()).describe("Their names"),
     expiresAt: z.string(),
@@ -88,9 +126,15 @@ export const noticeOutput = {
   }),
   reply: z.object({
     id: z.string(),
-    organization,
+    organization: organization.nullable(),
+    resource: resource.nullable(),
     recipient: z.string().describe("The replied notice's sender's name"),
     expiresAt: z.string(),
+  }),
+  about: z.object({
+    notices: z
+      .array(aboutNotice)
+      .describe("In force, most urgent first, then oldest first"),
   }),
   take: z.object({
     notices: z.array(takenNotice).describe("Oldest first"),
@@ -108,3 +152,4 @@ export const noticeOutput = {
 
 export type TakenNotice = z.infer<typeof takenNotice>
 export type NoticeKind = z.infer<typeof noticeKind>
+export type AboutNotice = z.infer<typeof aboutNotice>

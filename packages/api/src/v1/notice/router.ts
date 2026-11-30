@@ -17,7 +17,7 @@ export const noticeRouter = {
       openapi({
         summary: "Send a notice",
         description:
-          "Sends a short notice to members of one of the caller's organizations, named by email or name, or to every member, the caller left out either way. Each recipient's agents can receive it once until it expires or is withdrawn. With `dryRun` it only validates and answers who would receive it, storing nothing. NOT_FOUND when the caller is not a member of the organization; BAD_REQUEST when the organization is ambiguous, a recipient matches no member or several, or no recipient is left. Accepts an API key, so an agent can send one.",
+          "Sends a short notice to members of one of the caller's organizations, named by email or name, or to every member, the caller left out either way; or, with `resource`, to everyone who can use an SSH server or group, an API or a repository, across the organizations it is shared with. A notice has a level and may have a window (`startsAt`, `endsAt`), whose end is its expiry. Each recipient's agents can receive it once until it expires or is withdrawn. With `dryRun` it only validates and answers who would receive it, storing nothing. NOT_FOUND when the caller is not a member of the organization; BAD_REQUEST when the organization is ambiguous, a recipient matches no member or several, or no recipient is left. Accepts an API key, so an agent can send one.",
         tags,
         method: "POST",
         successStatus: 201,
@@ -57,6 +57,20 @@ export const noticeRouter = {
     .input(noticeInput.reply)
     .output(noticeOutput.reply)
     .handler(({ context, input }) => noticeHandler.reply({ context, input })),
+
+  about: protectedProcedure
+    .meta(
+      openapi({
+        summary: "Notices about a resource",
+        description:
+          "Returns the notices in force (not expired, not withdrawn) about an SSH server (or a group holding it), an SSH group, an API or a repository, named as the caller sees it, sent by others, most urgent first. What the MCP's `ssh`, `api_call` and `commit_files` show with their result. Marks nothing received; empty for a resource the caller can't use. Accepts an API key.",
+        tags,
+        method: "GET",
+      })
+    )
+    .input(noticeInput.about)
+    .output(noticeOutput.about)
+    .handler(({ context, input }) => noticeHandler.about({ context, input })),
 
   take: protectedProcedure
     .meta(

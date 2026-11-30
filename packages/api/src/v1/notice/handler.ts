@@ -2,12 +2,24 @@ import { db } from "@nonete/db"
 import { withKeysetPagination } from "@nonete/db/keyset-pagination"
 import {
   member,
+  type NoticeLevel,
   notice,
   noticeRecipient,
   organization,
   user,
 } from "@nonete/db/schema"
-import { and, asc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm"
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+} from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { z } from "zod"
 import type { Context } from "#context"
@@ -21,11 +33,21 @@ import { toIso, toIsoOrNull } from "#shared/procedures/dates"
 import { requireUserId } from "#shared/procedures/session"
 import type { noticeInput } from "#v1/notice/input"
 import type { noticeOutput } from "#v1/notice/output"
+import {
+  type NoticeResource,
+  relatedResources,
+  resolveNoticeResource,
+  resourceAudience,
+} from "#v1/notice/resource"
+import { noticeTiming } from "#v1/notice/timing"
 
-// Notices a user sends to members of one of their organizations. Recipients
-// are fixed when it is sent; each one's agents can take it once, until it
-// expires or its sender withdraws it, and the history keeps it for 30 days.
-// Replies and withdrawals are notices too, delivered the same way.
+// Notices a user sends to members of one of their organizations, or to
+// everyone who can use a resource (an SSH server or group, an API, a
+// repository). Recipients are fixed when it is sent; each one's agents can
+// take it once, until it expires or its sender withdraws it, and the history
+// keeps it for 30 days. Replies and withdrawals are notices too, delivered
+// the same way. A notice about a resource also shows, while in force, with
+// the tools that use it (`about`).
 
 /** How long a notice stays in the history (and in the database). */
 export const NOTICE_HISTORY_DAYS = 30
@@ -39,8 +61,33 @@ type ReplyInput = z.infer<typeof noticeInput.reply>
 type PageInput = z.infer<typeof noticeInput.listSent>
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
+type AboutInput = z.infer<typeof noticeInput.about>
+
 type Membership = { id: string; slug: string; name: string }
 type OrganizationMember = { id: string; name: string; email: string }
+
+/** Who a notice is sent among: an organization's members, or a resource's users. */
+type SendTarget =
+  | { organization: Membership; resource: null; roster: OrganizationMember[] }
+  | {
+      organization: null
+      resource: NoticeResource
+      roster: OrganizationMember[]
+    }
+
+/** How each kind of resource is named in Spanish messages. */
+const RESOURCE_LABELS = {
+  ssh_server: "el servidor",
+  ssh_group: "el grupo de servidores",
+  api: "la API",
+  repository: "el repositorio",
+} satisfies Record<NoticeResource["kind"], string>
+
+/** The order `about` lists notices in: most urgent first. */
+const LEVEL_RANK = { urgent: 0, warning: 1, info: 2 } satisfies Record<
+  NoticeLevel,
+  number
+>
 
 const recipientMembership = alias(member, "notice_recipient_member")
 const senderMembership = alias(member, "notice_sender_member")
@@ -62,25 +109,10 @@ export const noticeHandler = {
     input: SendInput
   }): Promise<z.infer<typeof noticeOutput.send>> {
     const senderId = requireUserId(context)
-    const memberships = await db
-      .select({
-        id: organization.id,
-        slug: organization.slug,
-        name: organization.name,
-      })
-      .from(member)
-      .innerJoin(organization, eq(organization.id, member.organizationId))
-      .where(eq(member.userId, senderId))
-      .orderBy(asc(organization.slug))
-    const target = pickOrganization(memberships, input.organization)
-    const members = await db
-      .select({ id: user.id, name: user.name, email: user.email })
-      .from(member)
-      .innerJoin(user, eq(user.id, member.userId))
-      .where(eq(member.organizationId, target.id))
-      .orderBy(asc(user.name))
+    const timing = noticeTiming(input, new Date())
+    const target = await sendTarget(senderId, input)
     const wholeOrganization = isWholeOrganization(input.to)
-    const recipients = resolveRecipients(members, input.to).filter(
+    const recipients = resolveRecipients(target.roster, input.to).filter(
       (recipient) => recipient.id !== senderId
     )
     if (recipients.length === 0) {
@@ -88,12 +120,12 @@ export const noticeHandler = {
         message: "El aviso no tiene destinatarios aparte de ti",
       })
     }
-    const expiresAt = new Date(Date.now() + input.expiresInHours * HOUR_MS)
     const summary = {
-      organization: { slug: target.slug, name: target.name },
+      organization: organizationOutput(target.organization),
+      resource: resourceOutput(target.resource),
       wholeOrganization,
       recipients: recipients.map((recipient) => recipient.name),
-      expiresAt: toIso(expiresAt),
+      expiresAt: toIso(timing.expiresAt),
     }
     if (input.dryRun) return { id: null, dryRun: true, ...summary }
     const id = await db.transaction((tx) =>
@@ -101,10 +133,11 @@ export const noticeHandler = {
         tx,
         {
           senderId,
-          organizationId: target.id,
+          ...placementOf(target),
           message: input.message,
           wholeOrganization,
-          expiresAt,
+          level: input.level,
+          ...timing,
         },
         recipients.map((recipient) => recipient.id)
       )
@@ -129,6 +162,9 @@ export const noticeHandler = {
         id: notice.id,
         kind: notice.kind,
         organizationId: notice.organizationId,
+        resourceKind: notice.resourceKind,
+        resourceId: notice.resourceId,
+        resourceName: notice.resourceName,
         withdrawnAt: notice.withdrawnAt,
       })
       .from(notice)
@@ -168,6 +204,9 @@ export const noticeHandler = {
           {
             senderId,
             organizationId: target.organizationId,
+            resourceKind: target.resourceKind,
+            resourceId: target.resourceId,
+            resourceName: target.resourceName,
             message: withdrawalReason(input.message),
             wholeOrganization: false,
             kind: "withdrawal",
@@ -211,6 +250,10 @@ export const noticeHandler = {
         senderName: user.name,
         organizationId: notice.organizationId,
         organization: { slug: organization.slug, name: organization.name },
+        resourceKind: notice.resourceKind,
+        resourceId: notice.resourceId,
+        resourceName: notice.resourceName,
+        recipientMembershipId: recipientMembership.id,
         senderMembershipId: senderMembership.id,
       })
       .from(notice)
@@ -221,14 +264,14 @@ export const noticeHandler = {
           eq(noticeRecipient.userId, userId)
         )
       )
-      .innerJoin(
+      .leftJoin(
         recipientMembership,
         and(
           eq(recipientMembership.organizationId, notice.organizationId),
           eq(recipientMembership.userId, userId)
         )
       )
-      .innerJoin(organization, eq(organization.id, notice.organizationId))
+      .leftJoin(organization, eq(organization.id, notice.organizationId))
       .innerJoin(user, eq(user.id, notice.senderId))
       .leftJoin(
         senderMembership,
@@ -240,12 +283,16 @@ export const noticeHandler = {
       .where(eq(notice.id, input.id))
       .limit(1)
     if (!target) throw errors.NOT_FOUND({ message: "Aviso no encontrado" })
+    const inOrganization = target.organizationId !== null
+    if (inOrganization && target.recipientMembershipId === null) {
+      throw errors.NOT_FOUND({ message: "Aviso no encontrado" })
+    }
     if (target.kind === "withdrawal") {
       throw errors.CONFLICT({
         message: "No se puede responder a la retirada de un aviso",
       })
     }
-    if (target.senderMembershipId === null) {
+    if (inOrganization && target.senderMembershipId === null) {
       throw errors.CONFLICT({
         message: `${target.senderName} ya no pertenece a la organización`,
       })
@@ -257,6 +304,9 @@ export const noticeHandler = {
         {
           senderId: userId,
           organizationId: target.organizationId,
+          resourceKind: target.resourceKind,
+          resourceId: target.resourceId,
+          resourceName: target.resourceName,
           message: input.message,
           wholeOrganization: false,
           kind: "reply",
@@ -269,6 +319,7 @@ export const noticeHandler = {
     return {
       id,
       organization: target.organization,
+      resource: resourceOf(target),
       recipient: target.senderName,
       expiresAt: toIso(expiresAt),
     }
@@ -286,24 +337,38 @@ export const noticeHandler = {
   }): Promise<z.infer<typeof noticeOutput.take>> {
     const userId = requireUserId(context)
     const now = new Date()
+    // A notice about a resource belongs to no organization: its recipients
+    // were fixed by their access when it was sent.
     const deliverable = db
       .select({ id: notice.id })
       .from(notice)
-      .innerJoin(
+      .leftJoin(
         recipientMembership,
         and(
           eq(recipientMembership.organizationId, notice.organizationId),
           eq(recipientMembership.userId, userId)
         )
       )
-      .innerJoin(
+      .leftJoin(
         senderMembership,
         and(
           eq(senderMembership.organizationId, notice.organizationId),
           eq(senderMembership.userId, notice.senderId)
         )
       )
-      .where(and(gt(notice.expiresAt, now), isNull(notice.withdrawnAt)))
+      .where(
+        and(
+          gt(notice.expiresAt, now),
+          isNull(notice.withdrawnAt),
+          or(
+            isNull(notice.organizationId),
+            and(
+              isNotNull(recipientMembership.id),
+              isNotNull(senderMembership.id)
+            )
+          )
+        )
+      )
     const taken = await db
       .update(noticeRecipient)
       .set({ takenAt: now })
@@ -324,7 +389,7 @@ export const noticeHandler = {
         referredMessage: referredNotice.message,
       })
       .from(notice)
-      .innerJoin(organization, eq(organization.id, notice.organizationId))
+      .leftJoin(organization, eq(organization.id, notice.organizationId))
       .innerJoin(user, eq(user.id, notice.senderId))
       .leftJoin(referredNotice, eq(referredNotice.id, notice.refersToId))
       .where(
@@ -362,7 +427,7 @@ export const noticeHandler = {
           referredMessage: referredNotice.message,
         })
         .from(notice)
-        .innerJoin(organization, eq(organization.id, notice.organizationId))
+        .leftJoin(organization, eq(organization.id, notice.organizationId))
         .leftJoin(referredNotice, eq(referredNotice.id, notice.refersToId))
         .$dynamic(),
       {
@@ -433,7 +498,7 @@ export const noticeHandler = {
         })
         .from(noticeRecipient)
         .innerJoin(notice, eq(notice.id, noticeRecipient.noticeId))
-        .innerJoin(organization, eq(organization.id, notice.organizationId))
+        .leftJoin(organization, eq(organization.id, notice.organizationId))
         .innerJoin(user, eq(user.id, notice.senderId))
         .leftJoin(referredNotice, eq(referredNotice.id, notice.refersToId))
         .$dynamic(),
@@ -456,6 +521,65 @@ export const noticeHandler = {
         takenAt: toIsoOrNull(row.takenAt),
       })),
       nextCursor: nextCursorOf(hasMore, lastRow),
+    }
+  },
+
+  /**
+   * The notices in force about the resource the caller names, as their
+   * agent sees it, sent by others, most urgent first: what `ssh`,
+   * `api_call` and `commit_files` show with their result. Reads only; none
+   * for a resource the caller can't use.
+   */
+  async about({
+    context,
+    input,
+  }: {
+    context: Context
+    input: AboutInput
+  }): Promise<z.infer<typeof noticeOutput.about>> {
+    const userId = requireUserId(context)
+    const resource = await resolveNoticeResource(userId, input)
+    if (resource === null) return { notices: [] }
+    const related = await relatedResources(resource)
+    const rows = await db
+      .select({ notice, senderName: user.name })
+      .from(notice)
+      .innerJoin(user, eq(user.id, notice.senderId))
+      .where(
+        and(
+          eq(notice.kind, "notice"),
+          isNull(notice.withdrawnAt),
+          gt(notice.expiresAt, new Date()),
+          ne(notice.senderId, userId),
+          or(
+            ...related.map((each) =>
+              and(
+                eq(notice.resourceKind, each.kind),
+                eq(notice.resourceId, each.id)
+              )
+            )
+          )
+        )
+      )
+      .orderBy(asc(notice.createdAt), asc(notice.id))
+    const notices: z.infer<typeof noticeOutput.about>["notices"] = []
+    for (const row of rows) {
+      const about = resourceOf(row.notice)
+      if (about === null) continue
+      notices.push({
+        id: row.notice.id,
+        resource: about,
+        sender: { name: row.senderName },
+        ...timingFields(row.notice),
+        message: row.notice.message,
+        createdAt: toIso(row.notice.createdAt),
+        expiresAt: toIso(row.notice.expiresAt),
+      })
+    }
+    return {
+      notices: notices.toSorted(
+        (a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]
+      ),
     }
   },
 
@@ -574,9 +698,97 @@ function withdrawalReason(message: string | undefined): string {
   return message
 }
 
+/**
+ * Who a notice is sent among: the members of the organization the sender
+ * picks, or everyone who can use the resource they name.
+ */
+async function sendTarget(
+  senderId: string,
+  input: SendInput
+): Promise<SendTarget> {
+  if (input.resource !== undefined) {
+    if (input.organization !== undefined) {
+      throw errors.BAD_REQUEST({
+        message:
+          "Un aviso sobre un recurso llega a todos los que pueden usarlo: no indiques organización",
+      })
+    }
+    const resource = await resolveNoticeResource(senderId, input.resource)
+    if (resource === null) {
+      throw errors.NOT_FOUND({
+        message: `No puedes usar ${RESOURCE_LABELS[input.resource.kind]} ${input.resource.name}`,
+      })
+    }
+    const roster = await resourceAudience(resource)
+    return { organization: null, resource, roster }
+  }
+  const memberships = await db
+    .select({
+      id: organization.id,
+      slug: organization.slug,
+      name: organization.name,
+    })
+    .from(member)
+    .innerJoin(organization, eq(organization.id, member.organizationId))
+    .where(eq(member.userId, senderId))
+    .orderBy(asc(organization.slug))
+  const picked = pickOrganization(memberships, input.organization)
+  const roster = await db
+    .select({ id: user.id, name: user.name, email: user.email })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(eq(member.organizationId, picked.id))
+    .orderBy(asc(user.name))
+  return { organization: picked, resource: null, roster }
+}
+
+/** The columns that place a notice in its organization or on its resource. */
+function placementOf(target: SendTarget) {
+  if (target.resource !== null) {
+    return {
+      organizationId: null,
+      resourceKind: target.resource.kind,
+      resourceId: target.resource.id,
+      resourceName: target.resource.name,
+    }
+  }
+  return { organizationId: target.organization.id }
+}
+
+function organizationOutput(
+  target: Membership | null
+): { slug: string; name: string } | null {
+  if (target === null) return null
+  return { slug: target.slug, name: target.name }
+}
+
+function resourceOutput(
+  resource: NoticeResource | null
+): { kind: NoticeResource["kind"]; name: string } | null {
+  if (resource === null) return null
+  return { kind: resource.kind, name: resource.name }
+}
+
+/** The resource a stored notice is about, if any. */
+function resourceOf(row: {
+  resourceKind: NoticeResource["kind"] | null
+  resourceName: string | null
+}): { kind: NoticeResource["kind"]; name: string } | null {
+  if (row.resourceKind === null || row.resourceName === null) return null
+  return { kind: row.resourceKind, name: row.resourceName }
+}
+
+function timingFields(row: typeof notice.$inferSelect) {
+  return {
+    level: row.level,
+    startsAt: toIsoOrNull(row.startsAt),
+    endsAt: toIsoOrNull(row.endsAt),
+  }
+}
+
 function noticeFields(
   row: typeof notice.$inferSelect,
-  noticeOrganization: { slug: string; name: string },
+  noticeOrganization: { slug: string; name: string } | null,
   referredMessage: string | null
 ) {
   return {
@@ -584,6 +796,8 @@ function noticeFields(
     kind: row.kind,
     refersTo: referredOf(referredMessage),
     organization: noticeOrganization,
+    resource: resourceOf(row),
+    ...timingFields(row),
     wholeOrganization: row.wholeOrganization,
     message: row.message,
     createdAt: toIso(row.createdAt),

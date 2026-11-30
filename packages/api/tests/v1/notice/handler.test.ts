@@ -8,10 +8,12 @@ import {
 } from "bun:test"
 import { NOW, noticeRow, stepArgs } from "@nonete/db/testing"
 import { call, ORPCError } from "@orpc/server"
+import type { z } from "zod"
 import { apiKeyContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { expectErrorCode } from "#tests/fixtures/errors"
 import { noticeHandler } from "#v1/notice/handler"
+import type { noticeInput } from "#v1/notice/input"
 import { noticeRouter } from "#v1/notice/router"
 
 const context = userContext()
@@ -24,16 +26,14 @@ const marta = { id: "user-marta", name: "Marta", email: "marta@acme.test" }
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 
-function sendInput(overrides: {
-  organization?: string
-  to?: string[]
-  expiresInHours?: number
-  dryRun?: boolean
-}) {
+type SendInput = z.infer<typeof noticeInput.send>
+
+function sendInput(overrides: Partial<SendInput>): SendInput {
   return {
     message: "Voy a cambiar el DNS",
     expiresInHours: 24,
     dryRun: false,
+    level: "info",
     ...overrides,
   }
 }
@@ -79,6 +79,7 @@ describe("notice.send", () => {
       id: "notice-1",
       dryRun: false,
       organization: { slug: "acme", name: "Acme" },
+      resource: null,
       wholeOrganization: true,
       recipients: ["Luis", "Marta"],
       expiresAt: new Date(NOW.getTime() + DAY).toISOString(),
@@ -104,7 +105,7 @@ describe("notice.send", () => {
 
     const result = await noticeHandler.send({ context, input: sendInput({}) })
 
-    expect(result.organization.slug).toBe("acme")
+    expect(result.organization?.slug).toBe("acme")
   })
 
   test("named members by email and by name, ignoring case, once each", async () => {
@@ -289,6 +290,10 @@ describe("notice.take", () => {
         kind: "notice",
         refersTo: null,
         organization: { slug: "acme", name: "Acme" },
+        resource: null,
+        level: "info",
+        startsAt: null,
+        endsAt: null,
         wholeOrganization: false,
         message: "Voy a cambiar el DNS",
         createdAt: NOW.toISOString(),
@@ -377,6 +382,10 @@ describe("notice.listSent", () => {
         kind: "notice",
         refersTo: null,
         organization: { slug: "acme", name: "Acme" },
+        resource: null,
+        level: "info",
+        startsAt: null,
+        endsAt: null,
         wholeOrganization: true,
         message: "Voy a cambiar el DNS",
         createdAt: NOW.toISOString(),
@@ -482,6 +491,10 @@ describe("notice.listReceived", () => {
         kind: "notice",
         refersTo: null,
         organization: { slug: "acme", name: "Acme" },
+        resource: null,
+        level: "info",
+        startsAt: null,
+        endsAt: null,
         wholeOrganization: true,
         message: "Voy a cambiar el DNS",
         createdAt: NOW.toISOString(),
@@ -513,6 +526,9 @@ describe("notice.withdraw", () => {
     id: NOTICE_ID,
     kind: "notice",
     organizationId: "org-acme",
+    resourceKind: null,
+    resourceId: null,
+    resourceName: null,
     withdrawnAt: null,
   }
 
@@ -635,6 +651,10 @@ describe("notice.reply", () => {
     senderName: "Luis",
     organizationId: "org-acme",
     organization: { slug: "acme", name: "Acme" },
+    resourceKind: null,
+    resourceId: null,
+    resourceName: null,
+    recipientMembershipId: "member-ana",
     senderMembershipId: "member-luis",
   }
 
@@ -650,6 +670,7 @@ describe("notice.reply", () => {
     expect(result).toEqual({
       id: "notice-r",
       organization: { slug: "acme", name: "Acme" },
+      resource: null,
       recipient: "Luis",
       expiresAt: new Date(NOW.getTime() + 2 * HOUR).toISOString(),
     })
@@ -706,6 +727,187 @@ describe("notice.reply", () => {
     )
     expect(message).toContain("Luis")
     expect(fakeDb.calls("insert")).toEqual([])
+  })
+})
+
+describe("notice.send about a resource", () => {
+  const infra = { id: "group-infra", name: "infra", userId: "user-luis" }
+  const pepe = { id: "user-pepe", name: "Pepe", email: "pepe@casa.test" }
+
+  /** Ana's view of Luis's group: found, its organizations' members, its owner. */
+  function queueGroup(sharing = [ana, marta, pepe, luis]) {
+    fakeDb.queue("query.sshServerGroup.findFirst", infra)
+    fakeDb.queue("select", sharing, [luis])
+  }
+
+  test("reaches everyone who can use it, across organizations, without one", async () => {
+    queueGroup()
+    fakeDb.queue("insert", [{ id: "notice-1" }], undefined)
+
+    const result = await noticeHandler.send({
+      context,
+      input: sendInput({ resource: { kind: "ssh_group", name: "infra" } }),
+    })
+
+    expect(result).toMatchObject({
+      organization: null,
+      resource: { kind: "ssh_group", name: "infra" },
+      wholeOrganization: true,
+      recipients: ["Luis", "Marta", "Pepe"],
+    })
+    const [created] = fakeDb.calls("insert")
+    if (!created) throw new Error("expected the insert")
+    expect(stepArgs(created, "values")[0]).toMatchObject({
+      organizationId: null,
+      resourceKind: "ssh_group",
+      resourceId: "group-infra",
+      resourceName: "infra",
+    })
+  })
+
+  test("named recipients must be among those who can use it", async () => {
+    queueGroup([ana, luis])
+
+    const message = await rejectedMessage(
+      noticeHandler.send({
+        context,
+        input: sendInput({
+          resource: { kind: "ssh_group", name: "infra" },
+          to: ["marta"],
+        }),
+      }),
+      "BAD_REQUEST"
+    )
+    expect(message).toContain("«marta»")
+    expect(fakeDb.calls("insert")).toEqual([])
+  })
+
+  test("a resource the sender can't use is NOT_FOUND and nothing is written", async () => {
+    fakeDb.queue("query.sshServerGroup.findFirst", undefined)
+
+    await expectErrorCode(
+      noticeHandler.send({
+        context,
+        input: sendInput({ resource: { kind: "ssh_group", name: "secreto" } }),
+      }),
+      "NOT_FOUND"
+    )
+    expect(fakeDb.calls("insert")).toEqual([])
+  })
+
+  test("a resource and an organization together are BAD_REQUEST", async () => {
+    await expectErrorCode(
+      noticeHandler.send({
+        context,
+        input: sendInput({
+          organization: "acme",
+          resource: { kind: "ssh_group", name: "infra" },
+        }),
+      }),
+      "BAD_REQUEST"
+    )
+    expect(fakeDb.calls("select")).toEqual([])
+  })
+})
+
+describe("notice.send window and level", () => {
+  test("a window's end is the expiry, and the level is stored", async () => {
+    queueOrganization()
+    fakeDb.queue("insert", [{ id: "notice-1" }], undefined)
+    const startsAt = new Date(NOW.getTime() + 2 * HOUR)
+    const endsAt = new Date(NOW.getTime() + 3 * HOUR)
+
+    const result = await noticeHandler.send({
+      context,
+      input: sendInput({
+        level: "urgent",
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+      }),
+    })
+
+    expect(result.expiresAt).toBe(endsAt.toISOString())
+    const [created] = fakeDb.calls("insert")
+    if (!created) throw new Error("expected the insert")
+    expect(stepArgs(created, "values")[0]).toMatchObject({
+      level: "urgent",
+      startsAt,
+      endsAt,
+      expiresAt: endsAt,
+    })
+  })
+
+  test("an end already past is BAD_REQUEST before reading anything", async () => {
+    await expectErrorCode(
+      noticeHandler.send({
+        context,
+        input: sendInput({
+          endsAt: new Date(NOW.getTime() - HOUR).toISOString(),
+        }),
+      }),
+      "BAD_REQUEST"
+    )
+    expect(fakeDb.calls("select")).toEqual([])
+  })
+})
+
+describe("notice.about", () => {
+  const notice = noticeRow({
+    id: "notice-1",
+    senderId: "user-luis",
+    organizationId: null,
+    resourceKind: "ssh_group",
+    resourceId: "group-infra",
+    resourceName: "infra",
+  })
+
+  test("the notices in force about the resource, most urgent first", async () => {
+    fakeDb.queue("query.sshServerGroup.findFirst", {
+      id: "group-infra",
+      name: "infra",
+      userId: SENDER_ID,
+    })
+    fakeDb.queue("select", [
+      { notice, senderName: "Luis" },
+      {
+        notice: { ...notice, id: "notice-2", level: "urgent" },
+        senderName: "Marta",
+      },
+    ])
+
+    const result = await noticeHandler.about({
+      context,
+      input: { kind: "ssh_group", name: "infra" },
+    })
+
+    expect(result.notices.map((each) => each.id)).toEqual([
+      "notice-2",
+      "notice-1",
+    ])
+    expect(result.notices[1]).toEqual({
+      id: "notice-1",
+      resource: { kind: "ssh_group", name: "infra" },
+      sender: { name: "Luis" },
+      level: "info",
+      startsAt: null,
+      endsAt: null,
+      message: "Voy a cambiar el DNS",
+      createdAt: NOW.toISOString(),
+      expiresAt: new Date(NOW.getTime() + DAY).toISOString(),
+    })
+    expect(fakeDb.calls("update")).toEqual([])
+  })
+
+  test("a resource the caller can't use answers none without reading notices", async () => {
+    fakeDb.queue("query.sshServerGroup.findFirst", undefined)
+
+    const result = await noticeHandler.about({
+      context,
+      input: { kind: "ssh_group", name: "otro" },
+    })
+
+    expect(result).toEqual({ notices: [] })
+    expect(fakeDb.calls("select")).toEqual([])
   })
 })
 
