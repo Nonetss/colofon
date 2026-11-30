@@ -10,6 +10,7 @@ import {
 } from "#shared/organizations/shares"
 import { toIso } from "#shared/procedures/dates"
 import { assertFound } from "#shared/procedures/not-found"
+import { liveNotifier } from "#v1/live/notifier/notifier"
 import type { mcpServerInput } from "#v1/mcp-server/input"
 import type { mcpServerOutput } from "#v1/mcp-server/output"
 import {
@@ -25,7 +26,12 @@ import {
   type Caller,
   usableServers,
 } from "#v1/mcp-server/store/access"
-import { readStoredServers, replaceServers } from "#v1/mcp-server/store/servers"
+import {
+  publishServerChange,
+  readStoredServers,
+  replaceServers,
+  serverTarget,
+} from "#v1/mcp-server/store/servers"
 
 // The admin's hosted MCP servers: the configuration they edit as JSON, the
 // state the runner reports, their shares, and the servers any caller can use
@@ -207,6 +213,10 @@ export const mcpServerHandler = {
     if (memberships.length !== wanted.length)
       throw errors.NOT_FOUND({ message: "Organización no encontrada" })
     await assertSharedNameFree(current.name, wanted, current.id)
+    // Members of an organization left out lose it: read them first.
+    const before = await liveNotifier().audience([
+      serverTarget(userId, current.id),
+    ])
     await db.transaction(async (tx) => {
       await tx
         .delete(mcpServerShare)
@@ -219,6 +229,7 @@ export const mcpServerHandler = {
         }))
       )
     })
+    publishServerChange(userId, [current.id], before)
     return { id: current.id, organizations: organizationsOf(memberships) }
   },
 
@@ -230,7 +241,8 @@ export const mcpServerHandler = {
     input: z.infer<typeof mcpServerInput.restart>
   }) {
     assertEnabled()
-    const current = await findOwned(callerOf(context).id, input.id)
+    const userId = callerOf(context).id
+    const current = await findOwned(userId, input.id)
     try {
       await runner().stop(current.id)
     } catch (error) {
@@ -239,6 +251,8 @@ export const mcpServerHandler = {
       }
       throw error
     }
+    // Its state changes for everyone who sees it.
+    publishServerChange(userId, [current.id])
     return { id: current.id, success: true }
   },
 

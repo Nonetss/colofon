@@ -13,6 +13,7 @@ import {
 } from "#shared/organizations/shares"
 import { toIso, toIsoOrNull } from "#shared/procedures/dates"
 import { assertFound } from "#shared/procedures/not-found"
+import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
 import {
   credentialChangeOf,
   insertCredential,
@@ -59,7 +60,8 @@ import {
 // read is refused before anything is stored; refreshing a downloaded one
 // keeps the stored document when the download fails. The
 // credential's token, value or password goes in encrypted and never comes
-// out.
+// out. Every write that succeeds is pushed to the open pages of everyone
+// who sees the API.
 
 type ApiOutput = z.infer<typeof openApiOutput.api>
 
@@ -156,6 +158,27 @@ async function assertNameFree(
   }
 }
 
+/** The live target of `userId`'s API `id`. */
+export function apiTarget(userId: string, id: string): LiveTarget {
+  return { kind: "api", id, ownerId: userId }
+}
+
+/**
+ * Tells the API's owner and the members of its organizations, plus `users`
+ * (who saw it before the write), that their APIs changed.
+ */
+export function publishApiChange(
+  userId: string,
+  id: string,
+  users?: string[]
+): void {
+  liveNotifier().publish({
+    users,
+    targets: [apiTarget(userId, id)],
+    topics: ["apis"],
+  })
+}
+
 function writtenRow(row: OpenApi | undefined): OpenApi {
   if (row) return row
   throw errors.INTERNAL_SERVER_ERROR({ message: "API write returned no row" })
@@ -169,7 +192,7 @@ export async function createApi(
   await assertNameFree(userId, input.name, null)
   const secret = input.credential
   const { read, text, specUrl } = await newDocument(input, options)
-  return await db.transaction(async (tx) => {
+  const created = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(openApi)
       .values({
@@ -189,6 +212,8 @@ export async function createApi(
     if (secret === null) return toApi(api, null, [])
     return toApi(api, await insertCredential(tx, api, secret), [])
   })
+  publishApiChange(userId, created.id)
+  return created
 }
 
 export async function updateApi(
@@ -213,7 +238,7 @@ export async function updateApi(
     secretAfter(change),
     options
   )
-  return await db.transaction(async (tx) => {
+  const updated = await db.transaction(async (tx) => {
     const [row] = await tx
       .update(openApi)
       .set({
@@ -246,6 +271,8 @@ export async function updateApi(
     )
     return toApi(api, credential, organizations)
   })
+  publishApiChange(userId, updated.id)
+  return updated
 }
 
 export async function refreshApi(
@@ -272,11 +299,13 @@ export async function refreshApi(
     .set(refreshedColumns(fetched, current))
     .where(and(eq(openApi.id, current.id), eq(openApi.userId, userId)))
     .returning()
-  return toApi(
+  const refreshed = toApi(
     writtenRow(row),
     current.credential,
     organizationsOf(current.shares)
   )
+  publishApiChange(userId, refreshed.id)
+  return refreshed
 }
 
 /** The text of one of `userId`'s written documents. */
@@ -297,11 +326,14 @@ export async function deleteApi(
   userId: string,
   input: z.infer<typeof openApiInput.delete>
 ) {
+  // Its shares go with it: who saw it is read first.
+  const before = await liveNotifier().audience([apiTarget(userId, input.id)])
   const [row] = await db
     .delete(openApi)
     .where(and(eq(openApi.id, input.id), eq(openApi.userId, userId)))
     .returning({ id: openApi.id })
   const deleted = assertFound(row, NOT_FOUND)
+  liveNotifier().publish({ users: [userId, ...before], topics: ["apis"] })
   return { id: deleted.id, success: true }
 }
 

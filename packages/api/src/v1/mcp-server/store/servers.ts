@@ -1,6 +1,7 @@
 import { db } from "@nonete/db"
 import { type McpServer, mcpServer } from "@nonete/db/schema"
 import { and, eq, inArray } from "drizzle-orm"
+import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
 import { type RunnerClient, revisionOf } from "#v1/mcp-server/runner/client"
 import {
   type ConfigReading,
@@ -10,7 +11,8 @@ import {
 
 // Reading and replacing an admin's hosted configuration, for the profile's
 // procedures and the MCP's configuration tools alike: the same validation,
-// one transaction for the whole set and a stop for what it removes.
+// one transaction for the whole set and a stop for what it removes. What
+// changes is pushed to the open pages of everyone who sees those servers.
 
 export type SaveOutcome =
   | {
@@ -21,6 +23,27 @@ export type SaveOutcome =
       removed: string[]
     }
   | { ok: false; problem: string }
+
+/** The live target of one of `userId`'s servers. */
+export function serverTarget(userId: string, id: string): LiveTarget {
+  return { kind: "mcp_server", id, ownerId: userId }
+}
+
+/**
+ * Tells the servers' owner, the members of their organizations and `users`
+ * (who saw them before the write) that the hosted servers changed.
+ */
+export function publishServerChange(
+  userId: string,
+  ids: string[],
+  users: string[] = []
+): void {
+  liveNotifier().publish({
+    users: [userId, ...users],
+    targets: ids.map((id) => serverTarget(userId, id)),
+    topics: ["mcp-servers"],
+  })
+}
 
 function configuredOf(row: McpServer): ConfiguredServer {
   return { name: row.name, command: row.command, args: row.args, env: row.env }
@@ -80,8 +103,13 @@ export async function replaceServers({
   const byName = new Map(existing.map((row) => [row.name, row]))
   const wanted = new Set(servers.map((server) => server.name))
   const removed = existing.filter((row) => !wanted.has(row.name))
+  // The removed servers' shares go with them: who saw them is read first.
+  const before = await liveNotifier().audience(
+    removed.map((row) => serverTarget(userId, row.id))
+  )
   const added: string[] = []
   const changed: string[] = []
+  const changedIds: string[] = []
   await db.transaction(async (tx) => {
     if (removed.length > 0) {
       await tx.delete(mcpServer).where(
@@ -107,12 +135,17 @@ export async function replaceServers({
         .set({ command: server.command, args: server.args, env: server.env })
         .where(and(eq(mcpServer.id, current.id), eq(mcpServer.userId, userId)))
       changed.push(server.name)
+      changedIds.push(current.id)
     }
   })
   await stopQuietly(
     runner,
     removed.map((row) => row.id)
   )
+  // A new server isn't shared yet: its owner, always told, is its audience.
+  if (added.length > 0 || changed.length > 0 || removed.length > 0) {
+    publishServerChange(userId, changedIds, before)
+  }
   return {
     ok: true,
     servers,

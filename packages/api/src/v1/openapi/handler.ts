@@ -11,6 +11,7 @@ import {
 } from "#shared/organizations/shares"
 import { assertFound } from "#shared/procedures/not-found"
 import { requireUserId } from "#shared/procedures/session"
+import { liveNotifier } from "#v1/live/notifier/notifier"
 import { countsAsReading, operationsOf } from "#v1/openapi/document/operations"
 import {
   DEFAULT_DOWNLOAD_OPTIONS,
@@ -25,10 +26,12 @@ import {
   usableApiById,
 } from "#v1/openapi/store/access"
 import {
+  apiTarget,
   createApi,
   deleteApi,
   documentOfApi,
   findOwned,
+  publishApiChange,
   refreshApi,
   toApi,
   toSharedApi,
@@ -167,6 +170,10 @@ export const openApiHandler = {
     if (memberships.length !== wanted.length)
       throw errors.NOT_FOUND({ message: "Organización no encontrada" })
     await assertSharedApiNameFree(current.name, wanted, current.id)
+    // Members of an organization left out lose it: read them first.
+    const before = await liveNotifier().audience([
+      apiTarget(userId, current.id),
+    ])
     await db.transaction(async (tx) => {
       await tx.delete(openApiShare).where(eq(openApiShare.apiId, current.id))
       if (wanted.length === 0) return
@@ -177,6 +184,7 @@ export const openApiHandler = {
         }))
       )
     })
+    publishApiChange(userId, current.id, before)
     return toApi(current, current.credential, organizationsOf(memberships))
   },
 }

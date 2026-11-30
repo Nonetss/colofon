@@ -31,6 +31,7 @@ import {
 import { toIso, toIsoOrNull } from "#shared/procedures/dates"
 import { assertFound } from "#shared/procedures/not-found"
 import { requireUserId } from "#shared/procedures/session"
+import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
 import {
   assertSharedNameFree,
   type SharedSecret,
@@ -44,6 +45,8 @@ import { sshServerHandler } from "#v1/ssh-server/handler"
 // secret reads as not found, and a member of an organization a secret is
 // shared with only lists it (`access/sharing.ts`). Values go in encrypted and never
 // come out; the MCP's `request` tool (`request/`) is the only reader of them.
+// Every write that succeeds is pushed to the open pages of everyone who sees
+// the secret.
 
 type SecretOutput = z.infer<typeof secretOutput.secret>
 type SharedSecretOutput = z.infer<typeof secretOutput.list>["shared"][number]
@@ -197,6 +200,22 @@ function replacedFields(
   }
 }
 
+function secretTarget(userId: string, id: string): LiveTarget {
+  return { kind: "secret", id, ownerId: userId }
+}
+
+/**
+ * Tells the secret's owner and the members of its organizations, plus
+ * `users` (who saw it before the write), that their secrets changed.
+ */
+function publishSecretChange(userId: string, id: string, users?: string[]) {
+  liveNotifier().publish({
+    users,
+    targets: [secretTarget(userId, id)],
+    topics: ["secrets"],
+  })
+}
+
 function insertedRow(row: Secret | undefined): Secret {
   if (row) return row
   throw errors.INTERNAL_SERVER_ERROR({
@@ -253,7 +272,9 @@ export const secretHandler = {
         allowInBody: input.allowInBody,
       })
       .returning()
-    return toSecret(insertedRow(row), [])
+    const created = insertedRow(row)
+    publishSecretChange(userId, created.id)
+    return toSecret(created, [])
   },
 
   async update({
@@ -295,7 +316,9 @@ export const secretHandler = {
       })
       .where(and(eq(secret.id, current.id), eq(secret.userId, userId)))
       .returning()
-    return toSecret(insertedRow(row), organizations)
+    const updated = insertedRow(row)
+    publishSecretChange(userId, updated.id)
+    return toSecret(updated, organizations)
   },
 
   async delete({
@@ -307,11 +330,16 @@ export const secretHandler = {
   }) {
     assertSecretsEnabled()
     const userId = requireUserId(context)
+    // Its shares go with it: who saw it is read first.
+    const before = await liveNotifier().audience([
+      secretTarget(userId, input.id),
+    ])
     const [row] = await db
       .delete(secret)
       .where(and(eq(secret.id, input.id), eq(secret.userId, userId)))
       .returning({ id: secret.id })
     const deleted = assertFound(row, NOT_FOUND)
+    liveNotifier().publish({ users: [userId, ...before], topics: ["secrets"] })
     return { id: deleted.id, success: true }
   },
 
@@ -330,6 +358,10 @@ export const secretHandler = {
     if (memberships.length !== wanted.length)
       throw errors.NOT_FOUND({ message: "Organización no encontrada" })
     await assertSharedNameFree(current.name, wanted, current.id)
+    // Members of an organization left out lose it: read them first.
+    const before = await liveNotifier().audience([
+      secretTarget(userId, current.id),
+    ])
     await db.transaction(async (tx) => {
       await tx.delete(secretShare).where(eq(secretShare.secretId, current.id))
       if (wanted.length === 0) return
@@ -340,6 +372,7 @@ export const secretHandler = {
         }))
       )
     })
+    publishSecretChange(userId, current.id, before)
     return toSecret(current, organizationsOf(memberships))
   },
 
