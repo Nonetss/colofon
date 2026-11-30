@@ -54,3 +54,9 @@ mock.module("@nonete/db", () => ({
 
 const { testEnv } = await import("#tests/fixtures/env")
 mock.module("@nonete/env/server", () => ({ env: testEnv }))
+
+// Handlers publish live changes through a bound notifier; the recording one
+// keeps audience queries off the fake database's queue.
+const { bindLiveNotifier } = await import("#v1/live/notifier/notifier")
+const { recordingLiveNotifier } = await import("#tests/fixtures/live")
+bindLiveNotifier(recordingLiveNotifier)

@@ -10,6 +10,7 @@ import { docsRouter } from "#v1/docs/router"
 import { entityIconRouter } from "#v1/entity-icon/router"
 import { gitCredentialRouter } from "#v1/git-credential/router"
 import { healthRouter } from "#v1/health/router"
+import { liveRouter } from "#v1/live/router"
 import { mcpServerRouter } from "#v1/mcp-server/router"
 import { myOrganizationRouter } from "#v1/my-organization/router"
 import { noticeRouter } from "#v1/notice/router"
@@ -51,6 +52,7 @@ export const appRouter = {
   sshGroup: sshGroupRouter,
   openApi: openApiRouter,
   notice: noticeRouter,
+  live: liveRouter,
 }
 export type AppRouter = typeof appRouter
 export type AppRouterClient = RouterClient<typeof appRouter>
