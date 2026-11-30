@@ -28,8 +28,8 @@ The topics SHALL be `notices`, `ssh`, `apis`, `secrets`, `repositories`, `mcp-se
 
 #### Scenario: Without a session
 
-- **WHEN** a request without a session, or with an API key, opens the stream
-- **THEN** it SHALL be refused with `UNAUTHORIZED`
+- **WHEN** a request without a session opens the stream
+- **THEN** it SHALL be refused with `UNAUTHORIZED`, and one with an API key with `FORBIDDEN`
 
 ### Requirement: Notice changes reach sender and recipients
 
