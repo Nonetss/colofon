@@ -6,25 +6,20 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { NoticeList } from "@/features/profile/notices/components/notice-list"
 import { NoticeMessage } from "@/features/profile/notices/components/notice-message"
 import { NoticeMessageDialog } from "@/features/profile/notices/components/notice-message-dialog"
+import { NoticeMeta } from "@/features/profile/notices/components/notice-meta"
 import { NoticeStateTag } from "@/features/profile/notices/components/notice-state-tag"
 import { noticesEmpty } from "@/features/profile/notices/components/notices-empty"
 import {
   useNoticeReply,
   useReceivedNotices,
 } from "@/features/profile/notices/hooks/use-notices"
+import { placeLabel } from "@/features/profile/notices/model/notice-labels"
 import {
   noticeQuote,
   noticeState,
 } from "@/features/profile/notices/model/notice-state"
 import type { ReceivedNotice } from "@/features/profile/notices/model/types"
 import { formatDateTime } from "@/lib/format/date-time"
-
-function audienceLabel(notice: ReceivedNotice): string {
-  if (notice.wholeOrganization) {
-    return `${notice.organization.name} · Toda la organización`
-  }
-  return notice.organization.name
-}
 
 /** Who sent it, and what kind of notice it is. */
 function headline(notice: ReceivedNotice): string {
@@ -48,6 +43,11 @@ function ReceivedNoticeCard({
     <Card className="w-full gap-4 py-4">
       <CardHeader className="flex flex-col gap-1 px-4">
         <Text variant="title">{headline(notice)}</Text>
+        <NoticeMeta
+          level={notice.level}
+          startsAt={notice.startsAt}
+          endsAt={notice.endsAt}
+        />
         {notice.kind === "reply" && (
           <Text variant="meta-sm" tone="muted">
             A tu aviso {noticeQuote(notice.refersTo)}
@@ -61,7 +61,7 @@ function ReceivedNoticeCard({
       )}
       <CardFooter className="flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 pt-3!">
         <Text variant="meta-sm" tone="muted" className="mr-auto">
-          {audienceLabel(notice)} · {formatDateTime(notice.createdAt)}
+          {placeLabel(notice)} · {formatDateTime(notice.createdAt)}
         </Text>
         <NoticeStateTag
           state={noticeState(notice, now)}

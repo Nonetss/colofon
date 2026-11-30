@@ -6,12 +6,14 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { NoticeList } from "@/features/profile/notices/components/notice-list"
 import { NoticeMessage } from "@/features/profile/notices/components/notice-message"
 import { NoticeMessageDialog } from "@/features/profile/notices/components/notice-message-dialog"
+import { NoticeMeta } from "@/features/profile/notices/components/notice-meta"
 import { NoticeStateTag } from "@/features/profile/notices/components/notice-state-tag"
 import { noticesEmpty } from "@/features/profile/notices/components/notices-empty"
 import {
   useNoticeWithdraw,
   useSentNotices,
 } from "@/features/profile/notices/hooks/use-notices"
+import { placeLabel } from "@/features/profile/notices/model/notice-labels"
 import {
   isExpired,
   noticeQuote,
@@ -19,13 +21,6 @@ import {
 } from "@/features/profile/notices/model/notice-state"
 import type { SentNotice } from "@/features/profile/notices/model/types"
 import { formatDateTime } from "@/lib/format/date-time"
-
-function audienceLabel(notice: SentNotice): string {
-  if (notice.wholeOrganization) {
-    return `${notice.organization.name} · Toda la organización`
-  }
-  return notice.organization.name
-}
 
 function expiryLabel(notice: SentNotice, now: Date): string {
   if (notice.withdrawnAt !== null) {
@@ -47,6 +42,11 @@ function SentNoticeCard({
   return (
     <Card className="w-full gap-4 py-4">
       <CardHeader className="flex flex-col gap-1 px-4">
+        <NoticeMeta
+          level={notice.level}
+          startsAt={notice.startsAt}
+          endsAt={notice.endsAt}
+        />
         {notice.kind === "reply" && (
           <Text variant="meta-sm" tone="muted">
             Respuesta a {noticeQuote(notice.refersTo)}
@@ -84,7 +84,7 @@ function SentNoticeCard({
       </CardContent>
       <CardFooter className="flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 pt-3!">
         <Text variant="meta-sm" tone="muted" className="mr-auto">
-          {audienceLabel(notice)}
+          {placeLabel(notice)}
         </Text>
         <Text variant="meta-sm" tone="muted">
           {formatDateTime(notice.createdAt)}
