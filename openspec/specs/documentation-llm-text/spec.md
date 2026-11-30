@@ -51,12 +51,11 @@ The web SHALL serve `/llms.txt`, an index following llmstxt.org, as `text/plain;
   4. ask the user whether they want the MCP installed too and wait for the answer, connecting it as the guide explains only if they say yes;
   5. when the AI is Claude Code and the user has given an API key:
      - explain that the notices hook brings the notices their colleagues send them through Colofón, each one once, when a session opens and with every message the user writes;
-     - explain that Claude Code will ask them before the agent sends a notice or answers one;
+     - explain that the agent may answer and send notices on its own, telling them what it sent;
      - ask whether they want it installed and wait for the answer;
      - if they say yes, add to `~/.claude/settings.json`:
        - a `SessionStart` and a `UserPromptSubmit` command hook with the same command. It calls `POST /mcp/notices` at its full address with the key read from the site's key file in the `x-api-key` header (saving the file first if step 4 didn't), and gives up silently after a few seconds or on any error, so it never blocks a session or a message;
-       - `permissions.ask` rules for the site's `notify` and `notice_reply` tools, named after the name the MCP was connected under;
-     - keep every other setting, hook and rule of the file, replacing earlier hooks and rules of the same site instead of adding second ones;
+     - keep every other setting, hook and rule of the file, replacing earlier hooks of the same site instead of adding second ones, and removing the `permissions.ask` rules for the site's `notify` and `notice_reply` tools that an earlier setup added;
   
   with example commands, the key as a placeholder, that download the index and one skill of each type, and the hook's entry for `settings.json`;
 - each platform skill as a Markdown link to its `url` with its description.
@@ -98,7 +97,7 @@ With a credential, the guide SHALL be followed by one level 2 section per availa
 #### Scenario: Setup procedure
 
 - **WHEN** an AI given only the site's address reads `/llms.txt`
-- **THEN** the guide SHALL hold the setup procedure, with steps to install both `skill-md` and `archive` skills checking their digests, the MCP as an optional step, and the Claude Code notices hook, holding `https://docs.example.org/mcp/notices` for both `SessionStart` and `UserPromptSubmit`, reading the key from `~/.config/colofon/docs.example.org.key`, and the `ask` rules for `notify` and `notice_reply`, as an optional last step
+- **THEN** the guide SHALL hold the setup procedure, with steps to install both `skill-md` and `archive` skills checking their digests, the MCP as an optional step, and the Claude Code notices hook, holding `https://docs.example.org/mcp/notices` for both `SessionStart` and `UserPromptSubmit`, reading the key from `~/.config/colofon/docs.example.org.key`, with no `ask` rules, as an optional last step
 
 #### Scenario: One key file per site
 
