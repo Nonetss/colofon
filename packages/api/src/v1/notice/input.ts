@@ -109,4 +109,5 @@ export const noticeInput = {
   about: resource,
   listSent: z.object(page),
   listReceived: z.object(page),
+  listConversations: z.object(page),
 }

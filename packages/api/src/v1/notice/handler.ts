@@ -828,7 +828,8 @@ function timingFields(row: typeof notice.$inferSelect) {
   }
 }
 
-function noticeFields(
+/** The fields every listed notice shares, from its row. */
+export function noticeFields(
   row: typeof notice.$inferSelect,
   noticeOrganization: { slug: string; name: string } | null,
   referredMessage: string | null
@@ -853,7 +854,8 @@ function referredOf(message: string | null): { message: string } | null {
   return { message }
 }
 
-function cutoff(): Date {
+/** The oldest creation time the history keeps. */
+export function cutoff(): Date {
   return new Date(Date.now() - NOTICE_HISTORY_DAYS * DAY_MS)
 }
 

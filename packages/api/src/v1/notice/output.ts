@@ -102,6 +102,41 @@ const receivedNotice = z.object({
     .describe("When one of the caller's agents received it; null until then"),
 })
 
+const conversationMessage = z.object({
+  ...noticeFields,
+  withdrawnAt,
+  mine: z.boolean().describe("The caller sent it"),
+  sender: z.object({ name: z.string() }),
+  takenAt: z
+    .string()
+    .nullable()
+    .describe(
+      "When one of the caller's agents received it; null until then, and for the caller's own"
+    ),
+  recipients: z
+    .array(
+      z.object({
+        name: z.string(),
+        email: z.string(),
+        takenAt: z.string().nullable(),
+      })
+    )
+    .describe("For the caller's own, each recipient by name; empty otherwise"),
+})
+
+const conversation = z.object({
+  id: z.string().describe("The id of its first message"),
+  organization: organization.nullable(),
+  resource: resource.nullable(),
+  wholeOrganization: z
+    .boolean()
+    .describe("Its first message went to the whole organization or audience"),
+  lastActivityAt: z.string().describe("When its latest message was sent"),
+  messages: z
+    .array(conversationMessage)
+    .describe("Those the caller sent or received, oldest first"),
+})
+
 export const noticeOutput = {
   send: z.object({
     id: z.string().nullable().describe("Null on a dry run"),
@@ -147,9 +182,16 @@ export const noticeOutput = {
     notices: z.array(receivedNotice),
     nextCursor: z.string().nullable(),
   }),
+  listConversations: z.object({
+    conversations: z
+      .array(conversation)
+      .describe("The most recently active first"),
+    nextCursor: z.string().nullable(),
+  }),
   purge: z.object({ deleted: z.number().int() }),
 }
 
 export type TakenNotice = z.infer<typeof takenNotice>
 export type NoticeKind = z.infer<typeof noticeKind>
 export type AboutNotice = z.infer<typeof aboutNotice>
+export type ConversationMessage = z.infer<typeof conversationMessage>

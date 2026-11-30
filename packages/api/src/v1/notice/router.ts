@@ -5,6 +5,7 @@ import {
   protectedProcedure,
   sessionProcedure,
 } from "#index"
+import { noticeConversationsHandler } from "#v1/notice/conversations/handler"
 import { noticeHandler } from "#v1/notice/handler"
 import { noticeInput } from "#v1/notice/input"
 import { noticeOutput } from "#v1/notice/output"
@@ -115,6 +116,22 @@ export const noticeRouter = {
     .output(noticeOutput.listReceived)
     .handler(({ context, input }) =>
       noticeHandler.listReceived({ context, input })
+    ),
+
+  listConversations: sessionProcedure
+    .meta(
+      openapi({
+        summary: "List the caller's notice conversations",
+        description:
+          "Returns the caller's conversations of the last 30 days, the most recently active first: each a notice with the replies and withdrawals that refer back to it, as far as the caller sent or received them, oldest first. Each message says whether the caller sent it, with its recipients and when they received it, or when the caller's agents received it. Reading marks nothing received. Only from a browser session.",
+        tags,
+        method: "GET",
+      })
+    )
+    .input(noticeInput.listConversations)
+    .output(noticeOutput.listConversations)
+    .handler(({ context, input }) =>
+      noticeConversationsHandler.list({ context, input })
     ),
 
   // The handler key `v1.notice.purge` is stored in cron_job: never rename it.
