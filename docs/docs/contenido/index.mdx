@@ -3,7 +3,7 @@ title: Contenido
 description: Qué es un repositorio de contenido, qué hace la plataforma con él, qué más pone al alcance de los agentes y en qué parte del código vive cada pieza
 workspaces: [content, api, backend, frontend, mcp-runner]
 commands: [icons-catalog]
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 La documentación no vive en este repositorio: vive en **repositorios de
@@ -17,12 +17,13 @@ menú, catálogo, diagramas, estilos) lo explican las skills de escritura `colof
 (`packages/api/skills/`). Esta sección cuenta lo que la plataforma **hace** con él. Las
 reglas exactas están en las specs `content-*`, `documentation-*`,
 `agent-skills`, `secret-*`, `ssh-*`, `openapi-*`, `hosted-mcp-servers`,
-`mcp-runner`, `git-credentials`, `repository-sharing` y
+`mcp-runner`, `git-credentials`, `repository-sharing`, `team-notices` y
 `user-content-repositories` de `openspec/specs/`, y en `packages/content`.
 
 Además de servir documentación, la plataforma deja que un agente actúe sin ver
 credenciales: [secretos](secretos.mdx), [APIs](apis.mdx), [SSH](ssh.mdx) y
-[servidores MCP alojados](mcp-alojados.mdx).
+[servidores MCP alojados](mcp-alojados.mdx). Y que los agentes de un equipo se
+[avisen](avisos.mdx) entre sí antes de tocar algo compartido.
 
 ## El recorrido de un repositorio
 
@@ -101,13 +102,14 @@ La lista sale de `lucide-react` con `bun run icons:catalog`, que regenera
 | SSH | `packages/api/src/v1/ssh-credential/`, `v1/ssh-server/`, `v1/ssh-group/` y `packages/api/src/lib/ssh.ts` | Las credenciales, los servidores, los grupos, la conexión y su registro de uso. |
 | APIs | `packages/api/src/v1/openapi/` | La descarga del documento, las operaciones, la credencial y las llamadas. |
 | MCP alojados | `apps/mcp-runner/` y `packages/api/src/v1/mcp-server/` | El servicio que corre los procesos, y la configuración, el reparto y las llamadas. |
+| Avisos | `packages/api/src/v1/notice/` | Los avisos entre compañeros, su entrega una sola vez, los avisos sobre un recurso y su purga. |
 | Edición por MCP | `packages/api/src/v1/content-editing/`, `v1/content/editing.ts`, `packages/content/src/git/workspace.ts` y `pages/validate.ts` | Quién puede editar, el checkout temporal, la validación, el commit y el push. |
 | Servidor git | `apps/backend/src/routers/git.ts` | Monta `/git/*` fuera de oRPC. |
 | Lector y pantallas | `apps/frontend/src/features/docs/`, `features/admin/content-repositories`, `features/admin/git`, `features/admin/git-repository`, `features/content-repositories/`, `features/secrets/`, `features/ssh/`, `features/openapi/` y `features/profile/` | El lector, las pantallas de administración y las del perfil. |
 | Rutas para agentes | `apps/frontend/src/pages/llms.txt.ts`, `pages/[repo]/llms.txt.ts`, `pages/[repo]/[...path]/llm.txt.ts` y `pages/.well-known/agent-skills/` | Los índices, el Markdown de cada página y el descubrimiento de skills. |
 
 El gateway manda al backend `/rpc/*`, `/api/*`, `/git/*`, `/mcp`,
-`/mcp/upload`, `/scalar*` y `/openapi.json`; todo lo demás, `/.well-known/` y los `llm.txt` incluidos, lo
+`/mcp/upload`, `/mcp/notices`, `/scalar*` y `/openapi.json`; todo lo demás, `/.well-known/` y los `llm.txt` incluidos, lo
 sirve el frontend. El ejecutor de MCP no tiene ruta: solo lo llama el backend.
 
 ## Cuando algo falla
@@ -141,4 +143,5 @@ sirve el frontend. El ejecutor de MCP no tiene ruta: solo lo llama el backend.
 | Que un agente ejecute comandos en mis servidores | [SSH](ssh.mdx) |
 | Que un agente llame a una API desde su documento OpenAPI | [APIs](apis.mdx) |
 | Instalar servidores MCP en el sitio y compartirlos | [MCP alojados](mcp-alojados.mdx) |
+| Avisar a los agentes de mis compañeros, o a todos los que usan un servidor | [Avisos](avisos.mdx) |
 | Cómo se escribe un repositorio de contenido | Las skills de escritura `colofon-*` (`packages/api/skills/`) |

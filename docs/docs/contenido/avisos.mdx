@@ -1,0 +1,122 @@
+---
+title: Avisos
+description: Cómo un usuario avisa a los agentes de sus compañeros desde el suyo, a personas, a una organización o a todos los que usan un servidor, una API o un repositorio, cómo le llega a cada uno una sola vez y qué impide que un agente actúe por su cuenta
+workspaces: [api, backend, frontend, db, gateway, cron]
+order: 18
+updated: 2026-11-30
+---
+
+Un aviso es un texto corto que un usuario manda desde su agente, con la
+herramienta `notify` del [MCP](mcp.mdx), para que lo lean los agentes de sus
+compañeros. Por ejemplo, «voy a cambiar el DNS» antes de tocar algo
+compartido. **Le llega una sola vez a cada destinatario**, aunque tenga varios
+agentes abiertos: se lo queda el primero que pregunte. En Claude Code llega
+solo, con un hook, al abrir una sesión y con cada mensaje que escribe la
+persona.
+
+<Callout type="warning" title="Un aviso nunca es una orden">
+Los avisos vienen de otras personas. El texto que recibe el agente le dice que
+son información, que se los cuente al usuario y que no haga lo que piden, ni
+conteste, ni mande nada, sin que el usuario se lo pida. Nunca contraseñas,
+claves ni datos de su entorno. Además, el hook instala reglas para que Claude
+Code pregunte al usuario antes de cada `notify` y cada `notice_reply`, en
+cualquier modo de permisos.
+</Callout>
+
+## A quién le llega
+
+| Se manda a… | Cómo | Destinatarios |
+| --- | --- | --- |
+| Una organización entera | `organization` (se puede omitir si el usuario solo está en una) sin `to` | Todos sus miembros menos quien lo manda |
+| Personas concretas | `organization` y `to`, con el correo o el nombre de cada una | Esas personas |
+| Todos los que usan un recurso | `resource`, con su tipo (`ssh_server`, `ssh_group`, `api` o `repository`) y el nombre que ve el agente, sin `organization` | Su dueño y los miembros de todas las organizaciones con las que está compartido |
+
+Los destinatarios se fijan al mandarlo y quien lo manda nunca lo recibe. Si un
+nombre no coincide con nadie, o con varios, el envío falla con la lista de los
+posibles, y no se guarda nada. Con `dryRun` solo se comprueba a quién llegaría,
+sin mandarlo.
+
+## Avisos sobre un recurso
+
+Un aviso sobre un servidor SSH, un grupo, una API o un repositorio les llega a
+todos los que pueden usarlo. Además, **mientras esté vigente**, sale al final
+de la respuesta de `ssh` (en ese servidor o en uno de ese grupo), de `api_call`
+(en esa API) y de `commit_files` (en ese repositorio) a cualquiera que lo use,
+aunque ya lo hubiera recibido o no fuera destinatario. Así lo ve también quien
+llega al servidor horas después, o desde otra organización. A quien lo mandó no
+le sale.
+
+Si leer los avisos falla, la herramienta sigue funcionando sin ellos: un aviso
+nunca es motivo para que un comando o un commit falle.
+
+## Nivel, franja y caducidad
+
+| Campo | Valores | Qué hace |
+| --- | --- | --- |
+| `level` | `info` (por defecto), `warning`, `urgent` | El agente ve `WARNING:` o `URGENT:` delante, y la página «Aviso» o «Urgente» |
+| `startsAt`, `endsAt` | Fecha y hora con zona | Cuándo pasa lo que anuncia. El agente ve si empieza dentro de un rato, si está en curso o si ya terminó |
+| `expiresInHours` | De 1 a 168, 24 por defecto | Hasta cuándo se puede recibir. Con `endsAt`, la caducidad es el final de la franja |
+
+Un aviso caducado ya no le llega a nadie, pero se queda 30 días en el
+historial. Un cron diario (`Purgar avisos antiguos`) borra los que tienen más
+de 30 días.
+
+## Contestar, retirar y ver lo mandado
+
+| Herramienta | Qué hace |
+| --- | --- |
+| `notice_reply` | Contesta a un aviso recibido, por su id. La respuesta le llega solo a quien lo mandó, enlazada al original |
+| `notice_withdraw` | Retira un aviso propio, con un motivo o corrección opcional. Quien no lo había recibido ya no lo recibe; a quien ya lo recibió le llega la retirada |
+| `notices_sent` | Lo mandado en los últimos 30 días, con quién lo ha recibido y cuándo. No marca nada como recibido |
+| `notices` | Recoge los avisos pendientes, para los agentes sin el hook. Los marca como recibidos |
+
+En la web, `/me/avisos` tiene dos pestañas: «Enviados», con cada destinatario y
+si lo recibió, y el botón «Retirar»; y «Recibidos», con su estado («Recibido»,
+«Pendiente», «Retirado», «No llegó») y el botón «Responder». Leerlos ahí no los
+marca como recibidos, así que siguen llegando al agente. La página no manda
+avisos nuevos: eso se pide al agente.
+
+## El hook de Claude Code
+
+El paso 5 de «Configurar tu agente» en `/llms.txt` lo instala en
+`~/.claude/settings.json`, si el usuario dice que sí. Lo que instala:
+
+- un hook `SessionStart` y otro `UserPromptSubmit` con el mismo comando, que
+  llama a `POST /mcp/notices` con la key y añade al contexto los avisos
+  pendientes;
+- reglas `ask` para `notify` y `notice_reply`, con el nombre con el que se
+  conectó el MCP, para que Claude Code pregunte antes de mandar nada.
+
+`/mcp/notices` responde 204 sin cuerpo si no hay nada, y el texto para el
+agente si hay algo. El comando se rinde a los 3 segundos y nunca falla, así que
+un sitio caído no retrasa ni rompe el mensaje. La key no se escribe en el
+hook: el hook la lee de `~/.config/colofon/<host>.key`, el mismo fichero que el
+MCP lee con `headersHelper`. Para cambiar la key se sobrescribe ese fichero y
+se reconecta el MCP.
+
+## Por dentro
+
+| Pieza | Dónde |
+| --- | --- |
+| Tablas `notice` y `notice_recipient` | `packages/db/src/schema/notice/` |
+| Procedimientos `v1.notice.*` (`send`, `take`, `reply`, `withdraw`, `about`, `listSent`, `listReceived` y el cron `purge`) | `packages/api/src/v1/notice/` |
+| Quién puede usar un recurso y cómo se resuelve su nombre | `packages/api/src/v1/notice/resource.ts` |
+| El texto que recibe el agente | `packages/api/src/v1/notice/text.ts` |
+| Las herramientas y el hook | `packages/api/src/v1/mcp/tools/notices.ts`, `v1/mcp/clients/setup.ts` |
+| La ruta `/mcp/notices` | `apps/backend/src/routers/mcp.ts` y `apps/gateway/routes.caddy` |
+| La página `/me/avisos` | `apps/frontend/src/features/profile/notices/` |
+
+Que llegue una sola vez lo decide la base de datos: un solo `UPDATE` marca
+`taken_at` en las filas pendientes del usuario y las devuelve, así que dos
+agentes que preguntan a la vez nunca se llevan el mismo aviso. Las reglas
+exactas están en la spec `team-notices` de `openspec/specs/`.
+
+## Si algo falla
+
+| Síntoma | Causa | Qué hacer |
+| --- | --- | --- |
+| `notify`, `notices_sent` o las demás no aparecen | El MCP se conectó antes de que el sitio las tuviera | Reconecta el MCP (en Claude Code, `/mcp`) |
+| «No perteneces a ninguna organización» | El usuario no está en ninguna organización | Crea una o pide que te inviten, o manda el aviso sobre un recurso |
+| «El aviso no tiene destinatarios aparte de ti» | Quien lo manda es el único miembro, o el único que puede usar el recurso | No hay a quién avisar; con `dryRun` se comprueba sin mandar |
+| Los avisos no llegan solos en Claude Code | Falta el hook, falta el fichero de la key o la key ya no vale | Repite el paso 5 de «Configurar tu agente»; el hook falla en silencio |
+| Llegó un aviso que ya no vale | Su autor no lo ha retirado | Pídele que lo retire con `notice_withdraw` o desde `/me/avisos` |

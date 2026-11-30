@@ -4,7 +4,7 @@ description: Cómo se conecta un agente al MCP del sitio en /mcp, con qué crede
 workspaces: [api, backend, mcp-runner]
 env_vars: [cors-origin, secrets-encryption-key, mcp-runner-url, mcp-runner-token]
 order: 11
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 `/mcp` es un servidor MCP llamado `colofon` que deja a cualquier agente usar el
@@ -58,6 +58,7 @@ el servidor (`server.ts`) y las herramientas (`tools/`).
 | Documentación | `repositories`, `index`, `search`, `read`, `entity`, `skills`, `skill` | Siempre | Esta |
 | Repositorios | `my_repositories`, `add_repository`, `sync` | Siempre | Esta |
 | Edición | `list_files`, `read_files`, `commit_files` | Siempre | [Editar por el MCP](edicion-mcp.mdx) |
+| Avisos | `notify`, `notices`, `notices_sent`, `notice_reply`, `notice_withdraw` | Siempre | [Avisos](avisos.mdx) |
 | Secretos | `secrets`, `request` | Con `SECRETS_ENCRYPTION_KEY` | [Secretos](secretos.mdx) |
 | SSH | `ssh_servers`, `ssh_credentials`, `ssh`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group` | Con `SECRETS_ENCRYPTION_KEY` | [SSH](ssh.mdx) |
 | APIs | `apis`, `api_operations`, `api_operation`, `api_call`, `api_upload`, `api_save`, `api_delete` | Con `SECRETS_ENCRYPTION_KEY` | [APIs](apis.mdx) |
@@ -81,6 +82,9 @@ mismas para administradores y usuarios.
 | `ssh_delete_server`, `ssh_delete_group`, `api_delete` | Borran uno | Sí |
 | `mcp_call` | Lo que haga el servidor alojado | Sí |
 | `mcp_save_config` | Reemplaza los servidores alojados del administrador | Sí |
+| `notify`, `notice_reply` | Mandan un aviso o una respuesta | No |
+| `notices` | Marca como recibidos los avisos que devuelve | No |
+| `notice_withdraw` | Retira un aviso propio | Sí |
 
 Todas las demás se declaran de solo lectura e idempotentes. Con esas
 anotaciones, un cliente puede pedir confirmación por separado.
