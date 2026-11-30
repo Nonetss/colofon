@@ -109,7 +109,7 @@ router.all("/mcp", async (c) => {
 })
 
 // `POST /mcp/notices`, for the Claude Code hook that brings the caller's
-// notices with every message: the same key, Origin check and 401 as `/mcp`,
+// notices when a session opens and with every message: the same key, Origin check and 401 as `/mcp`,
 // and the caller's pending notices taken through `v1.notice.take`.
 router.post("/mcp/notices", async (c) => {
   const rejected = originValidationResponse(c.req.raw, [publicUrl.hostname])

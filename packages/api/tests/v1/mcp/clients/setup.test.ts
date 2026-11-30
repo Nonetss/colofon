@@ -66,21 +66,24 @@ describe("noticesHookCommand", () => {
 })
 
 describe("claudeCodeNoticesHook", () => {
-  test("is a UserPromptSubmit command hook with the command", () => {
-    expect(JSON.parse(claudeCodeNoticesHook(origin, key))).toEqual({
-      hooks: {
-        UserPromptSubmit: [
-          {
-            hooks: [
-              {
-                type: "command",
-                command: noticesHookCommand(origin, key),
-                timeout: 5,
-              },
-            ],
-          },
-        ],
+  test("runs the command when a session opens and with every message, and asks before sending", () => {
+    const hook = {
+      hooks: [
+        {
+          type: "command",
+          command: noticesHookCommand(origin, key),
+          timeout: 5,
+        },
+      ],
+    }
+
+    expect(
+      JSON.parse(claudeCodeNoticesHook(origin, key, "colofon-acme"))
+    ).toEqual({
+      permissions: {
+        ask: ["mcp__colofon-acme__notify", "mcp__colofon-acme__notice_reply"],
       },
+      hooks: { SessionStart: [hook], UserPromptSubmit: [hook] },
     })
   })
 })

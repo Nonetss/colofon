@@ -243,12 +243,26 @@ const hosted: HostedMcpAccess = {
 const notice: NoticeClient = {
   send: async () => ({
     id: "notice-1",
+    dryRun: false,
     organization: { slug: "acme", name: "Acme" },
     wholeOrganization: true,
     recipients: ["Luis"],
     expiresAt: "2026-12-01T09:00:00.000Z",
   }),
   take: async () => ({ notices: [] }),
+  listSent: async () => ({ notices: [], nextCursor: null }),
+  reply: async () => ({
+    id: "notice-2",
+    organization: { slug: "acme", name: "Acme" },
+    recipient: "Ana",
+    expiresAt: "2026-12-01T09:00:00.000Z",
+  }),
+  withdraw: async () => ({
+    id: "notice-1",
+    withdrawnAt: "2026-11-30T09:00:00.000Z",
+    informed: [],
+    stopped: ["Luis"],
+  }),
 }
 
 const savedConfigs: string[] = []
@@ -364,7 +378,10 @@ describe("serveMcp", () => {
       "index",
       "list_files",
       "my_repositories",
+      "notice_reply",
+      "notice_withdraw",
       "notices",
+      "notices_sent",
       "notify",
       "read",
       "read_files",
@@ -377,7 +394,7 @@ describe("serveMcp", () => {
     expect(names).toEqual([...MCP_TOOL_NAMES].sort())
   })
 
-  test("annotates every tool but sync, add_repository, commit_files, notify and notices as read-only and idempotent", async () => {
+  test("annotates every tool but sync, add_repository, commit_files and the notice tools that write as read-only and idempotent", async () => {
     const client = await connect()
     const { tools } = await client.listTools()
 
@@ -409,10 +426,19 @@ describe("serveMcp", () => {
         })
         continue
       }
-      if (tool.name === "notify" || tool.name === "notices") {
+      if (["notify", "notices", "notice_reply"].includes(tool.name)) {
         expect(tool.annotations).toEqual({
           readOnlyHint: false,
           destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: false,
+        })
+        continue
+      }
+      if (tool.name === "notice_withdraw") {
+        expect(tool.annotations).toEqual({
+          readOnlyHint: false,
+          destructiveHint: true,
           idempotentHint: false,
           openWorldHint: false,
         })
@@ -457,13 +483,13 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).toContain("`request`")
   })
 
-  test("with both on, serves the 35 tools and mcp_call is destructive and open-world", async () => {
+  test("with both on, serves the 38 tools and mcp_call is destructive and open-world", async () => {
     enableSecrets()
     enableHosted()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(35)
+    expect(tools).toHaveLength(38)
     expect(tools.map((tool) => tool.name).sort()).toEqual(
       [
         ...MCP_TOOL_NAMES,
@@ -497,7 +523,7 @@ describe("serveMcp", () => {
     const client = await connect({ ...scope, hosted: adminScope })
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(37)
+    expect(tools).toHaveLength(40)
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([...MCP_HOSTED_ADMIN_TOOL_NAMES])
     )
@@ -530,12 +556,12 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).not.toContain("`mcp_config`")
   })
 
-  test("with secrets on and the runner off, serves 32 tools and no hosted ones", async () => {
+  test("with secrets on and the runner off, serves 35 tools and no hosted ones", async () => {
     enableSecrets()
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(32)
+    expect(tools).toHaveLength(35)
     expect(client.getInstructions()).not.toContain("`mcp_servers`")
   })
 

@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import { serveNotices } from "#v1/mcp/endpoints/notices"
+import type { TakenNotice } from "#v1/notice/output"
 
-const pending = {
+const pending: TakenNotice = {
   id: "notice-1",
+  kind: "notice",
+  refersTo: null,
   organization: { slug: "acme", name: "Acme" },
   wholeOrganization: true,
   message: "Voy a cambiar el DNS",

@@ -25,6 +25,9 @@ export const MCP_TOOL_NAMES = [
   "commit_files",
   "notify",
   "notices",
+  "notices_sent",
+  "notice_reply",
+  "notice_withdraw",
 ] as const
 
 /**
@@ -80,7 +83,7 @@ export const MCP_HOSTED_ADMIN_TOOL_NAMES = [
 ] as const
 
 /** The name every client lists the server under. */
-const SERVER_NAME = "colofon"
+export const SERVER_NAME = "colofon"
 
 /** The documentation MCP's address on `origin`. */
 export function mcpUrl(origin: string): string {
@@ -127,23 +130,47 @@ export function noticesHookCommand(origin: string, key: string): string {
 }
 
 /**
- * The `~/.claude/settings.json` entry of the notices hook, to merge into the
- * file's `hooks` without dropping the hooks already there.
+ * The tools that send something on the user's behalf, which Claude Code must
+ * ask the user about before every call.
  */
-export function claudeCodeNoticesHook(origin: string, key: string): string {
+export const NOTICE_SENDING_TOOL_NAMES = ["notify", "notice_reply"] as const
+
+/** Claude Code's permission rule name for one tool of the MCP `server`. */
+export function claudeCodeToolRule(server: string, tool: string): string {
+  return `mcp__${server}__${tool}`
+}
+
+/**
+ * The `~/.claude/settings.json` entries of the notices hook, to merge into
+ * the file without dropping the hooks and rules already there: the same
+ * command when a session opens and with every message, and `ask` rules so
+ * Claude Code asks the user before the agent sends a notice or a reply,
+ * whatever permission mode it runs in. `server` is the name the site's MCP
+ * was connected under.
+ */
+export function claudeCodeNoticesHook(
+  origin: string,
+  key: string,
+  server: string
+): string {
+  const hook = {
+    hooks: [
+      {
+        type: "command",
+        command: noticesHookCommand(origin, key),
+        timeout: 5,
+      },
+    ],
+  }
   const settings = {
+    permissions: {
+      ask: NOTICE_SENDING_TOOL_NAMES.map((tool) =>
+        claudeCodeToolRule(server, tool)
+      ),
+    },
     hooks: {
-      UserPromptSubmit: [
-        {
-          hooks: [
-            {
-              type: "command",
-              command: noticesHookCommand(origin, key),
-              timeout: 5,
-            },
-          ],
-        },
-      ],
+      SessionStart: [hook],
+      UserPromptSubmit: [hook],
     },
   }
   return JSON.stringify(settings, null, 2)

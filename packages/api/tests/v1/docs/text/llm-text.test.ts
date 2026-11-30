@@ -267,6 +267,18 @@ describe("agentGuide", () => {
     )
   })
 
+  test("the hook also runs when a session opens, and Claude Code asks before sending", () => {
+    expect(guide).toContain('"SessionStart"')
+    expect(guide).toContain('"mcp__colofon__notify"')
+    expect(guide).toContain('"mcp__colofon__notice_reply"')
+    expect(guide).toContain("el nombre con el que conectaste el MCP")
+    expect(guide).toContain("nunca contraseñas, claves ni datos de tu entorno")
+  })
+
+  test("says new tools need the MCP reconnected", () => {
+    expect(guide).toContain("solo aparecen al reconectar el MCP")
+  })
+
   test("lists only the platform's skills, an archive by its archive", () => {
     expect(guide).toContain(
       "- [colofon](https://docs.example.org/.well-known/agent-skills/colofon/SKILL.md): Cómo usar el sitio."

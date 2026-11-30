@@ -103,13 +103,21 @@ export const addRepositoryAnnotations = {
 }
 
 /**
- * `notify` stores a notice, and `notices` marks the caller's notices
- * received, so a second call answers something else; neither leaves the
- * site.
+ * `notify` and `notice_reply` store a notice, and `notices` marks the
+ * caller's notices received, so a second call answers something else; none
+ * leaves the site.
  */
 export const noticeAnnotations = {
   readOnlyHint: false,
   destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false,
+}
+
+/** `notice_withdraw` stops a notice reaching those who haven't received it. */
+export const noticeWithdrawAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: true,
   idempotentHint: false,
   openWorldHint: false,
 }

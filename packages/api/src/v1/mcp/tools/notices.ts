@@ -8,22 +8,45 @@ import { noticeOutput } from "#v1/notice/output"
 import { noticesText } from "#v1/notice/text"
 
 // The notice tools, served to every user: `notify` sends a notice to members
-// of one of the caller's organizations and `notices` takes the caller's
-// pending ones. Both go through `v1.notice` as the caller, so its membership
-// rules and its exactly-once take apply.
+// of one of the caller's organizations, `notices` takes the caller's pending
+// ones, `notices_sent` lists the sent ones, `notice_reply` answers one and
+// `notice_withdraw` withdraws one. All go through `v1.notice` as the caller,
+// so its membership rules and its exactly-once take apply.
 
 /** The `v1.notice` procedures the notice tools call. */
 export type NoticeClient = Pick<
   AppRouterClient["v1"]["notice"],
-  "send" | "take"
+  "send" | "take" | "listSent" | "reply" | "withdraw"
 >
 
 export const notifyInput = noticeInput.send
+export const noticeReplyInput = noticeInput.reply
+export const noticeWithdrawInput = noticeInput.withdraw
+export const noticesSentInput = noticeInput.listSent
 
 /** What `notices` returns as structured content. */
 export const noticesOutput = noticeOutput.take
 
+/** What `notices_sent` returns as structured content. */
+export const noticesSentOutput = noticeOutput.listSent
+
+type SentNotice = z.infer<typeof noticesSentOutput>["notices"][number]
+
 const NONE = "No pending notices."
+const NONE_SENT = "No notices sent in the last 30 days."
+
+/** The refusals of `v1.notice` that the agent can fix or tell the user. */
+const TOOL_ERROR_CODES = ["BAD_REQUEST", "NOT_FOUND", "CONFLICT"]
+
+/**
+ * A refusal of `v1.notice` as a tool error opening with `lead`; anything
+ * else is rethrown.
+ */
+function refusal(error: unknown, lead: string): CallToolResult {
+  if (!(error instanceof ORPCError)) throw error
+  if (!TOOL_ERROR_CODES.includes(error.code)) throw error
+  return errorResult(`${lead}: ${error.message}.`)
+}
 
 /** `notify`: send a notice to some members of an organization, or all. */
 export async function notifyTool({
@@ -35,20 +58,22 @@ export async function notifyTool({
 }): Promise<CallToolResult> {
   try {
     const sent = await notice.send(input)
-    const audience = audienceText(sent.wholeOrganization)
+    const recipients = `${sent.recipients.join(", ")} (${sent.organization.slug}, ${audienceText(sent.wholeOrganization)})`
+    if (sent.id === null) {
+      return textResult(
+        `Dry run, nothing was sent. It would reach ${recipients}, until ${sent.expiresAt}.`
+      )
+    }
     const lines = [
-      `Sent to ${sent.recipients.join(", ")} (${sent.organization.slug}, ${audience}).`,
-      `Their agents can receive it until ${sent.expiresAt}; each person gets it once, with their next message.`,
+      `Sent to ${recipients}, id ${sent.id}.`,
+      `Their agents can receive it until ${sent.expiresAt}; each person gets it once, with their next message. \`notice_withdraw\` with this id withdraws it.`,
     ]
     return textResult(lines.join("\n"))
   } catch (error) {
-    if (!(error instanceof ORPCError)) throw error
-    if (error.code === "BAD_REQUEST" || error.code === "NOT_FOUND") {
-      return errorResult(
-        `The notice was not sent: ${error.message}. Fix the organization or the recipients and try again.`
-      )
-    }
-    throw error
+    return refusal(
+      error,
+      "The notice was not sent. Fix the organization or the recipients and try again"
+    )
   }
 }
 
@@ -69,4 +94,98 @@ export async function noticesTool({
     return { ...textResult(NONE), structuredContent }
   }
   return { ...textResult(noticesText(taken.notices)), structuredContent }
+}
+
+/** `notice_reply`: answer a notice the user was sent, to its sender. */
+export async function noticeReplyTool({
+  notice,
+  input,
+}: {
+  notice: NoticeClient
+  input: z.input<typeof noticeReplyInput>
+}): Promise<CallToolResult> {
+  try {
+    const reply = await notice.reply(input)
+    return textResult(
+      `Reply sent to ${reply.recipient} (${reply.organization.slug}), id ${reply.id}; their agents can receive it until ${reply.expiresAt}.`
+    )
+  } catch (error) {
+    return refusal(error, "The reply was not sent")
+  }
+}
+
+/** `notice_withdraw`: withdraw one of the user's notices. */
+export async function noticeWithdrawTool({
+  notice,
+  input,
+}: {
+  notice: NoticeClient
+  input: z.input<typeof noticeWithdrawInput>
+}): Promise<CallToolResult> {
+  try {
+    const withdrawn = await notice.withdraw(input)
+    const lines = [`Notice ${withdrawn.id} withdrawn.`]
+    if (withdrawn.informed.length > 0) {
+      lines.push(
+        `${withdrawn.informed.join(", ")} had received it and will get the withdrawal.`
+      )
+    }
+    if (withdrawn.stopped.length > 0) {
+      lines.push(
+        `${withdrawn.stopped.join(", ")} had not received it and no longer will.`
+      )
+    }
+    return textResult(lines.join("\n"))
+  } catch (error) {
+    return refusal(error, "The notice was not withdrawn")
+  }
+}
+
+/** `notices_sent`: the user's sent notices, with who received each. */
+export async function noticesSentTool({
+  notice,
+  input,
+}: {
+  notice: NoticeClient
+  input: z.input<typeof noticesSentInput>
+}): Promise<CallToolResult> {
+  const page = await notice.listSent(input)
+  const structuredContent: z.infer<typeof noticesSentOutput> = page
+  if (page.notices.length === 0) {
+    return { ...textResult(NONE_SENT), structuredContent }
+  }
+  const now = new Date()
+  const lines = page.notices.map((sent) => sentItem(sent, now))
+  if (page.nextCursor !== null) {
+    lines.push(`More with \`cursor\` ${page.nextCursor}.`)
+  }
+  return { ...textResult(lines.join("\n")), structuredContent }
+}
+
+function sentItem(sent: SentNotice, now: Date): string {
+  const recipients = sent.recipients
+    .map(
+      (recipient) => `${recipient.name} (${receivedText(recipient.takenAt)})`
+    )
+    .join(", ")
+  const message = sent.message.split("\n").join("\n  ")
+  return `- id ${sent.id}, ${sent.organization.slug}, ${sent.createdAt}, ${sentState(sent, now)}${replyText(sent)}: ${message}\n  To: ${recipients}`
+}
+
+function receivedText(takenAt: string | null): string {
+  if (takenAt === null) return "not received"
+  return `received ${takenAt}`
+}
+
+function sentState(sent: SentNotice, now: Date): string {
+  if (sent.withdrawnAt !== null) return `withdrawn ${sent.withdrawnAt}`
+  if (new Date(sent.expiresAt).getTime() <= now.getTime()) return "expired"
+  return `until ${sent.expiresAt}`
+}
+
+function replyText(sent: SentNotice): string {
+  if (sent.kind !== "reply") return ""
+  if (sent.refersTo === null) return ", a reply"
+  const [firstLine = ""] = sent.refersTo.message.split("\n")
+  return `, a reply to «${firstLine}»`
 }
