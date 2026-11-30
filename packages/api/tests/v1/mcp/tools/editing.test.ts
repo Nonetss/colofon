@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { ORPCError } from "@orpc/server"
+import { maintenance, noticesAbout } from "#tests/v1/mcp/tools/helpers"
 import {
   commitFilesTool,
   type EditingClient,
@@ -122,6 +123,26 @@ describe("read_files", () => {
 })
 
 describe("commit_files", () => {
+  test("adds the notices in force about the repository", async () => {
+    const about = noticesAbout([
+      { ...maintenance, resource: { kind: "repository", name: "apuntes" } },
+    ])
+    const editing = editingClient({ commitChanges: async () => committed })
+
+    const [answer] = texts(
+      await commitFilesTool({
+        editing,
+        origin,
+        notice: about.notice,
+        input: commitInput,
+      })
+    )
+
+    expect(about.asked).toEqual([{ kind: "repository", name: "apuntes" }])
+    expect(answer).toContain("Committed 5e2d3b0")
+    expect(answer).toContain("about repository apuntes")
+  })
+
   test("sends the changes and answers the commit and the address", async () => {
     const asked: unknown[] = []
     const editing = editingClient({
@@ -132,7 +153,12 @@ describe("commit_files", () => {
     })
 
     const [answer] = texts(
-      await commitFilesTool({ editing, origin, input: commitInput })
+      await commitFilesTool({
+        editing,
+        origin,
+        notice: noticesAbout().notice,
+        input: commitInput,
+      })
     )
 
     expect(asked).toEqual([
@@ -162,7 +188,12 @@ describe("commit_files", () => {
     })
 
     const [answer] = texts(
-      await commitFilesTool({ editing, origin, input: commitInput })
+      await commitFilesTool({
+        editing,
+        origin,
+        notice: noticesAbout().notice,
+        input: commitInput,
+      })
     )
 
     expect(answer).toContain("It is pushed, but the site could not be synced")
@@ -188,6 +219,7 @@ describe("commit_files", () => {
     const result = await commitFilesTool({
       editing,
       origin,
+      notice: noticesAbout().notice,
       input: commitInput,
     })
 
@@ -207,7 +239,12 @@ describe("commit_files", () => {
       })
 
       await expect(
-        commitFilesTool({ editing, origin, input: commitInput })
+        commitFilesTool({
+          editing,
+          origin,
+          notice: noticesAbout().notice,
+          input: commitInput,
+        })
       ).rejects.toBe(error)
     }
   )

@@ -275,6 +275,12 @@ describe("agentGuide", () => {
     expect(guide).toContain("nunca contraseñas, claves ni datos de tu entorno")
   })
 
+  test("explains notices about a resource, their level and window", () => {
+    expect(guide).toContain("Un aviso puede ir sobre un recurso")
+    expect(guide).toContain("`ssh`, `api_call` y `commit_files`")
+    expect(guide).toContain("`startsAt` y `endsAt`")
+  })
+
   test("says new tools need the MCP reconnected", () => {
     expect(guide).toContain("solo aparecen al reconectar el MCP")
   })

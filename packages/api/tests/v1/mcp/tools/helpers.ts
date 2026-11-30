@@ -4,6 +4,8 @@ import type { z } from "zod"
 import type { docsOutput } from "#v1/docs/output"
 import type { DocsRepository, DocsSkill } from "#v1/docs/text/llm-text"
 import type { DocsClient, SkillsClient } from "#v1/mcp/shared/scope"
+import type { NoticeAboutScope } from "#v1/mcp/tools/notices"
+import type { AboutNotice } from "#v1/notice/output"
 
 // The fixtures the documentation and skills tool tests share: a fake
 // `v1.docs`/`v1.skills` client answering from two repositories, their pages
@@ -289,4 +291,36 @@ export const acmeDeploy: DocsSkill = {
   archivePath: null,
   files: [],
   digest: "sha256:1",
+}
+
+/**
+ * The notice client of a tool that acts on a resource: answers `notices`
+ * about whatever it is asked, recording the resources asked about.
+ */
+export function noticesAbout(notices: AboutNotice[] = []): NoticeAboutScope & {
+  asked: unknown[]
+} {
+  const asked: unknown[] = []
+  return {
+    asked,
+    notice: {
+      about: async (input) => {
+        asked.push(input)
+        return { notices }
+      },
+    },
+  }
+}
+
+/** A notice in force about a resource, as `v1.notice.about` answers it. */
+export const maintenance: AboutNotice = {
+  id: "notice-1",
+  resource: { kind: "ssh_server", name: "web-1" },
+  sender: { name: "Ana" },
+  level: "urgent",
+  startsAt: null,
+  endsAt: null,
+  message: "Cambiando la red",
+  createdAt: "2026-11-30T09:42:00.000Z",
+  expiresAt: "2026-12-01T09:42:00.000Z",
 }

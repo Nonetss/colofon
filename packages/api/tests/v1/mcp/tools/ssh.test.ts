@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { ranResult } from "#tests/fixtures/ssh"
+import { maintenance, noticesAbout } from "#tests/v1/mcp/tools/helpers"
 import type { SshExecutor } from "#v1/mcp/tools/ssh"
 import {
   type SshAccess,
@@ -289,6 +290,7 @@ describe("ssh", () => {
         }),
       }),
       origin,
+      notice: noticesAbout().notice,
       input: { server: "web-1", command: "ls /x" },
     })
 
@@ -314,11 +316,55 @@ describe("ssh", () => {
         }),
       }),
       origin,
+      notice: noticesAbout().notice,
       input: { server: "web-1", command: "yes" },
     })
 
     expect(text(result)).toContain("Timed out")
     expect(text(result)).toContain("[stdout cut at 64 KB]")
+  })
+
+  test("adds the notices in force about the server after the output", async () => {
+    const about = noticesAbout([maintenance])
+
+    const result = await sshTool({
+      ssh: access({
+        executor: executor({
+          run: async () => ({ ok: true, result: ranResult({}) }),
+        }),
+      }),
+      origin,
+      notice: about.notice,
+      input: { server: "acme/infra/web-1", command: "uptime" },
+    })
+
+    expect(about.asked).toEqual([
+      { kind: "ssh_server", name: "acme/infra/web-1" },
+    ])
+    expect(text(result)).toContain("Exit code 0")
+    expect(text(result)).toContain(
+      "- URGENT: From Ana, about server web-1, sent 2026-11-30 09:42 UTC: Cambiando la red"
+    )
+  })
+
+  test("a failure reading the notices doesn't fail the command", async () => {
+    const result = await sshTool({
+      ssh: access({
+        executor: executor({
+          run: async () => ({ ok: true, result: ranResult({}) }),
+        }),
+      }),
+      origin,
+      notice: {
+        about: async () => {
+          throw new Error("db down")
+        },
+      },
+      input: { server: "web-1", command: "uptime" },
+    })
+
+    expect(result.isError).toBeUndefined()
+    expect(text(result)).not.toContain("Notices in force")
   })
 
   test("a refusal is a tool error", async () => {
@@ -329,6 +375,7 @@ describe("ssh", () => {
         }),
       }),
       origin,
+      notice: noticesAbout().notice,
       input: { server: "x", command: "uptime" },
     })
 

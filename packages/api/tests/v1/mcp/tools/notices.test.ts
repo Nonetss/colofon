@@ -18,6 +18,7 @@ const sent: Sent = {
   id: "notice-1",
   dryRun: false,
   organization: { slug: "acme", name: "Acme" },
+  resource: null,
   wholeOrganization: true,
   recipients: ["Luis", "Marta"],
   expiresAt: "2026-12-01T09:42:00.000Z",
@@ -30,6 +31,10 @@ const pending: Taken = {
       kind: "notice",
       refersTo: null,
       organization: { slug: "acme", name: "Acme" },
+      resource: null,
+      level: "info",
+      startsAt: null,
+      endsAt: null,
       wholeOrganization: true,
       message: "Voy a cambiar el DNS",
       createdAt: "2026-11-30T09:42:00.000Z",
@@ -76,12 +81,14 @@ function fakeNotice(
       return taken
     },
     listSent: async () => sentPage,
+    about: async () => ({ notices: [] }),
     reply: async (input) => {
       replies.push(input)
       if (outcome instanceof Error) throw outcome
       return {
         id: "notice-2",
         organization: { slug: "acme", name: "Acme" },
+        resource: null,
         recipient: "Ana",
         expiresAt: "2026-12-01T10:00:00.000Z",
       }
@@ -115,6 +122,20 @@ describe("notify", () => {
     )
     expect(text(result)).toContain("2026-12-01T09:42:00.000Z")
     expect(sends).toEqual([input])
+  })
+
+  test("a notice about a resource names it and its audience", async () => {
+    const { notice } = fakeNotice({
+      ...sent,
+      organization: null,
+      resource: { kind: "ssh_server", name: "proxmox-1" },
+    })
+
+    const result = await notifyTool({ notice, input: { message: "x" } })
+
+    expect(text(result)).toContain(
+      "Sent to Luis, Marta (about server proxmox-1, everyone who can use it), id notice-1."
+    )
   })
 
   test("a named-members notice says so", async () => {
@@ -264,6 +285,10 @@ describe("notices_sent", () => {
         kind: "notice",
         refersTo: null,
         organization: { slug: "acme", name: "Acme" },
+        resource: null,
+        level: "info",
+        startsAt: null,
+        endsAt: null,
         wholeOrganization: true,
         message: "Voy a cambiar el DNS",
         createdAt: "2026-11-30T09:42:00.000Z",

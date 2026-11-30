@@ -4,6 +4,10 @@ import { z } from "zod"
 import type { AppRouterClient } from "#router"
 import { contentEditingInput } from "#v1/content-editing/input"
 import { errorResult, textResult } from "#v1/mcp/shared/results"
+import {
+  type NoticeAboutScope,
+  resourceNoticesSuffix,
+} from "#v1/mcp/tools/notices"
 
 // The MCP's editing tools, served to every user. They go through the
 // `v1.contentEditing` procedures as the caller, so who may edit what, the
@@ -162,10 +166,12 @@ function problemLine(problem: Committed["problems"][number]): string {
 export async function commitFilesTool({
   editing,
   origin,
+  notice,
   input,
-}: EditingToolScope & {
-  input: z.infer<typeof commitFilesInput>
-}): Promise<CallToolResult> {
+}: EditingToolScope &
+  NoticeAboutScope & {
+    input: z.infer<typeof commitFilesInput>
+  }): Promise<CallToolResult> {
   try {
     const result = await editing.commitChanges({
       slug: input.repository,
@@ -184,7 +190,11 @@ export async function commitFilesTool({
         ...result.problems.map(problemLine)
       )
     }
-    return textResult(lines.join("\n"))
+    const notices = await resourceNoticesSuffix(notice, {
+      kind: "repository",
+      name: input.repository,
+    })
+    return textResult(`${lines.join("\n")}${notices}`)
   } catch (error) {
     return refusal(error, COMMIT_NEXT_STEPS)
   }

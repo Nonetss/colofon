@@ -8,6 +8,10 @@ import {
 import type { AppRouterClient } from "#router"
 import { errorResult, textResult } from "#v1/mcp/shared/results"
 import {
+  type NoticeAboutScope,
+  resourceNoticesSuffix,
+} from "#v1/mcp/tools/notices"
+import {
   createSshGroupExecutor,
   type SshGroupExecutor,
 } from "#v1/ssh-group/mcp/executor"
@@ -519,8 +523,10 @@ function endLine(result: SshRunResult): string {
 /** `ssh`: one command on one server, its output masked. */
 export async function sshTool({
   ssh,
+  notice,
   input,
-}: SshToolScope & { input: SshCommandInput }): Promise<CallToolResult> {
+}: SshToolScope &
+  NoticeAboutScope & { input: SshCommandInput }): Promise<CallToolResult> {
   const outcome = await ssh.executor.run(input)
   if (!outcome.ok) return errorResult(outcome.message)
   const { result } = outcome
@@ -531,5 +537,9 @@ export async function sshTool({
     "",
     ...streamLines("stderr", result.stderr, result.stderrTruncated),
   ]
-  return textResult(lines.join("\n"))
+  const notices = await resourceNoticesSuffix(notice, {
+    kind: "ssh_server",
+    name: input.server,
+  })
+  return textResult(`${lines.join("\n")}${notices}`)
 }

@@ -5,7 +5,7 @@ import type { AppRouterClient } from "#router"
 import { errorResult, textResult } from "#v1/mcp/shared/results"
 import { noticeInput } from "#v1/notice/input"
 import { noticeOutput } from "#v1/notice/output"
-import { noticesText } from "#v1/notice/text"
+import { noticesText, placeText, resourceNoticesText } from "#v1/notice/text"
 
 // The notice tools, served to every user: `notify` sends a notice to members
 // of one of the caller's organizations, `notices` takes the caller's pending
@@ -16,8 +16,11 @@ import { noticesText } from "#v1/notice/text"
 /** The `v1.notice` procedures the notice tools call. */
 export type NoticeClient = Pick<
   AppRouterClient["v1"]["notice"],
-  "send" | "take" | "listSent" | "reply" | "withdraw"
+  "send" | "take" | "listSent" | "reply" | "withdraw" | "about"
 >
+
+/** What a tool acting on a resource needs to show the notices about it. */
+export type NoticeAboutScope = { notice: Pick<NoticeClient, "about"> }
 
 export const notifyInput = noticeInput.send
 export const noticeReplyInput = noticeInput.reply
@@ -58,7 +61,7 @@ export async function notifyTool({
 }): Promise<CallToolResult> {
   try {
     const sent = await notice.send(input)
-    const recipients = `${sent.recipients.join(", ")} (${sent.organization.slug}, ${audienceText(sent.wholeOrganization)})`
+    const recipients = `${sent.recipients.join(", ")} (${placeText(sent)}, ${audienceText(sent)})`
     if (sent.id === null) {
       return textResult(
         `Dry run, nothing was sent. It would reach ${recipients}, until ${sent.expiresAt}.`
@@ -77,9 +80,13 @@ export async function notifyTool({
   }
 }
 
-function audienceText(wholeOrganization: boolean): string {
-  if (wholeOrganization) return "the whole organization"
-  return "named members"
+function audienceText(sent: {
+  wholeOrganization: boolean
+  resource: unknown
+}): string {
+  if (!sent.wholeOrganization) return "named members"
+  if (sent.resource !== null) return "everyone who can use it"
+  return "the whole organization"
 }
 
 /** `notices`: take the caller's pending notices, marking them received. */
@@ -107,7 +114,7 @@ export async function noticeReplyTool({
   try {
     const reply = await notice.reply(input)
     return textResult(
-      `Reply sent to ${reply.recipient} (${reply.organization.slug}), id ${reply.id}; their agents can receive it until ${reply.expiresAt}.`
+      `Reply sent to ${reply.recipient} (${placeText(reply)}), id ${reply.id}; their agents can receive it until ${reply.expiresAt}.`
     )
   } catch (error) {
     return refusal(error, "The reply was not sent")
@@ -169,7 +176,7 @@ function sentItem(sent: SentNotice, now: Date): string {
     )
     .join(", ")
   const message = sent.message.split("\n").join("\n  ")
-  return `- id ${sent.id}, ${sent.organization.slug}, ${sent.createdAt}, ${sentState(sent, now)}${replyText(sent)}: ${message}\n  To: ${recipients}`
+  return `- id ${sent.id}, ${placeText(sent)}, ${sent.createdAt}, ${sentState(sent, now)}${replyText(sent)}: ${message}\n  To: ${recipients}`
 }
 
 function receivedText(takenAt: string | null): string {
@@ -188,4 +195,23 @@ function replyText(sent: SentNotice): string {
   if (sent.refersTo === null) return ", a reply"
   const [firstLine = ""] = sent.refersTo.message.split("\n")
   return `, a reply to «${firstLine}»`
+}
+
+/**
+ * The notices in force about the resource a tool just acted on, as text to
+ * add after its result; empty when there are none. Reading them never fails
+ * the tool: a notice is no reason for a command or a commit to fail.
+ */
+export async function resourceNoticesSuffix(
+  notice: NoticeAboutScope["notice"],
+  resource: z.input<typeof noticeInput.about>
+): Promise<string> {
+  try {
+    const { notices } = await notice.about(resource)
+    const text = resourceNoticesText(notices)
+    if (text === "") return ""
+    return `\n\n${text}`
+  } catch {
+    return ""
+  }
 }

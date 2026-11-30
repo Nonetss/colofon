@@ -2,6 +2,10 @@ import type { CallToolResult } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import type { AppRouterClient } from "#router"
 import { errorResult, textResult } from "#v1/mcp/shared/results"
+import {
+  type NoticeAboutScope,
+  resourceNoticesSuffix,
+} from "#v1/mcp/tools/notices"
 import { bodyLines } from "#v1/mcp/tools/secrets"
 import type { MultipartField } from "#v1/openapi/document/operations"
 import {
@@ -458,13 +462,19 @@ export function callResponseText(response: ApiCallResponse): string {
 /** `api_call`: one operation called, its response masked. */
 export async function apiCallTool({
   openapi,
+  notice,
   input,
-}: OpenApiToolScope & {
-  input: z.infer<typeof apiCallInput>
-}): Promise<CallToolResult> {
+}: OpenApiToolScope &
+  NoticeAboutScope & {
+    input: z.infer<typeof apiCallInput>
+  }): Promise<CallToolResult> {
   const outcome = await openapi.executor.call(input)
   if (!outcome.ok) return errorResult(outcome.message)
-  return textResult(callResponseText(outcome.value))
+  const notices = await resourceNoticesSuffix(notice, {
+    kind: "api",
+    name: input.address,
+  })
+  return textResult(`${callResponseText(outcome.value)}${notices}`)
 }
 
 /**
