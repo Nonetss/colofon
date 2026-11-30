@@ -1,8 +1,11 @@
-import { Client, type ClientChannel, type ConnectConfig } from "ssh2"
+import { Client, type ClientChannel } from "ssh2"
+import { SshAuthPlan } from "#lib/ssh/auth"
 import { algorithmOf, fingerprintOf } from "#lib/ssh/keys"
 
 // The SSH client behind the SSH servers: one connection per call, the host
-// key checked before anything is sent, a command run without a terminal, its
+// key checked before anything is sent, the login tried with every method the
+// credential answers that the server offers (`#lib/ssh/auth`), a command run
+// without a terminal, its
 // output read up to a cap and the connection closed when it ends or the time
 // runs out. Every failure becomes an `SshFailure` whose message, in Spanish,
 // never holds a password or a key. Tests replace the whole `SshClient`.
@@ -107,7 +110,7 @@ function connectFailure(
   error: Error & { level?: string },
   target: { host: string; port: number },
   hostKeyRejected: boolean,
-  username: string | null
+  refusal: string
 ): SshFailure {
   if (hostKeyRejected) {
     return new SshFailure(
@@ -116,10 +119,7 @@ function connectFailure(
     )
   }
   if (error.level === "client-authentication") {
-    return new SshFailure(
-      "login",
-      `El servidor ${where(target)} ha rechazado el inicio de sesión de ${username ?? "ese usuario"}`
-    )
+    return new SshFailure("login", refusal)
   }
   if (error.level === "client-timeout") {
     return new SshFailure(
@@ -137,20 +137,6 @@ function connectFailure(
     "failed",
     `La conexión con ${where(target)} ha fallado durante la negociación SSH`
   )
-}
-
-function loginConfig(login: SshLogin): ConnectConfig {
-  if (login.kind === "password") {
-    return { username: login.username, password: login.password }
-  }
-  if (login.passphrase === null) {
-    return { username: login.username, privateKey: login.privateKey }
-  }
-  return {
-    username: login.username,
-    privateKey: login.privateKey,
-    passphrase: login.passphrase,
-  }
 }
 
 function finished(
@@ -194,6 +180,7 @@ function runOn(
     const stdout = new CappedText()
     const stderr = new CappedText()
     const started = performance.now()
+    const auth = new SshAuthPlan(login)
     let hostKeyRejected = false
     let settled = false
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -261,7 +248,14 @@ function runOn(
     })
     client.on("error", (error: Error & { level?: string }) => {
       settle(() =>
-        reject(connectFailure(error, target, hostKeyRejected, login.username))
+        reject(
+          connectFailure(
+            error,
+            target,
+            hostKeyRejected,
+            auth.refusal(where(target))
+          )
+        )
       )
     })
     client.on("close", () => {
@@ -283,7 +277,8 @@ function runOn(
         if (!accepted) hostKeyRejected = true
         return accepted
       },
-      ...loginConfig(login),
+      username: login.username,
+      authHandler: (methodsLeft) => auth.next(methodsLeft),
     })
   })
 }
@@ -307,7 +302,17 @@ function scanOn(host: string, port: number): Promise<SshHostKey> {
     }
     client.on("error", (error: Error & { level?: string }) => {
       if (resolveSeen()) return
-      settle(() => reject(connectFailure(error, { host, port }, false, null)))
+      const place = where({ host, port })
+      settle(() =>
+        reject(
+          connectFailure(
+            error,
+            { host, port },
+            false,
+            `El servidor ${place} ha rechazado el inicio de sesión`
+          )
+        )
+      )
     })
     client.on("close", () => {
       if (resolveSeen()) return
