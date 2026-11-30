@@ -59,7 +59,7 @@ A feature's root holds only those standard files (`input`, `output`, `handler`, 
 
 - `store/`: the feature's rows beyond the handler and who may use them (`openapi/store/{apis,access}.ts`, `ssh-server/store/{servers,access}.ts`, `ssh-group/store/groups.ts`, `mcp-server/store/{servers,access}.ts`).
 - `mcp/`: what only the documentation MCP uses: the executor bound to one caller and its helpers (`openapi/mcp/{executor,tickets}.ts`, `ssh-server/mcp/{executor,command}.ts`, `ssh-group/mcp/executor.ts`, `mcp-server/mcp/{executor,masking}.ts`).
-- A domain folder for everything else: `openapi/document/` (reading the document, its operations, the document a save stores) and `openapi/credential/` (the credential's secret, the stored credential under an update); `secret/access/` (origins and sharing) and `secret/request/` (the `request` tool's placeholders, plan and execution); `mcp-server/runner/` (the runner client and the configuration it runs); `cron/scheduler/` (discovery and startup); `docs/text/` (the Markdown and `llms.txt` builders, which the frontend imports by path); `content/clones/`, `content/git/`, `content/repositories/` and `content/methods/` (below).
+- A domain folder for everything else: `openapi/document/` (reading the document, its operations, the document a save stores) and `openapi/credential/` (the credential's secret, the stored credential under an update); `secret/access/` (origins and sharing) and `secret/request/` (the `request` tool's placeholders, plan and execution); `mcp-server/runner/` (the runner client and the configuration it runs); `cron/scheduler/` (discovery and startup); `live/notifier/` (the live notifier and who sees a change); `docs/text/` (the Markdown and `llms.txt` builders, which the frontend imports by path); `content/clones/`, `content/git/`, `content/repositories/` and `content/methods/` (below).
 - A handler too long for one file keeps `handler.ts` as the factory and splits its methods by group into `methods/`: `content/handler.ts` builds `createContentHandler` from `methods/schemas.ts`, `platform.ts`, `own.ts` and `shared.ts`, all over `methods/deps.ts`.
 
 Tests mirror the source tree: `tests/v1/<feature>/<subfolder>/<module>.test.ts` for a module in a subfolder, `tests/shared/<topic>/…` and `tests/lib/<topic>/…` for the shared ones.
@@ -83,6 +83,16 @@ A feature whose procedures push events over SSE keeps the same file split and ad
 - `<feature>/router.ts` — a read is declared `GET`, with no `cronMeta`. The `description` says what each event means and whether anything is replayed.
 - Tests live in `packages/api/tests/v1/<feature>/` like any handler's. A test that calls the shutdown closer goes last in its file, because the abort holds for the whole process.
 - The frontend follows a stream with `keepConnected` (`apps/frontend/src/lib/orpc/event-stream.ts`), refetching on `subscribed` and reconnecting with backoff.
+
+### Live changes (`v1/live/`)
+
+What other people, tabs and agents change reaches the open pages of everyone who sees it through one stream per user, `v1.live.watch` (`sessionProcedure`, `GET`): `subscribed`, then `changed` with the topics (`liveOutput.topic`: `notices`, `ssh`, `apis`, `secrets`, `repositories`, `mcp-servers`, `organizations`). Events carry no data; the page refetches.
+
+- A write that changes what someone other than the caller sees publishes through `liveNotifier()` (`v1/live/notifier/notifier.ts`), in the handler or in the store function the handler and the MCP executor share, **after** the write succeeds, never inside a transaction or on a refusal or dry run.
+  - `publish({ users?, targets?, topics })` runs in the background and never throws: it adds to `users` everyone who sees each `LiveTarget` now (a resource: its owner and the members of every organization it is shared with; an organization: its members, `notifier/audience.ts`).
+  - A write that can take visibility away (a delete, a share replacing the set, a member leaving, an organization deleted) reads `await liveNotifier().audience(targets)` **before** it and passes the result as `users`, so those who lose access are told too.
+  - A new shareable resource kind adds its `LiveTarget` kind and share query in `audience.ts`.
+- Tests: the preload binds `recordingLiveNotifier` (`tests/fixtures/live.ts`), so audience queries never use the fake database's queue. Assert `liveCalls.published`/`liveCalls.audience`, set what `audience` answers with `setLiveAudience`, and call `resetLive()` in `beforeEach`. The notifier and the audience queries have their own tests in `tests/v1/live/`.
 
 ## Tests
 
