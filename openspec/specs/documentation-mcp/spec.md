@@ -7,7 +7,7 @@ Lets any AI agent use the documentation through the Model Context Protocol: an a
 
 ### Requirement: MCP endpoint
 
-The backend SHALL serve an MCP server at `/mcp` over the Streamable HTTP transport, statelessly: it SHALL NOT issue session ids or keep state between requests, and SHALL answer a `GET` or `DELETE` on `/mcp` with status 405. It SHALL serve both the current protocol revision and 2025-era clients. The server SHALL identify itself with the name `colofon` and SHALL send instructions telling the agent:
+The backend SHALL serve an MCP server at `/mcp` over the Streamable HTTP transport, statelessly: it SHALL NOT issue session ids or keep state between requests, and SHALL answer a `GET` or `DELETE` on `/mcp` with status 405. It SHALL serve both the current protocol revision and 2025-era clients. Since it keeps no session, it SHALL NOT announce `tools.listChanged`: it can't notify connected clients, so tools added by a deploy appear when the client reconnects. The server SHALL identify itself with the name `colofon` and SHALL send instructions telling the agent:
 
 - to start with `repositories` or `search`;
 - to read pages with `read` (one section when the route has a `#section` fragment);
@@ -50,6 +50,11 @@ It SHALL declare only tools: no resources, prompts or subscriptions. Admins and 
 
 - **WHEN** an authenticated client sends `GET /mcp`
 - **THEN** the response SHALL be status 405
+
+#### Scenario: No list-changed promise
+
+- **WHEN** an authenticated MCP client initializes against `/mcp`
+- **THEN** the server's capabilities SHALL NOT announce `tools.listChanged` as true
 
 ### Requirement: MCP authentication
 

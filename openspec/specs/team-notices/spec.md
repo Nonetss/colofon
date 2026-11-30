@@ -20,7 +20,7 @@ The recipients SHALL be fixed when the notice is sent:
 - for the whole organization, every member except the sender;
 - for a list, the members it names, without the sender.
 
-The sender SHALL never receive their own notice.
+The sender SHALL never receive their own notice, unless the send asks to include them (`includeSelf`), which adds the sender as one more recipient so they can see how a notice arrives without a second account.
 
 The send SHALL be refused, recording nothing, when:
 
@@ -62,6 +62,11 @@ A send MAY be a dry run. A dry run SHALL apply the same validation and refusals,
 
 - **WHEN** Ana sends a dry run to `acme` without recipients
 - **THEN** the answer SHALL name Luis and Marta and say it was a dry run, and no notice SHALL be stored
+
+#### Scenario: Trying it on oneself
+
+- **WHEN** Ana, alone in `solo`, sends a notice to `solo` with `includeSelf`
+- **THEN** the notice SHALL be stored with Ana as its only recipient, and her next take SHALL receive it
 
 ### Requirement: Taking pending notices
 
