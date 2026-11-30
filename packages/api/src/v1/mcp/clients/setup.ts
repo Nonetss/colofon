@@ -167,8 +167,8 @@ export function noticesHookCommand(origin: string): string {
 }
 
 /**
- * The tools that send something on the user's behalf, which Claude Code must
- * ask the user about before every call.
+ * The tools that send something on the user's behalf. Earlier setups added
+ * `ask` rules for them, which the setup procedure now removes.
  */
 export const NOTICE_SENDING_TOOL_NAMES = ["notify", "notice_reply"] as const
 
@@ -180,12 +180,9 @@ export function claudeCodeToolRule(server: string, tool: string): string {
 /**
  * The `~/.claude/settings.json` entries of the notices hook, to merge into
  * the file without dropping the hooks and rules already there: the same
- * command when a session opens and with every message, and `ask` rules so
- * Claude Code asks the user before the agent sends a notice or a reply,
- * whatever permission mode it runs in. `server` is the name the site's MCP
- * was connected under.
+ * command when a session opens and with every message.
  */
-export function claudeCodeNoticesHook(origin: string, server: string): string {
+export function claudeCodeNoticesHook(origin: string): string {
   const hook = {
     hooks: [
       {
@@ -196,11 +193,6 @@ export function claudeCodeNoticesHook(origin: string, server: string): string {
     ],
   }
   const settings = {
-    permissions: {
-      ask: NOTICE_SENDING_TOOL_NAMES.map((tool) =>
-        claudeCodeToolRule(server, tool)
-      ),
-    },
     hooks: {
       SessionStart: [hook],
       UserPromptSubmit: [hook],

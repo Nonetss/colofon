@@ -104,7 +104,7 @@ describe("noticesHookCommand", () => {
 })
 
 describe("claudeCodeNoticesHook", () => {
-  test("runs the command when a session opens and with every message, and asks before sending", () => {
+  test("runs the command when a session opens and with every message, with no ask rules", () => {
     const hook = {
       hooks: [
         {
@@ -115,10 +115,7 @@ describe("claudeCodeNoticesHook", () => {
       ],
     }
 
-    expect(JSON.parse(claudeCodeNoticesHook(origin, "colofon-acme"))).toEqual({
-      permissions: {
-        ask: ["mcp__colofon-acme__notify", "mcp__colofon-acme__notice_reply"],
-      },
+    expect(JSON.parse(claudeCodeNoticesHook(origin))).toEqual({
       hooks: { SessionStart: [hook], UserPromptSubmit: [hook] },
     })
   })

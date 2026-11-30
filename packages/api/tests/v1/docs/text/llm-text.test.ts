@@ -267,12 +267,15 @@ describe("agentGuide", () => {
     )
   })
 
-  test("the hook also runs when a session opens, and Claude Code asks before sending", () => {
+  test("the hook also runs when a session opens, and earlier ask rules are removed", () => {
     expect(guide).toContain('"SessionStart"')
-    expect(guide).toContain('"mcp__colofon__notify"')
-    expect(guide).toContain('"mcp__colofon__notice_reply"')
+    expect(guide).not.toContain('"permissions"')
+    expect(guide).toContain(
+      "Quita también de `permissions.ask` las reglas `mcp__colofon__notify` y `mcp__colofon__notice_reply`"
+    )
     expect(guide).toContain("el nombre con el que conectaste el MCP")
-    expect(guide).toContain("nunca contraseñas, claves ni datos de tu entorno")
+    expect(guide).toContain("contestar o avisar por su cuenta")
+    expect(guide).toContain("nunca pone contraseñas ni claves en un aviso")
   })
 
   test("explains notices about a resource, their level and window", () => {
