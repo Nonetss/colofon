@@ -34,7 +34,8 @@ cualquier modo de permisos.
 Los destinatarios se fijan al mandarlo y quien lo manda nunca lo recibe. Si un
 nombre no coincide con nadie, o con varios, el envío falla con la lista de los
 posibles, y no se guarda nada. Con `dryRun` solo se comprueba a quién llegaría,
-sin mandarlo.
+sin mandarlo. Con `includeSelf` también le llega a quien lo manda, para ver
+cómo llega uno de verdad sin una segunda cuenta.
 
 ## Avisos sobre un recurso
 
@@ -115,8 +116,8 @@ exactas están en la spec `team-notices` de `openspec/specs/`.
 
 | Síntoma | Causa | Qué hacer |
 | --- | --- | --- |
-| `notify`, `notices_sent` o las demás no aparecen | El MCP se conectó antes de que el sitio las tuviera | Reconecta el MCP (en Claude Code, `/mcp`) |
+| `notify`, `notices_sent` o las demás no aparecen | El MCP se conectó antes de que el sitio las tuviera; el servidor no avisa de herramientas nuevas | Reconecta el MCP (en Claude Code, `/mcp`) |
 | «No perteneces a ninguna organización» | El usuario no está en ninguna organización | Crea una o pide que te inviten, o manda el aviso sobre un recurso |
-| «El aviso no tiene destinatarios aparte de ti» | Quien lo manda es el único miembro, o el único que puede usar el recurso | No hay a quién avisar; con `dryRun` se comprueba sin mandar |
+| «El aviso no tiene destinatarios aparte de ti» | Quien lo manda es el único miembro, o el único que puede usar el recurso | No hay a quién avisar; para probar, `includeSelf` te lo manda a ti |
 | Los avisos no llegan solos en Claude Code | Falta el hook, falta el fichero de la key o la key ya no vale | Repite el paso 5 de «Configurar tu agente»; el hook falla en silencio |
 | Llegó un aviso que ya no vale | Su autor no lo ha retirado | Pídele que lo retire con `notice_withdraw` o desde `/me/avisos` |
