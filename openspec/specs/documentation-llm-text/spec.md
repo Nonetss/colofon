@@ -40,13 +40,20 @@ The web SHALL serve `/llms.txt`, an index following llmstxt.org, as `text/plain;
 
 - that every page has its Markdown at `<page>/llm.txt`, and that the pages, `/<slug>/llms.txt`, the MCP and the projects' skills need a session or an API key in the `x-api-key` header;
 - that the user creates the key at the full address of the API keys page, `/me/api-keys`;
-- how to connect the MCP, with the full address of `/mcp`, a `claude mcp add` command with a placeholder for the key, and the names of its tools;
+- how to connect the MCP, with the full address of `/mcp`, a `claude mcp add` command with a placeholder for the key, and the names of its tools, and that tools added to the site after an update appear only once the MCP is reconnected (in Claude Code, `/mcp`);
 - a setup procedure, under a level 2 heading of its own, that an AI follows to configure itself with no further step by the user beyond the questions of steps 4 and 5:
   1. read the skills index at its full address (`agent-skills`), sending the key when the user gave one;
   2. install every skill it lists in the AI's personal skills folder (in Claude Code, `~/.claude/skills/`), replacing an earlier copy: a `skill-md` entry by saving its `url` as `<name>/SKILL.md`, an `archive` entry by downloading its `url` and extracting it into `<name>/`; in both cases checking that the downloaded bytes match the entry's `digest` before saving, and skipping an entry that doesn't;
   3. tell the user which skills were installed, and that repeating the procedure refreshes them when the index shows another digest;
   4. ask the user whether they want the MCP installed too and wait for the answer, connecting it as the guide explains only if they say yes;
-  5. when the AI is Claude Code and the user has given an API key, explain that the notices hook brings, on every message the user writes, the notices their colleagues send them through Colofón, each one once; ask whether they want it installed and wait for the answer; if they say yes, add to `~/.claude/settings.json` a `UserPromptSubmit` command hook that calls `POST /mcp/notices` at its full address with the key in the `x-api-key` header, gives up silently after a few seconds or on any error so it never blocks a message, and keeps every other setting and hook of the file, replacing an earlier hook of the same site instead of adding a second one;
+  5. when the AI is Claude Code and the user has given an API key:
+     - explain that the notices hook brings the notices their colleagues send them through Colofón, each one once, when a session opens and with every message the user writes;
+     - explain that Claude Code will ask them before the agent sends a notice or answers one;
+     - ask whether they want it installed and wait for the answer;
+     - if they say yes, add to `~/.claude/settings.json`:
+       - a `SessionStart` and a `UserPromptSubmit` command hook with the same command. It calls `POST /mcp/notices` at its full address with the key in the `x-api-key` header, and gives up silently after a few seconds or on any error, so it never blocks a session or a message;
+       - `permissions.ask` rules for the site's `notify` and `notice_reply` tools, named after the name the MCP was connected under;
+     - keep every other setting, hook and rule of the file, replacing earlier hooks and rules of the same site instead of adding second ones;
   
   with example commands, the key as a placeholder, that download the index and one skill of each type, and the hook's entry for `settings.json`;
 - each platform skill as a Markdown link to its `url` with its description.
@@ -88,7 +95,7 @@ With a credential, the guide SHALL be followed by one level 2 section per availa
 #### Scenario: Setup procedure
 
 - **WHEN** an AI given only the site's address reads `/llms.txt`
-- **THEN** the guide SHALL hold the setup procedure, with steps to install both `skill-md` and `archive` skills checking their digests, the MCP as an optional step, and the Claude Code notices hook, holding `https://docs.example.org/mcp/notices`, as an optional last step
+- **THEN** the guide SHALL hold the setup procedure, with steps to install both `skill-md` and `archive` skills checking their digests, the MCP as an optional step, and the Claude Code notices hook, holding `https://docs.example.org/mcp/notices` for both `SessionStart` and `UserPromptSubmit` and the `ask` rules for `notify` and `notice_reply`, as an optional last step
 
 ### Requirement: Repository index for AIs
 
