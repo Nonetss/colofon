@@ -8,6 +8,7 @@ import { formatDateTime } from "@/lib/format/date-time"
 const STATE_TONES = {
   received: "primary",
   pending: "muted",
+  withdrawn: "muted",
   missed: "destructive",
 } satisfies Record<NoticeState, "primary" | "muted" | "destructive">
 

@@ -11,3 +11,7 @@ export type SentRecipient = SentNotice["recipients"][number]
 export type ReceivedNotice = Awaited<
   ReturnType<NoticeClient["listReceived"]>
 >["notices"][number]
+
+export type NoticeWithdrawInput = Parameters<NoticeClient["withdraw"]>[0]
+
+export type NoticeReplyInput = Parameters<NoticeClient["reply"]>[0]
