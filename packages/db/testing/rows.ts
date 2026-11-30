@@ -7,6 +7,8 @@ import type {
   invitation,
   mcpServer,
   member,
+  notice,
+  noticeRecipient,
   openApi,
   openApiCredential,
   organization,
@@ -43,6 +45,8 @@ export type SshCredentialRow = typeof sshCredential.$inferSelect
 export type SshServerRow = typeof sshServer.$inferSelect
 export type SshServerGroupRow = typeof sshServerGroup.$inferSelect
 export type SshUsageRow = typeof sshUsage.$inferSelect
+export type NoticeRow = typeof notice.$inferSelect
+export type NoticeRecipientRow = typeof noticeRecipient.$inferSelect
 
 export const NOW = new Date("2026-01-01T00:00:00.000Z")
 
@@ -409,6 +413,30 @@ export function openApiRow(overrides: Partial<OpenApiRow> = {}): OpenApiRow {
     lastUsedAt: null,
     createdAt: NOW,
     updatedAt: NOW,
+    ...overrides,
+  }
+}
+
+export function noticeRow(overrides: Partial<NoticeRow> = {}): NoticeRow {
+  return {
+    id: "00000000-0000-4000-8000-0000000000c1",
+    senderId: "user-id",
+    organizationId: "org-1",
+    message: "Voy a cambiar el DNS",
+    wholeOrganization: true,
+    expiresAt: new Date(NOW.getTime() + 24 * 60 * 60 * 1000),
+    createdAt: NOW,
+    ...overrides,
+  }
+}
+
+export function noticeRecipientRow(
+  overrides: Partial<NoticeRecipientRow> = {}
+): NoticeRecipientRow {
+  return {
+    noticeId: "00000000-0000-4000-8000-0000000000c1",
+    userId: "other-user-id",
+    takenAt: null,
     ...overrides,
   }
 }
