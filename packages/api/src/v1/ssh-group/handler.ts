@@ -8,6 +8,7 @@ import { secretsEnabled } from "#lib/crypto/cipher"
 import { ownersOrganizations } from "#shared/organizations/shares"
 import { requireUserId } from "#shared/procedures/session"
 import { assertSshEnabled } from "#shared/ssh/credential-sharing"
+import { liveNotifier } from "#v1/live/notifier/notifier"
 import type { sshGroupInput } from "#v1/ssh-group/input"
 import {
   assertGroupNameFree,
@@ -16,6 +17,7 @@ import {
   deleteGroup,
   findOwnedGroup,
   groupsOf,
+  groupTarget,
   insertGroup,
   toGroup,
   updateGroup,
@@ -102,6 +104,9 @@ export const sshGroupHandler = {
     if (memberships.length !== wanted.length)
       throw errors.NOT_FOUND({ message: "Organización no encontrada" })
     await assertSharedGroupNameFree(current.name, wanted, current.id)
+    // Read before the shares are replaced, so who loses the group hears it.
+    const target = groupTarget(userId, current.id)
+    const before = await liveNotifier().audience([target])
     await db.transaction(async (tx) => {
       await tx
         .delete(sshServerGroupShare)
@@ -113,6 +118,11 @@ export const sshGroupHandler = {
           organizationId,
         }))
       )
+    })
+    liveNotifier().publish({
+      users: before,
+      targets: [target],
+      topics: ["ssh"],
     })
     return toGroup({
       ...current,

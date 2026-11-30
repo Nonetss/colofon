@@ -17,12 +17,14 @@ import {
 } from "#shared/organizations/shares"
 import { toIso } from "#shared/procedures/dates"
 import { assertFound } from "#shared/procedures/not-found"
+import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
 import type { sshGroupOutput } from "#v1/ssh-group/output"
 
 // Reading and writing one user's SSH server groups, for the `v1.sshGroup`
 // procedures (from the browser) and the MCP's `ssh_save_group` and
 // `ssh_delete_group` (with an API key). A group holds only its owner's own
-// servers; sharing it is done from the browser only.
+// servers; sharing it is done from the browser only. Each write pushes `ssh`
+// to everyone who sees the group, by both paths.
 
 type GroupOutput = z.infer<typeof sshGroupOutput.group>
 
@@ -173,6 +175,11 @@ type GroupChanges = {
   serverIds?: string[]
 }
 
+/** A group as the live notifier reaches who sees it and its servers. */
+export function groupTarget(userId: string, id: string): LiveTarget {
+  return { kind: "ssh_group", id, ownerId: userId }
+}
+
 function writtenRow(row: SshServerGroup | undefined): SshServerGroup {
   if (row) return row
   throw errors.INTERNAL_SERVER_ERROR({
@@ -185,7 +192,7 @@ export async function insertGroup(
   userId: string,
   data: { name: string; description: string | null; serverIds: string[] }
 ): Promise<string> {
-  return await db.transaction(async (tx) => {
+  const id = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(sshServerGroup)
       .values({ userId, name: data.name, description: data.description })
@@ -200,9 +207,17 @@ export async function insertGroup(
     }
     return group.id
   })
+  liveNotifier().publish({
+    targets: [groupTarget(userId, id)],
+    topics: ["ssh"],
+  })
+  return id
 }
 
-/** Changes a group of `userId`'s; a server list replaces its servers. */
+/**
+ * Changes a group of `userId`'s; a server list replaces its servers. Its
+ * shares stay, so who sees the group after is who lost or gained a server.
+ */
 export async function updateGroup(
   userId: string,
   id: string,
@@ -232,15 +247,28 @@ export async function updateGroup(
       .insert(sshServerGroupMember)
       .values(serverIds.map((serverId) => ({ groupId: id, serverId })))
   })
+  liveNotifier().publish({
+    targets: [groupTarget(userId, id)],
+    topics: ["ssh"],
+  })
 }
 
-/** Deletes a group of `userId`'s; its servers stay. */
+/**
+ * Deletes a group of `userId`'s; its servers stay. Who saw it is read first:
+ * its shares go with it.
+ */
 export async function deleteGroup(userId: string, id: string) {
+  const audience = await liveNotifier().audience([groupTarget(userId, id)])
   const [row] = await db
     .delete(sshServerGroup)
     .where(and(eq(sshServerGroup.id, id), eq(sshServerGroup.userId, userId)))
     .returning({ id: sshServerGroup.id })
-  return assertFound(row, GROUP_NOT_FOUND)
+  const deleted = assertFound(row, GROUP_NOT_FOUND)
+  liveNotifier().publish({
+    users: new Set([userId, ...audience]),
+    topics: ["ssh"],
+  })
+  return deleted
 }
 
 /** What `ssh_save_group` takes. */

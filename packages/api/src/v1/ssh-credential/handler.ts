@@ -31,6 +31,7 @@ import {
   sharedCredentialReference,
   sharedCredentialsOf,
 } from "#shared/ssh/credential-sharing"
+import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
 import type { sshCredentialInput } from "#v1/ssh-credential/input"
 import type { sshCredentialOutput } from "#v1/ssh-credential/output"
 
@@ -38,7 +39,8 @@ import type { sshCredentialOutput } from "#v1/ssh-credential/output"
 // user's credential reads as not found, and a member of an organization one
 // is shared with only lists it and picks it for their servers. The password,
 // key and passphrase go in encrypted and never come out; only an SSH
-// connection decrypts them.
+// connection decrypts them. Each write pushes `ssh` to everyone who sees
+// the credential.
 
 type CredentialOutput = z.infer<typeof sshCredentialOutput.credential>
 type SharedCredentialOutput = z.infer<
@@ -223,6 +225,11 @@ function replacedSecret(
   }
 }
 
+/** A credential as the live notifier reaches who sees it. */
+function credentialTarget(userId: string, id: string): LiveTarget {
+  return { kind: "ssh_credential", id, ownerId: userId }
+}
+
 function writtenRow(row: SshCredential | undefined): SshCredential {
   if (row) return row
   throw errors.INTERNAL_SERVER_ERROR({
@@ -279,7 +286,12 @@ export const sshCredentialHandler = {
         ciphertext: encryptCredentialSecret(input.secret, { id, userId }),
       })
       .returning()
-    return toCredential(writtenRow(row), [], [])
+    const created = writtenRow(row)
+    liveNotifier().publish({
+      targets: [credentialTarget(userId, created.id)],
+      topics: ["ssh"],
+    })
+    return toCredential(created, [], [])
   },
 
   async update({
@@ -316,7 +328,12 @@ export const sshCredentialHandler = {
         and(eq(sshCredential.id, current.id), eq(sshCredential.userId, userId))
       )
       .returning()
-    return toCredential(writtenRow(row), organizations, await serversOf(userId))
+    const updated = writtenRow(row)
+    liveNotifier().publish({
+      targets: [credentialTarget(userId, updated.id)],
+      topics: ["ssh"],
+    })
+    return toCredential(updated, organizations, await serversOf(userId))
   },
 
   async delete({
@@ -339,6 +356,10 @@ export const sshCredentialHandler = {
         message: `La usan ${using.length} de tus servidores: cámbiales la credencial antes de borrarla`,
       })
     }
+    // Read before the delete takes its shares with it.
+    const before = await liveNotifier().audience([
+      credentialTarget(userId, current.id),
+    ])
     const [row] = await db
       .delete(sshCredential)
       .where(
@@ -346,6 +367,10 @@ export const sshCredentialHandler = {
       )
       .returning({ id: sshCredential.id })
     const deleted = assertFound(row, NOT_FOUND)
+    liveNotifier().publish({
+      users: new Set([userId, ...before]),
+      topics: ["ssh"],
+    })
     return { id: deleted.id, success: true }
   },
 
@@ -364,6 +389,9 @@ export const sshCredentialHandler = {
     if (memberships.length !== wanted.length)
       throw errors.NOT_FOUND({ message: "Organización no encontrada" })
     await assertSharedCredentialNameFree(current.name, wanted, current.id)
+    // Read before the shares are replaced, so who loses it hears it.
+    const target = credentialTarget(userId, current.id)
+    const before = await liveNotifier().audience([target])
     await db.transaction(async (tx) => {
       await tx
         .delete(sshCredentialShare)
@@ -375,6 +403,11 @@ export const sshCredentialHandler = {
           organizationId,
         }))
       )
+    })
+    liveNotifier().publish({
+      users: before,
+      targets: [target],
+      topics: ["ssh"],
     })
     return toCredential(
       current,

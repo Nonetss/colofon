@@ -14,7 +14,9 @@ import { apiKeyContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import { liveCalls, resetLive, setLiveAudience } from "#tests/fixtures/live"
 import { createFakeSshClient, HOST_FINGERPRINT } from "#tests/fixtures/ssh"
+import type { LiveTarget } from "#v1/live/notifier/notifier"
 import { sshServerHandler } from "#v1/ssh-server/handler"
 import { sshServerInput } from "#v1/ssh-server/input"
 import { sshServerRouter } from "#v1/ssh-server/router"
@@ -72,8 +74,15 @@ function queueAvailable(
   )
 }
 
+const serverTarget: LiveTarget = {
+  kind: "ssh_server",
+  id: SERVER_ID,
+  ownerId: USER_ID,
+}
+
 beforeEach(() => {
   fakeDb.reset()
+  resetLive()
   resetEnv()
   testEnv.SECRETS_ENCRYPTION_KEY = KEY
 })
@@ -240,6 +249,9 @@ describe("sshServer.create", () => {
       credentialId: CREDENTIAL_ID,
     })
     expect(created.status).toBe("usable")
+    expect(liveCalls.published).toEqual([
+      { targets: [serverTarget], topics: ["ssh"] },
+    ])
   })
 
   test("a credential shared with the owner is accepted", async () => {
@@ -267,6 +279,7 @@ describe("sshServer.create", () => {
       "NOT_FOUND"
     )
     expect(fakeDb.calls("insert")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("a taken name is CONFLICT", async () => {
@@ -277,6 +290,7 @@ describe("sshServer.create", () => {
       "CONFLICT"
     )
     expect(fakeDb.calls("insert")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 })
 
@@ -305,6 +319,7 @@ describe("sshServer.update", () => {
       "BAD_REQUEST"
     )
     expect(fakeDb.calls("update")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("the same host without a key is fine, and only what is sent changes", async () => {
@@ -324,6 +339,9 @@ describe("sshServer.update", () => {
       host: "10.0.0.12",
       description: "web",
     })
+    expect(liveCalls.published).toEqual([
+      { targets: [serverTarget], topics: ["ssh"] },
+    ])
   })
 })
 
@@ -335,14 +353,20 @@ describe("sshServer.delete", () => {
       sshServerHandler.delete({ context, input: { id: SERVER_ID } }),
       "NOT_FOUND"
     )
+    expect(liveCalls.published).toEqual([])
   })
 
-  test("deletes the caller's server", async () => {
+  test("deletes the caller's server, telling who saw it before", async () => {
+    setLiveAudience([USER_ID, "luis-id"])
     fakeDb.queue("delete", [{ id: SERVER_ID }])
 
     expect(
       await sshServerHandler.delete({ context, input: { id: SERVER_ID } })
     ).toEqual({ id: SERVER_ID, success: true })
+    expect(liveCalls.audience).toEqual([[serverTarget]])
+    expect(liveCalls.published).toEqual([
+      { users: [USER_ID, "luis-id"], topics: ["ssh"] },
+    ])
   })
 })
 

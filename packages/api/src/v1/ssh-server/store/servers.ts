@@ -11,6 +11,7 @@ import { errors } from "#errors"
 import { defaultSshClient, type SshClient, SshFailure } from "#lib/ssh/client"
 import { toIso, toIsoOrNull } from "#shared/procedures/dates"
 import { assertFound } from "#shared/procedures/not-found"
+import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
 import { normalizeHost } from "#v1/ssh-server/input"
 import type { sshServerOutput } from "#v1/ssh-server/output"
 import {
@@ -23,7 +24,8 @@ import {
 // Reading and writing one user's SSH servers, for the `v1.sshServer`
 // procedures (from the browser) and the MCP's `ssh_save_server` and
 // `ssh_delete_server` (with an API key). Every write filters by owner, and a
-// server's credential must be one its owner may use.
+// server's credential must be one its owner may use. Each write pushes `ssh`
+// to everyone who sees the server, by both paths.
 
 type ServerOutput = z.infer<typeof sshServerOutput.server>
 type GroupRef = { id: string; name: string }
@@ -137,6 +139,11 @@ export function toServer(
   }
 }
 
+/** A server as the live notifier reaches who sees it. */
+function serverTarget(userId: string, id: string): LiveTarget {
+  return { kind: "ssh_server", id, ownerId: userId }
+}
+
 function writtenRow(row: SshServer | undefined): SshServer {
   if (row) return row
   throw errors.INTERNAL_SERVER_ERROR({
@@ -152,7 +159,12 @@ export async function insertServer(
     .insert(sshServer)
     .values({ userId, ...data })
     .returning()
-  return writtenRow(row)
+  const server = writtenRow(row)
+  liveNotifier().publish({
+    targets: [serverTarget(userId, server.id)],
+    topics: ["ssh"],
+  })
+  return server
 }
 
 export async function updateServer(
@@ -165,16 +177,30 @@ export async function updateServer(
     .set(changes)
     .where(and(eq(sshServer.id, id), eq(sshServer.userId, userId)))
     .returning()
-  return writtenRow(row)
+  const server = writtenRow(row)
+  liveNotifier().publish({
+    targets: [serverTarget(userId, server.id)],
+    topics: ["ssh"],
+  })
+  return server
 }
 
-/** Deletes one of `userId`'s servers; its groups drop it, its log stays. */
+/**
+ * Deletes one of `userId`'s servers; its groups drop it, its log stays.
+ * Who saw it is read first: the groups that shared it drop it too.
+ */
 export async function deleteServer(userId: string, id: string) {
+  const audience = await liveNotifier().audience([serverTarget(userId, id)])
   const [row] = await db
     .delete(sshServer)
     .where(and(eq(sshServer.id, id), eq(sshServer.userId, userId)))
     .returning({ id: sshServer.id })
-  return assertFound(row, SERVER_NOT_FOUND)
+  const deleted = assertFound(row, SERVER_NOT_FOUND)
+  liveNotifier().publish({
+    users: new Set([userId, ...audience]),
+    topics: ["ssh"],
+  })
+  return deleted
 }
 
 /** The key `host` presents, as a `BAD_GATEWAY` when it can't be read. */

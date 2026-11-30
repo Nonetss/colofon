@@ -19,7 +19,9 @@ import { apiKeyContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import { liveCalls, resetLive, setLiveAudience } from "#tests/fixtures/live"
 import { ENCRYPTED_KEY, KEY_PASSPHRASE, PLAIN_KEY } from "#tests/fixtures/ssh"
+import type { LiveChange, LiveTarget } from "#v1/live/notifier/notifier"
 import { sshCredentialHandler } from "#v1/ssh-credential/handler"
 import { sshCredentialRouter } from "#v1/ssh-credential/router"
 
@@ -89,8 +91,16 @@ function serialized(value: unknown): string {
   return JSON.stringify(value)
 }
 
+const credentialTarget: LiveTarget = {
+  kind: "ssh_credential",
+  id: CREDENTIAL_ID,
+  ownerId: USER_ID,
+}
+const published: LiveChange = { targets: [credentialTarget], topics: ["ssh"] }
+
 beforeEach(() => {
   fakeDb.reset()
+  resetLive()
   resetEnv()
   testEnv.SECRETS_ENCRYPTION_KEY = KEY
 })
@@ -212,6 +222,7 @@ describe("sshCredential.create", () => {
       "CONFLICT"
     )
     expect(fakeDb.calls("insert")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("stores a password encrypted for the new row and returns none of it", async () => {
@@ -235,6 +246,7 @@ describe("sshCredential.create", () => {
     ).toEqual({ kind: "password", password: "s3cr3t-nuevo" })
     expect(columns.publicKeyFingerprint).toBeNull()
     expect(serialized(created)).not.toContain("s3cr3t-nuevo")
+    expect(liveCalls.published).toEqual([published])
   })
 
   test("a key credential stores its public key's fingerprint and whether it has a passphrase", async () => {
@@ -318,6 +330,7 @@ describe("sshCredential.update", () => {
       "NOT_FOUND"
     )
     expect(fakeDb.calls("update")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("without a secret the stored password is left alone", async () => {
@@ -333,6 +346,7 @@ describe("sshCredential.update", () => {
     const columns = written(fakeDb.calls("update")[0], "set")
     expect(columns.username).toBe("otro")
     expect(columns.ciphertext).toBeUndefined()
+    expect(liveCalls.published).toEqual([published])
   })
 
   test("a password secret without a password keeps the stored one", async () => {
@@ -424,9 +438,11 @@ describe("sshCredential.delete", () => {
       "CONFLICT"
     )
     expect(fakeDb.calls("delete")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
-  test("deletes it when only other users' servers use it", async () => {
+  test("deletes it when only other users' servers use it, telling who saw it before", async () => {
+    setLiveAudience([USER_ID, "luis-id"])
     fakeDb.queue("query.sshCredential.findFirst", withShares(storedRow()))
     fakeDb.queue("select", [
       { id: "server-2", name: "db-1", credentialId: "other-credential" },
@@ -440,6 +456,10 @@ describe("sshCredential.delete", () => {
       })
     ).toEqual({ id: CREDENTIAL_ID, success: true })
     expect(fakeDb.calls("delete")).toHaveLength(1)
+    expect(liveCalls.audience).toEqual([[credentialTarget]])
+    expect(liveCalls.published).toEqual([
+      { users: [USER_ID, "luis-id"], topics: ["ssh"] },
+    ])
   })
 })
 
@@ -468,6 +488,7 @@ describe("sshCredential.share", () => {
       "NOT_FOUND"
     )
     expect(fakeDb.calls("transaction")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("a name another credential already shares with the organization is CONFLICT", async () => {
@@ -487,7 +508,8 @@ describe("sshCredential.share", () => {
     expect(fakeDb.calls("transaction")).toEqual([])
   })
 
-  test("replaces the shares in one transaction", async () => {
+  test("replaces the shares in one transaction, telling who saw it before and who sees it after", async () => {
+    setLiveAudience([USER_ID, "marta-id"])
     fakeDb.queue("query.sshCredential.findFirst", withShares(storedRow()))
     fakeDb.queue("query.member.findMany", [
       { ...memberRow({ organizationId: "org-equipo" }), organization: equipo },
@@ -509,6 +531,10 @@ describe("sshCredential.share", () => {
     ])
     expect(shared.organizations.map((each) => each.slug)).toEqual([
       "equipo-docs",
+    ])
+    expect(liveCalls.audience).toEqual([[credentialTarget]])
+    expect(liveCalls.published).toEqual([
+      { users: [USER_ID, "marta-id"], ...published },
     ])
   })
 })

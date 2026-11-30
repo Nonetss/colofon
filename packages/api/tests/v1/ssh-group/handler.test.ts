@@ -11,6 +11,8 @@ import { apiKeyContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import { liveCalls, resetLive, setLiveAudience } from "#tests/fixtures/live"
+import type { LiveChange, LiveTarget } from "#v1/live/notifier/notifier"
 import { sshGroupHandler } from "#v1/ssh-group/handler"
 import { createSshGroupExecutor } from "#v1/ssh-group/mcp/executor"
 import { sshGroupRouter } from "#v1/ssh-group/router"
@@ -43,8 +45,16 @@ function loaded(
   }
 }
 
+const groupTarget: LiveTarget = {
+  kind: "ssh_group",
+  id: GROUP_ID,
+  ownerId: "user-id",
+}
+const published: LiveChange = { targets: [groupTarget], topics: ["ssh"] }
+
 beforeEach(() => {
   fakeDb.reset()
+  resetLive()
   resetEnv()
   testEnv.SECRETS_ENCRYPTION_KEY = KEY
 })
@@ -116,6 +126,7 @@ describe("sshGroup.create", () => {
       "db-1",
       "web-1",
     ])
+    expect(liveCalls.published).toEqual([published])
   })
 
   test("another user's server is NOT_FOUND and nothing is written", async () => {
@@ -133,6 +144,7 @@ describe("sshGroup.create", () => {
       "NOT_FOUND"
     )
     expect(fakeDb.calls("insert")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("a taken name is CONFLICT", async () => {
@@ -163,6 +175,7 @@ describe("sshGroup.update", () => {
 
     expect(fakeDb.calls("delete")).toHaveLength(1)
     expect(updated.servers.map((server) => server.name)).toEqual(["db-1"])
+    expect(liveCalls.published).toEqual([published])
   })
 
   test("renaming a shared group onto a name shared with its organization is CONFLICT", async () => {
@@ -177,6 +190,7 @@ describe("sshGroup.update", () => {
       "CONFLICT"
     )
     expect(fakeDb.calls("transaction")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("another user's group is NOT_FOUND", async () => {
@@ -213,6 +227,7 @@ describe("sshGroup.share", () => {
       "NOT_FOUND"
     )
     expect(fakeDb.calls("transaction")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("a name another group already shares with the organization is CONFLICT", async () => {
@@ -231,7 +246,8 @@ describe("sshGroup.share", () => {
     )
   })
 
-  test("replaces the shares in one transaction", async () => {
+  test("replaces the shares in one transaction, telling who saw it before and who sees it after", async () => {
+    setLiveAudience(["user-id", "marta-id"])
     fakeDb.queue("query.sshServerGroup.findFirst", loaded())
     fakeDb.queue("query.member.findMany", [
       { ...memberRow({ organizationId: "org-equipo" }), organization: equipo },
@@ -253,16 +269,35 @@ describe("sshGroup.share", () => {
     expect(shared.organizations.map((each) => each.slug)).toEqual([
       "equipo-docs",
     ])
+    expect(liveCalls.audience).toEqual([[groupTarget]])
+    expect(liveCalls.published).toEqual([
+      { users: ["user-id", "marta-id"], ...published },
+    ])
   })
 })
 
 describe("sshGroup.delete", () => {
-  test("deletes the caller's group", async () => {
+  test("deletes the caller's group, telling who saw it before", async () => {
+    setLiveAudience(["marta-id"])
     fakeDb.queue("delete", [{ id: GROUP_ID }])
 
     expect(
       await sshGroupHandler.delete({ context, input: { id: GROUP_ID } })
     ).toEqual({ id: GROUP_ID, success: true })
+    expect(liveCalls.audience).toEqual([[groupTarget]])
+    expect(liveCalls.published).toEqual([
+      { users: ["user-id", "marta-id"], topics: ["ssh"] },
+    ])
+  })
+
+  test("another user's group is NOT_FOUND and nothing is published", async () => {
+    fakeDb.queue("delete", [])
+
+    await expectErrorCode(
+      sshGroupHandler.delete({ context, input: { id: GROUP_ID } }),
+      "NOT_FOUND"
+    )
+    expect(liveCalls.published).toEqual([])
   })
 })
 
@@ -291,6 +326,7 @@ describe("the MCP's group writes", () => {
       { groupId: GROUP_ID, serverId: WEB.id },
       { groupId: GROUP_ID, serverId: DB.id },
     ])
+    expect(liveCalls.published).toEqual([published])
   })
 
   test("a server that isn't the caller's is refused, naming it, and nothing is stored", async () => {
@@ -307,6 +343,7 @@ describe("the MCP's group writes", () => {
     })
     expect(fakeDb.calls("insert")).toEqual([])
     expect(fakeDb.calls("transaction")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("an update without servers keeps them", async () => {
@@ -321,6 +358,7 @@ describe("the MCP's group writes", () => {
 
     expect(outcome.ok).toBe(true)
     expect(fakeDb.calls("delete")).toEqual([])
+    expect(liveCalls.published).toEqual([published])
   })
 
   test("ssh_delete_group refuses an unknown name", async () => {
@@ -328,5 +366,6 @@ describe("the MCP's group writes", () => {
 
     expect((await executor().deleteGroup("nada")).ok).toBe(false)
     expect(fakeDb.calls("delete")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 })

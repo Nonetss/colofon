@@ -10,11 +10,13 @@ import { SshFailure } from "#lib/ssh/client"
 import { encryptCredentialSecret } from "#shared/ssh/credential-secret"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
+import { liveCalls, resetLive, setLiveAudience } from "#tests/fixtures/live"
 import {
   createFakeSshClient,
   type FakeSshClient,
   HOST_FINGERPRINT,
 } from "#tests/fixtures/ssh"
+import type { LiveTarget } from "#v1/live/notifier/notifier"
 import { createSshServerExecutor } from "#v1/ssh-server/mcp/executor"
 
 const KEY = Buffer.alloc(32, 7).toString("base64")
@@ -46,10 +48,17 @@ const equipo = organizationRow({
   slug: "equipo-docs",
 })
 
+const serverTarget: LiveTarget = {
+  kind: "ssh_server",
+  id: sshServerRow().id,
+  ownerId: USER_ID,
+}
+
 let client: FakeSshClient
 
 beforeEach(() => {
   fakeDb.reset()
+  resetLive()
   resetEnv()
   testEnv.SECRETS_ENCRYPTION_KEY = KEY
   client = createFakeSshClient()
@@ -104,6 +113,9 @@ describe("saveServer", () => {
       hostKeyAlgorithm: "ssh-ed25519",
       credentialId: own.id,
     })
+    expect(liveCalls.published).toEqual([
+      { targets: [serverTarget], topics: ["ssh"] },
+    ])
   })
 
   test("with a host key, stores it and reads nothing from the server", async () => {
@@ -139,6 +151,7 @@ describe("saveServer", () => {
 
     expect(outcome).toEqual({ ok: false, message: "No responde" })
     expect(fakeDb.calls("insert")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 
   test("creating without host or credential is refused", async () => {
@@ -188,6 +201,9 @@ describe("saveServer", () => {
       port: 22,
       credentialId: anas.id,
     })
+    expect(liveCalls.published).toEqual([
+      { targets: [serverTarget], topics: ["ssh"] },
+    ])
   })
 
   test("a new port without a key reads the key again", async () => {
@@ -233,7 +249,8 @@ describe("saveServer", () => {
 })
 
 describe("deleteServer", () => {
-  test("deletes the caller's server by name", async () => {
+  test("deletes the caller's server by name, telling who saw it before", async () => {
+    setLiveAudience([USER_ID, "luis-id"])
     fakeDb.queue("query.sshServer.findFirst", sshServerRow())
     fakeDb.queue("delete", [{ id: sshServerRow().id }])
 
@@ -241,6 +258,10 @@ describe("deleteServer", () => {
       ok: true,
       value: { id: sshServerRow().id },
     })
+    expect(liveCalls.audience).toEqual([[serverTarget]])
+    expect(liveCalls.published).toEqual([
+      { users: [USER_ID, "luis-id"], topics: ["ssh"] },
+    ])
   })
 
   test("a name that isn't one of the caller's servers is refused", async () => {
@@ -252,5 +273,6 @@ describe("deleteServer", () => {
 
     expect(outcome.ok).toBe(false)
     expect(fakeDb.calls("delete")).toEqual([])
+    expect(liveCalls.published).toEqual([])
   })
 })
