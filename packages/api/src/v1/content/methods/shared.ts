@@ -15,8 +15,10 @@ import { toSharedRepository } from "#v1/content/repositories/mapping"
 import {
   findShared,
   REPOSITORY_NOT_FOUND,
+  repositoryTarget,
   sharedRepositoriesOf,
 } from "#v1/content/repositories/store"
+import { liveNotifier } from "#v1/live/notifier/notifier"
 
 // The repositories other users share with the caller: list them, list their
 // content folders and pick the folder the site is read from.
@@ -100,6 +102,12 @@ export function createSharedMethods({ reader, sources }: ContentMethodsDeps) {
         .where(eq(contentRepository.id, row.id))
         .returning()
       const saved = assertFound(updated, REPOSITORY_NOT_FOUND)
+      if (saved.ownerId !== null) {
+        liveNotifier().publish({
+          targets: [repositoryTarget(saved.id, saved.ownerId)],
+          topics: ["repositories"],
+        })
+      }
       const facts = await editingFactsOf(userId)
       return toSharedRepository(saved, organization, userId, facts)
     },

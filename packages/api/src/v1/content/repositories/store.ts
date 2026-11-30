@@ -15,6 +15,7 @@ import type {
   RepositoryStore,
   SharedRepositories,
 } from "#v1/content/clones/reader"
+import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
 
 // The stored content repositories: finding a row within an audience, the
 // shares that let another user read one, and the writes a sync or a lock
@@ -29,6 +30,23 @@ export function syncFields(result: SyncResult, at: Date) {
   }
   // A failed sync keeps the last checkout, so the last commit stays.
   return { lastSyncedAt: at, lastSyncError: result.error }
+}
+
+/**
+ * Whether recording `result` changes what `before` shows of the last sync:
+ * its status (the error, or none) or its commit. A failure keeps the commit.
+ */
+export function changesSyncState(
+  before: Pick<ContentRepository, "lastCommit" | "lastSyncError">,
+  result: SyncResult
+): boolean {
+  if (!result.ok) return before.lastSyncError !== result.error
+  return before.lastSyncError !== null || before.lastCommit !== result.commit
+}
+
+/** A user's repository, as what a live change reaches. */
+export function repositoryTarget(id: string, ownerId: string): LiveTarget {
+  return { kind: "repository", id, ownerId }
 }
 
 /** The relational `where` that keeps the rows within `audience`. */
@@ -158,9 +176,20 @@ export const repositoryStore: RepositoryStore = {
     }),
   sharedWith: sharedRepositoriesOf,
   recordSync: async (id, result) => {
+    const before = await db.query.contentRepository.findFirst({
+      where: { id },
+      columns: { ownerId: true, lastCommit: true, lastSyncError: true },
+    })
     await db
       .update(contentRepository)
       .set(syncFields(result, new Date()))
       .where(eq(contentRepository.id, id))
+    // The platform's repositories have no live audience.
+    if (before === undefined || before.ownerId === null) return
+    if (!changesSyncState(before, result)) return
+    liveNotifier().publish({
+      targets: [repositoryTarget(id, before.ownerId)],
+      topics: ["repositories"],
+    })
   },
 }

@@ -30,8 +30,10 @@ import {
   findOwned,
   findRow,
   REPOSITORY_NOT_FOUND,
+  repositoryTarget,
   writeEditing,
 } from "#v1/content/repositories/store"
+import { liveNotifier } from "#v1/live/notifier/notifier"
 
 // A user's own repositories: create, edit, share, lock and delete them, and
 // list the branches and content folders of their sources.
@@ -98,6 +100,10 @@ export function createOwnMethods({
       } else {
         reader.syncInBackground(row)
       }
+      liveNotifier().publish({
+        targets: [repositoryTarget(row.id, ownerId)],
+        topics: ["repositories"],
+      })
       return toOwnRepository(row, [])
     },
     async updateMyRepository({
@@ -142,6 +148,10 @@ export function createOwnMethods({
         .returning()
       const saved = assertFound(updated, REPOSITORY_NOT_FOUND)
       if (changesClone(row, saved)) reader.syncInBackground(saved)
+      liveNotifier().publish({
+        targets: [repositoryTarget(row.id, ownerId)],
+        topics: ["repositories"],
+      })
       return toOwnRepository(saved, organizations)
     },
     async shareMyRepository({
@@ -164,6 +174,9 @@ export function createOwnMethods({
       const organizations = await ownersOrganizations(ownerId, [...wanted])
       if (organizations.length !== wanted.size)
         throw errors.NOT_FOUND({ message: "Organización no encontrada" })
+      // Members of an organization left out lose it: tell them too.
+      const target = repositoryTarget(row.id, ownerId)
+      const before = await liveNotifier().audience([target])
       await db.transaction(async (tx) => {
         await tx
           .delete(contentRepositoryShare)
@@ -177,6 +190,11 @@ export function createOwnMethods({
           }))
         )
       })
+      liveNotifier().publish({
+        users: before,
+        targets: [target],
+        topics: ["repositories"],
+      })
       return toOwnRepository(
         row,
         withPermissions(organizationsOf(organizations), readOnly)
@@ -189,11 +207,16 @@ export function createOwnMethods({
       context: Context
       input: z.infer<typeof contentInput.setMyRepositoryEditing>
     }): Promise<z.infer<typeof contentOutput.setMyRepositoryEditing>> {
+      const ownerId = requireUserId(context)
       const row = assertFound(
-        await findOwned(input.slug, requireUserId(context)),
+        await findOwned(input.slug, ownerId),
         REPOSITORY_NOT_FOUND
       )
       const saved = await writeEditing(row, input.enabled)
+      liveNotifier().publish({
+        targets: [repositoryTarget(row.id, ownerId)],
+        topics: ["repositories"],
+      })
       return toOwnRepository(saved, ownSharesOf(row.shares))
     },
     async deleteMyRepository({
@@ -203,12 +226,20 @@ export function createOwnMethods({
       context: Context
       input: z.infer<typeof contentInput.deleteMyRepository>
     }): Promise<z.infer<typeof contentOutput.deleteMyRepository>> {
+      const ownerId = requireUserId(context)
       const row = assertFound(
-        await findOwned(input.slug, requireUserId(context)),
+        await findOwned(input.slug, ownerId),
         REPOSITORY_NOT_FOUND
       )
       assertUnlockedForKey(context, row)
+      const target = repositoryTarget(row.id, ownerId)
+      const before = await liveNotifier().audience([target])
       await db.delete(contentRepository).where(eq(contentRepository.id, row.id))
+      liveNotifier().publish({
+        users: before,
+        targets: [target],
+        topics: ["repositories"],
+      })
       await reader.remove(row)
       await removeHostedFolder(row)
       return { id: row.id, success: true }
