@@ -115,6 +115,7 @@ function McpServersOverview() {
   return (
     <>
       <ResourceOverview
+        maxWidth="full"
         surface="profile-mcp-servers"
         heroMeta={
           <HeroCount
@@ -252,7 +253,7 @@ export function ProfileMcpServersContent() {
   if (status.data?.enabled === true) return <McpServersOverview />
 
   return (
-    <PageShell>
+    <PageShell maxWidth="full">
       <div className="flex flex-col gap-6">
         <PageHero surface="profile-mcp-servers" />
         <QueryState

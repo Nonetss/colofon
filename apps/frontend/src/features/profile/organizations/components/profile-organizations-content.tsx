@@ -103,6 +103,7 @@ export function ProfileOrganizationsContent() {
   return (
     <>
       <ResourceOverview
+        maxWidth="full"
         surface="profile-organizations"
         heroMeta={
           <HeroCount

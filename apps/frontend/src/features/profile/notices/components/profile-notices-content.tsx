@@ -25,7 +25,7 @@ export function ProfileNoticesContent() {
   const [tab, setTab] = useState<Tab>("sent")
 
   return (
-    <PageShell>
+    <PageShell maxWidth="full">
       <div className="flex flex-col gap-6">
         <PageHero surface="profile-notices" />
         <Tabs

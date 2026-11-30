@@ -70,7 +70,7 @@ export function ProfileRepositoriesContent() {
   }
 
   return (
-    <PageShell>
+    <PageShell maxWidth="full">
       <ResourceOverview
         framed={false}
         surface="profile-repositories"

@@ -58,7 +58,7 @@ export function ProfileAccountContent({
   const roleLabel = roleLabelOf(role)
 
   return (
-    <PageShell>
+    <PageShell maxWidth="full">
       <div className="flex min-h-0 flex-1 flex-col gap-8">
         <div className="flex items-center gap-4">
           <UserAvatar displayName={displayName} email={user.email} size="lg" />

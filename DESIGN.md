@@ -94,7 +94,7 @@ components:
     width: "80%"               # lg:max-w-[80%], full width below lg — the default
   page-shell-profile:
     padding: "{spacing.padding-page}"
-    width: "48rem"             # 3xl — /me only
+    width: "none"              # full — every /me page, like admin
   page-hero-title:
     typography: "{typography.display}"
   surface-card:
@@ -277,7 +277,7 @@ Every role below is a `variant` of the `Text` component (`components/shared/bran
 
 ## Layout
 
-**The default width is 80%.** `PageShell`, `ResourceOverview` and `Detail.astro` all default to `maxWidth="80%"`: full width below `lg`, capped at `lg:max-w-[80%]` from there, centred, with `px-4 py-6 sm:px-6` padding. The admin pages use `full` instead, filling the inset beside the admin sidebar. Narrower caps are deliberate exceptions: `3xl` (48rem) for `/me`, a single compact profile block with no hero. The documentation reader (`Docs.astro`) doesn't use `PageShell`: it sets the page in a reading column (`max-w-4xl`, `max-w-5xl` on the "Todos" home) between the `w-64`/`lg:w-72` sidebar and the `w-56` "En esta página" table of contents (from `xl`). **Detail routes** (none today) don't use `PageShell`: `Detail.astro` owns its own `<main>` plus the back link with the same `maxWidth` prop, and the mounted island renders `PageHero` directly inside a bare `QueryProvider`, never a second `PageShell` (that would nest a second `<main>`). Detail pages take the same width as their overview, never narrower. Whichever wrapper is in play, the inner `.astro` file never adds a second `<main class="container…">`.
+**The default width is 80%.** `PageShell`, `ResourceOverview` and `Detail.astro` all default to `maxWidth="80%"`: full width below `lg`, capped at `lg:max-w-[80%]` from there, centred, with `px-4 py-6 sm:px-6` padding. The admin pages and every `/me` page use `full` instead, filling the inset beside their sidebar. Narrower caps are deliberate exceptions. The documentation reader (`Docs.astro`) doesn't use `PageShell`: it sets the page in a reading column (`max-w-4xl`, `max-w-5xl` on the "Todos" home) between the `w-64`/`lg:w-72` sidebar and the `w-56` "En esta página" table of contents (from `xl`). **Detail routes** (none today) don't use `PageShell`: `Detail.astro` owns its own `<main>` plus the back link with the same `maxWidth` prop, and the mounted island renders `PageHero` directly inside a bare `QueryProvider`, never a second `PageShell` (that would nest a second `<main>`). Detail pages take the same width as their overview, never narrower. Whichever wrapper is in play, the inner `.astro` file never adds a second `<main class="container…">`.
 
 **Columns follow the container, not the viewport.** In-page grids and tables size themselves with container queries, because the usable width changes with the sidebars (the admin sidebar expanded or icon-collapsed, the documentation sidebar beside the reading column). Tile grids (`SurfaceCardGrid`) step `1 → @xl:2 → @4xl:3 → @6xl:4 → @min-[90rem]:5`; a data table switches from stacked rows to a real table at `@4xl/table`; fact grids (`MetadataCell`) and filter panels step at `@md`/`@xl`/`@3xl`. Viewport breakpoints are reserved for chrome (navbar, sidebar, bottom action bar).
 
@@ -439,7 +439,7 @@ spacing, and the loading/error/empty cascade.
 
 - **Shape:** rounded none — it's a frame, not a container. Vertical `min-h-main` flex child of the body.
 - **Padding:** `px-4 py-6 sm:px-6` (page), `px-3 py-3 sm:px-6 sm:py-6` (compact for tables).
-- **Max-width:** `80%` (`lg:max-w-[80%]`, full width below `lg`) is the default; `full` (`max-w-none`) for the admin pages, which fill the inset beside the admin sidebar (`AdminShell` pads them); `3xl` for `/me`; `4xl` and `6xl` are declared options with no current caller. Centred with `mx-auto`. Detail routes skip `PageShell` entirely (see `Detail.astro` below).
+- **Max-width:** `80%` (`lg:max-w-[80%]`, full width below `lg`) is the default; `full` (`max-w-none`) for the admin pages, which fill the inset beside the admin sidebar (`AdminShell` pads them), and for every `/me` page, beside the profile sidebar; `3xl`, `4xl` and `6xl` are declared options with no current caller. Centred with `mx-auto`. Detail routes skip `PageShell` entirely (see `Detail.astro` below).
 - **Wraps:** `QueryProvider` for TanStack Query. Pages with their own layout or that already sit inside another `<main>` skip it.
 
 ### Page Hero

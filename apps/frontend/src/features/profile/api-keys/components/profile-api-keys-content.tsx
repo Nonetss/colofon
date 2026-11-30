@@ -61,7 +61,7 @@ export function ProfileApiKeysContent() {
   })
 
   return (
-    <PageShell>
+    <PageShell maxWidth="full">
       <div className="flex flex-col gap-6">
         <PageHero
           surface="profile-api-keys"
