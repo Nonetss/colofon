@@ -2,8 +2,21 @@ import { z } from "zod"
 
 const organization = z.object({ slug: z.string(), name: z.string() })
 
+const noticeKind = z
+  .enum(["notice", "reply", "withdrawal"])
+  .describe(
+    "A notice; a reply to `refersTo`, sent to its sender; or the withdrawal of `refersTo`, whose message is the reason"
+  )
+
 const noticeFields = {
   id: z.string(),
+  kind: noticeKind,
+  refersTo: z
+    .object({ message: z.string() })
+    .nullable()
+    .describe(
+      "The notice a reply answers or a withdrawal withdraws; null for a notice, or once it left the history"
+    ),
   organization,
   wholeOrganization: z
     .boolean()
@@ -15,6 +28,11 @@ const noticeFields = {
     .describe("Until when the recipients' agents can receive it"),
 }
 
+const withdrawnAt = z
+  .string()
+  .nullable()
+  .describe("When its sender withdrew it; null unless withdrawn")
+
 const takenNotice = z.object({
   ...noticeFields,
   sender: z.object({ name: z.string() }),
@@ -22,6 +40,7 @@ const takenNotice = z.object({
 
 const sentNotice = z.object({
   ...noticeFields,
+  withdrawnAt,
   recipients: z
     .array(
       z.object({
@@ -38,6 +57,7 @@ const sentNotice = z.object({
 
 const receivedNotice = z.object({
   ...noticeFields,
+  withdrawnAt,
   sender: z.object({ name: z.string() }),
   takenAt: z
     .string()
@@ -47,10 +67,29 @@ const receivedNotice = z.object({
 
 export const noticeOutput = {
   send: z.object({
-    id: z.string(),
+    id: z.string().nullable().describe("Null on a dry run"),
+    dryRun: z.boolean().describe("Nothing was sent"),
     organization,
     wholeOrganization: z.boolean(),
     recipients: z.array(z.string()).describe("Their names"),
+    expiresAt: z.string(),
+  }),
+  withdraw: z.object({
+    id: z.string(),
+    withdrawnAt: z.string(),
+    informed: z
+      .array(z.string())
+      .describe(
+        "Names of the recipients who had received it and will get the withdrawal"
+      ),
+    stopped: z
+      .array(z.string())
+      .describe("Names of the recipients who will no longer receive it"),
+  }),
+  reply: z.object({
+    id: z.string(),
+    organization,
+    recipient: z.string().describe("The replied notice's sender's name"),
     expiresAt: z.string(),
   }),
   take: z.object({
@@ -68,3 +107,4 @@ export const noticeOutput = {
 }
 
 export type TakenNotice = z.infer<typeof takenNotice>
+export type NoticeKind = z.infer<typeof noticeKind>

@@ -28,10 +28,12 @@ function sendInput(overrides: {
   organization?: string
   to?: string[]
   expiresInHours?: number
+  dryRun?: boolean
 }) {
   return {
     message: "Voy a cambiar el DNS",
     expiresInHours: 24,
+    dryRun: false,
     ...overrides,
   }
 }
@@ -75,6 +77,7 @@ describe("notice.send", () => {
 
     expect(result).toEqual({
       id: "notice-1",
+      dryRun: false,
       organization: { slug: "acme", name: "Acme" },
       wholeOrganization: true,
       recipients: ["Luis", "Marta"],
@@ -216,6 +219,35 @@ describe("notice.send", () => {
     expect(fakeDb.calls("insert")).toEqual([])
   })
 
+  test("a dry run answers the recipients and writes nothing", async () => {
+    queueOrganization()
+
+    const result = await noticeHandler.send({
+      context,
+      input: sendInput({ organization: "acme", dryRun: true }),
+    })
+
+    expect(result).toMatchObject({
+      id: null,
+      dryRun: true,
+      recipients: ["Luis", "Marta"],
+    })
+    expect(fakeDb.calls("insert")).toEqual([])
+    expect(fakeDb.calls("transaction")).toEqual([])
+  })
+
+  test("a dry run still refuses an unknown recipient", async () => {
+    queueOrganization()
+
+    await expectErrorCode(
+      noticeHandler.send({
+        context,
+        input: sendInput({ organization: "acme", to: ["pepe"], dryRun: true }),
+      }),
+      "BAD_REQUEST"
+    )
+  })
+
   test("an API key may send", async () => {
     queueOrganization()
     fakeDb.queue("insert", [{ id: "notice-1" }], undefined)
@@ -245,6 +277,7 @@ describe("notice.take", () => {
         notice: noticeRow({ id: "notice-1", wholeOrganization: false }),
         organization: { slug: "acme", name: "Acme" },
         senderName: "Ana",
+        referredMessage: null,
       },
     ])
 
@@ -253,6 +286,8 @@ describe("notice.take", () => {
     expect(result.notices).toEqual([
       {
         id: "notice-1",
+        kind: "notice",
+        refersTo: null,
         organization: { slug: "acme", name: "Acme" },
         wholeOrganization: false,
         message: "Voy a cambiar el DNS",
@@ -264,6 +299,31 @@ describe("notice.take", () => {
     const [update] = fakeDb.calls("update")
     if (!update) throw new Error("expected the update")
     expect(stepArgs(update, "set")[0]).toEqual({ takenAt: NOW })
+  })
+
+  test("a reply or withdrawal carries the notice it refers to", async () => {
+    fakeDb.queue("update", [{ noticeId: "notice-2" }])
+    fakeDb.queue("select", [
+      {
+        notice: noticeRow({
+          id: "notice-2",
+          kind: "withdrawal",
+          refersToId: "notice-1",
+          message: "",
+        }),
+        organization: { slug: "acme", name: "Acme" },
+        senderName: "Ana",
+        referredMessage: "Voy a cambiar el DNS",
+      },
+    ])
+
+    const result = await noticeHandler.take({ context })
+
+    expect(result.notices[0]).toMatchObject({
+      kind: "withdrawal",
+      refersTo: { message: "Voy a cambiar el DNS" },
+      message: "",
+    })
   })
 
   test("an API key may take", async () => {
@@ -286,6 +346,7 @@ describe("notice.listSent", () => {
         {
           notice: noticeRow({ id: "notice-1" }),
           organization: { slug: "acme", name: "Acme" },
+          referredMessage: null,
         },
       ],
       [
@@ -313,11 +374,14 @@ describe("notice.listSent", () => {
     expect(result.notices).toEqual([
       {
         id: "notice-1",
+        kind: "notice",
+        refersTo: null,
         organization: { slug: "acme", name: "Acme" },
         wholeOrganization: true,
         message: "Voy a cambiar el DNS",
         createdAt: NOW.toISOString(),
         expiresAt: new Date(NOW.getTime() + DAY).toISOString(),
+        withdrawnAt: null,
         recipients: [
           {
             name: "Luis",
@@ -335,6 +399,7 @@ describe("notice.listSent", () => {
     const rows = ["notice-1", "notice-2"].map((id) => ({
       notice: noticeRow({ id }),
       organization: { slug: "acme", name: "Acme" },
+      referredMessage: null,
     }))
     fakeDb.queue("select", rows, [])
 
@@ -359,11 +424,38 @@ describe("notice.listSent", () => {
     expect(fakeDb.calls("select")).toHaveLength(1)
   })
 
-  test("an API key is FORBIDDEN", async () => {
-    await expectErrorCode(
-      call(noticeRouter.listSent, { limit: 20 }, { context: apiKeyContext() }),
-      "FORBIDDEN"
+  test("a withdrawn notice shows when", async () => {
+    const withdrawnAt = new Date(NOW.getTime() + HOUR)
+    fakeDb.queue(
+      "select",
+      [
+        {
+          notice: noticeRow({ id: "notice-1", withdrawnAt }),
+          organization: { slug: "acme", name: "Acme" },
+          referredMessage: null,
+        },
+      ],
+      []
     )
+
+    const result = await noticeHandler.listSent({
+      context,
+      input: { limit: 20 },
+    })
+
+    expect(result.notices[0]?.withdrawnAt).toBe(withdrawnAt.toISOString())
+  })
+
+  test("an API key may list, so an agent sees what it sent", async () => {
+    fakeDb.queue("select", [])
+
+    const result = await call(
+      noticeRouter.listSent,
+      { limit: 20 },
+      { context: apiKeyContext() }
+    )
+
+    expect(result).toEqual({ notices: [], nextCursor: null })
   })
 })
 
@@ -375,6 +467,7 @@ describe("notice.listReceived", () => {
         organization: { slug: "acme", name: "Acme" },
         senderName: "Luis",
         takenAt: null,
+        referredMessage: null,
       },
     ])
 
@@ -386,11 +479,14 @@ describe("notice.listReceived", () => {
     expect(result.notices).toEqual([
       {
         id: "notice-1",
+        kind: "notice",
+        refersTo: null,
         organization: { slug: "acme", name: "Acme" },
         wholeOrganization: true,
         message: "Voy a cambiar el DNS",
         createdAt: NOW.toISOString(),
         expiresAt: new Date(NOW.getTime() + DAY).toISOString(),
+        withdrawnAt: null,
         sender: { name: "Luis" },
         takenAt: null,
       },
@@ -407,6 +503,209 @@ describe("notice.listReceived", () => {
       ),
       "FORBIDDEN"
     )
+  })
+})
+
+const NOTICE_ID = "00000000-0000-4000-8000-0000000000c1"
+
+describe("notice.withdraw", () => {
+  const own = {
+    id: NOTICE_ID,
+    kind: "notice",
+    organizationId: "org-acme",
+    withdrawnAt: null,
+  }
+
+  test("withdraws it and sends the withdrawal to those who had taken it", async () => {
+    fakeDb.queue("select", [own])
+    fakeDb.queue("update", [{ id: NOTICE_ID }])
+    fakeDb.queue("select", [
+      { id: "user-luis", name: "Luis", takenAt: NOW },
+      { id: "user-marta", name: "Marta", takenAt: null },
+    ])
+    fakeDb.queue("insert", [{ id: "notice-w" }], undefined)
+
+    const result = await noticeHandler.withdraw({
+      context,
+      input: { id: NOTICE_ID, message: "Era mañana" },
+    })
+
+    expect(result).toEqual({
+      id: NOTICE_ID,
+      withdrawnAt: NOW.toISOString(),
+      informed: ["Luis"],
+      stopped: ["Marta"],
+    })
+    const [update] = fakeDb.calls("update")
+    if (!update) throw new Error("expected the update")
+    expect(stepArgs(update, "set")[0]).toEqual({ withdrawnAt: NOW })
+    const [withdrawal, recipients] = fakeDb.calls("insert")
+    if (!withdrawal || !recipients) throw new Error("expected two inserts")
+    expect(stepArgs(withdrawal, "values")[0]).toMatchObject({
+      senderId: SENDER_ID,
+      organizationId: "org-acme",
+      kind: "withdrawal",
+      refersToId: NOTICE_ID,
+      message: "Era mañana",
+      wholeOrganization: false,
+      expiresAt: new Date(NOW.getTime() + DAY),
+    })
+    expect(stepArgs(recipients, "values")[0]).toEqual([
+      { noticeId: "notice-w", userId: "user-luis" },
+    ])
+    expect(fakeDb.calls("transaction")).toHaveLength(1)
+  })
+
+  test("nobody had taken it: no withdrawal, empty reason allowed", async () => {
+    fakeDb.queue("select", [own])
+    fakeDb.queue("update", [{ id: NOTICE_ID }])
+    fakeDb.queue("select", [{ id: "user-luis", name: "Luis", takenAt: null }])
+
+    const result = await noticeHandler.withdraw({
+      context,
+      input: { id: NOTICE_ID },
+    })
+
+    expect(result.informed).toEqual([])
+    expect(result.stopped).toEqual(["Luis"])
+    expect(fakeDb.calls("insert")).toEqual([])
+  })
+
+  test("a notice that isn't the caller's is NOT_FOUND and nothing changes", async () => {
+    fakeDb.queue("select", [])
+
+    await expectErrorCode(
+      noticeHandler.withdraw({ context, input: { id: NOTICE_ID } }),
+      "NOT_FOUND"
+    )
+    expect(fakeDb.calls("update")).toEqual([])
+  })
+
+  test("a withdrawal can't be withdrawn: CONFLICT", async () => {
+    fakeDb.queue("select", [{ ...own, kind: "withdrawal" }])
+
+    await expectErrorCode(
+      noticeHandler.withdraw({ context, input: { id: NOTICE_ID } }),
+      "CONFLICT"
+    )
+    expect(fakeDb.calls("update")).toEqual([])
+  })
+
+  test("an already withdrawn notice is CONFLICT", async () => {
+    fakeDb.queue("select", [{ ...own, withdrawnAt: NOW }])
+
+    await expectErrorCode(
+      noticeHandler.withdraw({ context, input: { id: NOTICE_ID } }),
+      "CONFLICT"
+    )
+    expect(fakeDb.calls("update")).toEqual([])
+  })
+
+  test("losing the race to another withdraw is CONFLICT, nothing sent", async () => {
+    fakeDb.queue("select", [own])
+    fakeDb.queue("update", [])
+
+    await expectErrorCode(
+      noticeHandler.withdraw({ context, input: { id: NOTICE_ID } }),
+      "CONFLICT"
+    )
+    expect(fakeDb.calls("insert")).toEqual([])
+  })
+
+  test("an API key may withdraw", async () => {
+    fakeDb.queue("select", [own])
+    fakeDb.queue("update", [{ id: NOTICE_ID }])
+    fakeDb.queue("select", [])
+
+    const result = await call(
+      noticeRouter.withdraw,
+      { id: NOTICE_ID },
+      { context: apiKeyContext() }
+    )
+
+    expect(result.id).toBe(NOTICE_ID)
+  })
+})
+
+describe("notice.reply", () => {
+  const received = {
+    id: NOTICE_ID,
+    kind: "notice",
+    senderId: "user-luis",
+    senderName: "Luis",
+    organizationId: "org-acme",
+    organization: { slug: "acme", name: "Acme" },
+    senderMembershipId: "member-luis",
+  }
+
+  test("sends a reply to the notice's sender alone, linked to it", async () => {
+    fakeDb.queue("select", [received])
+    fakeDb.queue("insert", [{ id: "notice-r" }], undefined)
+
+    const result = await noticeHandler.reply({
+      context,
+      input: { id: NOTICE_ID, message: "Ok, espero", expiresInHours: 2 },
+    })
+
+    expect(result).toEqual({
+      id: "notice-r",
+      organization: { slug: "acme", name: "Acme" },
+      recipient: "Luis",
+      expiresAt: new Date(NOW.getTime() + 2 * HOUR).toISOString(),
+    })
+    const [reply, recipients] = fakeDb.calls("insert")
+    if (!reply || !recipients) throw new Error("expected two inserts")
+    expect(stepArgs(reply, "values")[0]).toMatchObject({
+      senderId: SENDER_ID,
+      organizationId: "org-acme",
+      kind: "reply",
+      refersToId: NOTICE_ID,
+      message: "Ok, espero",
+      wholeOrganization: false,
+    })
+    expect(stepArgs(recipients, "values")[0]).toEqual([
+      { noticeId: "notice-r", userId: "user-luis" },
+    ])
+  })
+
+  test("a notice not addressed to the caller is NOT_FOUND and nothing is written", async () => {
+    fakeDb.queue("select", [])
+
+    await expectErrorCode(
+      noticeHandler.reply({
+        context,
+        input: { id: NOTICE_ID, message: "Ok", expiresInHours: 24 },
+      }),
+      "NOT_FOUND"
+    )
+    expect(fakeDb.calls("insert")).toEqual([])
+  })
+
+  test("a withdrawal can't be answered: CONFLICT", async () => {
+    fakeDb.queue("select", [{ ...received, kind: "withdrawal" }])
+
+    await expectErrorCode(
+      noticeHandler.reply({
+        context,
+        input: { id: NOTICE_ID, message: "Ok", expiresInHours: 24 },
+      }),
+      "CONFLICT"
+    )
+    expect(fakeDb.calls("insert")).toEqual([])
+  })
+
+  test("a sender who left the organization is CONFLICT naming them", async () => {
+    fakeDb.queue("select", [{ ...received, senderMembershipId: null }])
+
+    const message = await rejectedMessage(
+      noticeHandler.reply({
+        context,
+        input: { id: NOTICE_ID, message: "Ok", expiresInHours: 24 },
+      }),
+      "CONFLICT"
+    )
+    expect(message).toContain("Luis")
+    expect(fakeDb.calls("insert")).toEqual([])
   })
 })
 

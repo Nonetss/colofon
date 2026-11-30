@@ -7,7 +7,7 @@ import {
   organization,
   user,
 } from "@nonete/db/schema"
-import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { z } from "zod"
 import type { Context } from "#context"
@@ -24,7 +24,8 @@ import type { noticeOutput } from "#v1/notice/output"
 
 // Notices a user sends to members of one of their organizations. Recipients
 // are fixed when it is sent; each one's agents can take it once, until it
-// expires, and the history keeps it for 30 days.
+// expires or its sender withdraws it, and the history keeps it for 30 days.
+// Replies and withdrawals are notices too, delivered the same way.
 
 /** How long a notice stays in the history (and in the database). */
 export const NOTICE_HISTORY_DAYS = 30
@@ -33,13 +34,20 @@ const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
 
 type SendInput = z.infer<typeof noticeInput.send>
+type WithdrawInput = z.infer<typeof noticeInput.withdraw>
+type ReplyInput = z.infer<typeof noticeInput.reply>
 type PageInput = z.infer<typeof noticeInput.listSent>
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 type Membership = { id: string; slug: string; name: string }
 type OrganizationMember = { id: string; name: string; email: string }
 
 const recipientMembership = alias(member, "notice_recipient_member")
 const senderMembership = alias(member, "notice_sender_member")
+const referredNotice = alias(notice, "notice_referred")
+
+/** How long a withdrawal can reach those who had received the notice. */
+const WITHDRAWAL_HOURS = 24
 
 export const noticeHandler = {
   /**
@@ -81,31 +89,187 @@ export const noticeHandler = {
       })
     }
     const expiresAt = new Date(Date.now() + input.expiresInHours * HOUR_MS)
-    const id = await db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(notice)
-        .values({
+    const summary = {
+      organization: { slug: target.slug, name: target.name },
+      wholeOrganization,
+      recipients: recipients.map((recipient) => recipient.name),
+      expiresAt: toIso(expiresAt),
+    }
+    if (input.dryRun) return { id: null, dryRun: true, ...summary }
+    const id = await db.transaction((tx) =>
+      insertNotice(
+        tx,
+        {
           senderId,
           organizationId: target.id,
           message: input.message,
           wholeOrganization,
           expiresAt,
-        })
-        .returning({ id: notice.id })
-      if (!created) throw errors.INTERNAL_SERVER_ERROR()
-      await tx.insert(noticeRecipient).values(
-        recipients.map((recipient) => ({
-          noticeId: created.id,
-          userId: recipient.id,
-        }))
+        },
+        recipients.map((recipient) => recipient.id)
       )
-      return created.id
+    )
+    return { id, dryRun: false, ...summary }
+  },
+
+  /**
+   * Withdraws one of the caller's notices: no one takes it from now on, and
+   * the recipients who had taken it get a withdrawal carrying the reason.
+   */
+  async withdraw({
+    context,
+    input,
+  }: {
+    context: Context
+    input: WithdrawInput
+  }): Promise<z.infer<typeof noticeOutput.withdraw>> {
+    const senderId = requireUserId(context)
+    const [target] = await db
+      .select({
+        id: notice.id,
+        kind: notice.kind,
+        organizationId: notice.organizationId,
+        withdrawnAt: notice.withdrawnAt,
+      })
+      .from(notice)
+      .where(and(eq(notice.id, input.id), eq(notice.senderId, senderId)))
+      .limit(1)
+    if (!target) throw errors.NOT_FOUND({ message: "Aviso no encontrado" })
+    if (target.kind === "withdrawal") {
+      throw errors.CONFLICT({ message: "Una retirada no se puede retirar" })
+    }
+    if (target.withdrawnAt !== null) {
+      throw errors.CONFLICT({ message: "Ya retiraste este aviso" })
+    }
+    const now = new Date()
+    const recipients = await db.transaction(async (tx) => {
+      const withdrawn = await tx
+        .update(notice)
+        .set({ withdrawnAt: now })
+        .where(and(eq(notice.id, target.id), isNull(notice.withdrawnAt)))
+        .returning({ id: notice.id })
+      if (withdrawn.length === 0) {
+        throw errors.CONFLICT({ message: "Ya retiraste este aviso" })
+      }
+      const rows = await tx
+        .select({
+          id: user.id,
+          name: user.name,
+          takenAt: noticeRecipient.takenAt,
+        })
+        .from(noticeRecipient)
+        .innerJoin(user, eq(user.id, noticeRecipient.userId))
+        .where(eq(noticeRecipient.noticeId, target.id))
+        .orderBy(asc(user.name))
+      const informed = rows.filter((row) => row.takenAt !== null)
+      if (informed.length > 0) {
+        await insertNotice(
+          tx,
+          {
+            senderId,
+            organizationId: target.organizationId,
+            message: withdrawalReason(input.message),
+            wholeOrganization: false,
+            kind: "withdrawal",
+            refersToId: target.id,
+            expiresAt: new Date(now.getTime() + WITHDRAWAL_HOURS * HOUR_MS),
+          },
+          informed.map((row) => row.id)
+        )
+      }
+      return rows
     })
     return {
+      id: target.id,
+      withdrawnAt: toIso(now),
+      informed: recipients
+        .filter((row) => row.takenAt !== null)
+        .map((row) => row.name),
+      stopped: recipients
+        .filter((row) => row.takenAt === null)
+        .map((row) => row.name),
+    }
+  },
+
+  /**
+   * Replies to a notice addressed to the caller: a notice to its sender
+   * alone, in the same organization, pointing at it.
+   */
+  async reply({
+    context,
+    input,
+  }: {
+    context: Context
+    input: ReplyInput
+  }): Promise<z.infer<typeof noticeOutput.reply>> {
+    const userId = requireUserId(context)
+    const [target] = await db
+      .select({
+        id: notice.id,
+        kind: notice.kind,
+        senderId: notice.senderId,
+        senderName: user.name,
+        organizationId: notice.organizationId,
+        organization: { slug: organization.slug, name: organization.name },
+        senderMembershipId: senderMembership.id,
+      })
+      .from(notice)
+      .innerJoin(
+        noticeRecipient,
+        and(
+          eq(noticeRecipient.noticeId, notice.id),
+          eq(noticeRecipient.userId, userId)
+        )
+      )
+      .innerJoin(
+        recipientMembership,
+        and(
+          eq(recipientMembership.organizationId, notice.organizationId),
+          eq(recipientMembership.userId, userId)
+        )
+      )
+      .innerJoin(organization, eq(organization.id, notice.organizationId))
+      .innerJoin(user, eq(user.id, notice.senderId))
+      .leftJoin(
+        senderMembership,
+        and(
+          eq(senderMembership.organizationId, notice.organizationId),
+          eq(senderMembership.userId, notice.senderId)
+        )
+      )
+      .where(eq(notice.id, input.id))
+      .limit(1)
+    if (!target) throw errors.NOT_FOUND({ message: "Aviso no encontrado" })
+    if (target.kind === "withdrawal") {
+      throw errors.CONFLICT({
+        message: "No se puede responder a la retirada de un aviso",
+      })
+    }
+    if (target.senderMembershipId === null) {
+      throw errors.CONFLICT({
+        message: `${target.senderName} ya no pertenece a la organización`,
+      })
+    }
+    const expiresAt = new Date(Date.now() + input.expiresInHours * HOUR_MS)
+    const id = await db.transaction((tx) =>
+      insertNotice(
+        tx,
+        {
+          senderId: userId,
+          organizationId: target.organizationId,
+          message: input.message,
+          wholeOrganization: false,
+          kind: "reply",
+          refersToId: target.id,
+          expiresAt,
+        },
+        [target.senderId]
+      )
+    )
+    return {
       id,
-      organization: { slug: target.slug, name: target.name },
-      wholeOrganization,
-      recipients: recipients.map((recipient) => recipient.name),
+      organization: target.organization,
+      recipient: target.senderName,
       expiresAt: toIso(expiresAt),
     }
   },
@@ -139,7 +303,7 @@ export const noticeHandler = {
           eq(senderMembership.userId, notice.senderId)
         )
       )
-      .where(gt(notice.expiresAt, now))
+      .where(and(gt(notice.expiresAt, now), isNull(notice.withdrawnAt)))
     const taken = await db
       .update(noticeRecipient)
       .set({ takenAt: now })
@@ -157,10 +321,12 @@ export const noticeHandler = {
         notice,
         organization: { slug: organization.slug, name: organization.name },
         senderName: user.name,
+        referredMessage: referredNotice.message,
       })
       .from(notice)
       .innerJoin(organization, eq(organization.id, notice.organizationId))
       .innerJoin(user, eq(user.id, notice.senderId))
+      .leftJoin(referredNotice, eq(referredNotice.id, notice.refersToId))
       .where(
         inArray(
           notice.id,
@@ -170,7 +336,7 @@ export const noticeHandler = {
       .orderBy(asc(notice.createdAt), asc(notice.id))
     return {
       notices: rows.map((row) => ({
-        ...noticeFields(row.notice, row.organization),
+        ...noticeFields(row.notice, row.organization, row.referredMessage),
         sender: { name: row.senderName },
       })),
     }
@@ -193,14 +359,20 @@ export const noticeHandler = {
         .select({
           notice,
           organization: { slug: organization.slug, name: organization.name },
+          referredMessage: referredNotice.message,
         })
         .from(notice)
         .innerJoin(organization, eq(organization.id, notice.organizationId))
+        .leftJoin(referredNotice, eq(referredNotice.id, notice.refersToId))
         .$dynamic(),
       {
         orderColumns: [notice.createdAt, notice.id],
         cursor: decodeKeysetCursor(input.cursor),
-        filters: [eq(notice.senderId, userId), gt(notice.createdAt, cutoff())],
+        filters: [
+          eq(notice.senderId, userId),
+          ne(notice.kind, "withdrawal"),
+          gt(notice.createdAt, cutoff()),
+        ],
         limit: input.limit + 1,
       }
     )
@@ -224,7 +396,8 @@ export const noticeHandler = {
       .orderBy(asc(user.name))
     return {
       notices: page.map((row) => ({
-        ...noticeFields(row.notice, row.organization),
+        ...noticeFields(row.notice, row.organization, row.referredMessage),
+        withdrawnAt: toIsoOrNull(row.notice.withdrawnAt),
         recipients: recipients
           .filter((recipient) => recipient.noticeId === row.notice.id)
           .map((recipient) => ({
@@ -256,11 +429,13 @@ export const noticeHandler = {
           organization: { slug: organization.slug, name: organization.name },
           senderName: user.name,
           takenAt: noticeRecipient.takenAt,
+          referredMessage: referredNotice.message,
         })
         .from(noticeRecipient)
         .innerJoin(notice, eq(notice.id, noticeRecipient.noticeId))
         .innerJoin(organization, eq(organization.id, notice.organizationId))
         .innerJoin(user, eq(user.id, notice.senderId))
+        .leftJoin(referredNotice, eq(referredNotice.id, notice.refersToId))
         .$dynamic(),
       {
         orderColumns: [notice.createdAt, notice.id],
@@ -275,7 +450,8 @@ export const noticeHandler = {
     const { page, hasMore, lastRow } = paginate(rows, input.limit)
     return {
       notices: page.map((row) => ({
-        ...noticeFields(row.notice, row.organization),
+        ...noticeFields(row.notice, row.organization, row.referredMessage),
+        withdrawnAt: toIsoOrNull(row.notice.withdrawnAt),
         sender: { name: row.senderName },
         takenAt: toIsoOrNull(row.takenAt),
       })),
@@ -375,18 +551,50 @@ function membersNamed(
   return members.filter((candidate) => candidate.name.toLowerCase() === wanted)
 }
 
+/** Stores a notice and its recipients, returning its id. */
+async function insertNotice(
+  tx: Tx,
+  values: typeof notice.$inferInsert,
+  recipientIds: string[]
+): Promise<string> {
+  const [created] = await tx
+    .insert(notice)
+    .values(values)
+    .returning({ id: notice.id })
+  if (!created) throw errors.INTERNAL_SERVER_ERROR()
+  await tx
+    .insert(noticeRecipient)
+    .values(recipientIds.map((userId) => ({ noticeId: created.id, userId })))
+  return created.id
+}
+
+/** A withdrawal's message: the reason given, or none. */
+function withdrawalReason(message: string | undefined): string {
+  if (message === undefined) return ""
+  return message
+}
+
 function noticeFields(
   row: typeof notice.$inferSelect,
-  noticeOrganization: { slug: string; name: string }
+  noticeOrganization: { slug: string; name: string },
+  referredMessage: string | null
 ) {
   return {
     id: row.id,
+    kind: row.kind,
+    refersTo: referredOf(referredMessage),
     organization: noticeOrganization,
     wholeOrganization: row.wholeOrganization,
     message: row.message,
     createdAt: toIso(row.createdAt),
     expiresAt: toIso(row.expiresAt),
   }
+}
+
+/** The notice a reply or withdrawal refers to, while it is in the history. */
+function referredOf(message: string | null): { message: string } | null {
+  if (message === null) return null
+  return { message }
 }
 
 function cutoff(): Date {
