@@ -31,6 +31,7 @@ import {
   apiFormFrom,
   apiFormProblems,
   apiUpdateInput,
+  CLIENT_AUTH_OPTIONS,
   CREDENTIAL_OPTIONS,
   documentServerOf,
   emptyApiForm,
@@ -64,6 +65,10 @@ const PROBLEM_FIELDS = [
   "username",
   "password",
   "parts",
+  "tokenUrl",
+  "clientId",
+  "clientSecret",
+  "scope",
   "readTags",
 ] as const
 
@@ -154,11 +159,75 @@ function SecretInput({
   )
 }
 
+/**
+ * An OAuth2 client credentials grant: where the access token is asked for,
+ * the client, its secret and how it authenticates. The platform asks for
+ * the token and renews it.
+ */
+function OAuth2Fields({ form, keeps }: { form: Form; keeps: boolean }) {
+  const { values, errors } = form
+  return (
+    <div className="space-y-4">
+      <TextInput
+        id="api-token-url"
+        label="URL del token"
+        placeholder="https://sso.example.com/realms/master/protocol/openid-connect/token"
+        value={values.tokenUrl}
+        onChange={(next) => form.set("tokenUrl", next)}
+        problem={errors.tokenUrl}
+        hint="La plataforma pide aquí el token de acceso, sin seguir redirecciones, y lo renueva antes de que caduque."
+      />
+      <div className="grid gap-4 @xl:grid-cols-2">
+        <TextInput
+          id="api-client-id"
+          label="Client id"
+          placeholder="colofon"
+          value={values.clientId}
+          onChange={(next) => form.set("clientId", next)}
+          problem={errors.clientId}
+        />
+        <SecretInput
+          id="api-client-secret"
+          label="Client secret"
+          hint={keepHint(
+            keeps,
+            "el client secret guardado; si cambias la URL del token, hay que escribirlo otra vez"
+          )}
+          value={values.clientSecret}
+          onChange={(next) => form.set("clientSecret", next)}
+          problem={errors.clientSecret}
+        />
+      </div>
+      <div className="grid gap-4 @xl:grid-cols-2">
+        <TextInput
+          id="api-scope"
+          label="Scope"
+          placeholder="Opcional"
+          value={values.scope}
+          onChange={(next) => form.set("scope", next)}
+          problem={errors.scope}
+          hint="Vacío para el que da el servidor por defecto."
+        />
+        <FormField label="Cómo se identifica el client">
+          <SegmentedPicker
+            label="Cómo se identifica el client"
+            options={CLIENT_AUTH_OPTIONS}
+            value={values.clientAuth}
+            onChange={(next) => form.set("clientAuth", next)}
+            columns={2}
+          />
+        </FormField>
+      </div>
+    </div>
+  )
+}
+
 /** The inputs of the chosen credential: where it goes and its value. */
 function CredentialFields({ form, keeps }: { form: Form; keeps: boolean }) {
   const { values, errors } = form
   const kind = values.credentialKind
   if (kind === "none") return null
+  if (kind === "oauth2") return <OAuth2Fields form={form} keeps={keeps} />
   if (kind === "custom") {
     return (
       <ApiKeyParts
@@ -333,9 +402,9 @@ function DocumentFields({
 
 /**
  * Registers an API from its OpenAPI document with its own credential, or
- * edits one when `api` is given. The token, value or password is
- * write-only: on edit it starts empty and keeps the stored one unless
- * something is typed. Saving reads the document (downloading it, from a
+ * edits one when `api` is given. The token, value, password or client
+ * secret is write-only: on edit it starts empty and keeps the stored one
+ * unless something is typed. Saving reads the document (downloading it, from a
  * URL), so a refusal (a text or address that doesn't hold one, a document
  * without servers) is shown next to the form and the dialog stays open.
  */

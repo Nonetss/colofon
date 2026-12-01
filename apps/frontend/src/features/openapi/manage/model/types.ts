@@ -8,6 +8,9 @@ export type SharedOpenApiItem = OpenApiList["shared"][number]
 export type OpenApiStatus = OpenApiItem["status"]
 export type OpenApiCredentialPlace = NonNullable<OpenApiItem["credential"]>
 export type OpenApiCredentialKind = OpenApiCredentialPlace["kind"]
+export type OpenApiClientAuth = NonNullable<
+  OpenApiCredentialPlace["clientAuth"]
+>
 export type OpenApiCreateInput = Parameters<ApiClient["create"]>[0]
 export type OpenApiUpdateInput = Parameters<ApiClient["update"]>[0]
 export type OpenApiShareInput = Parameters<ApiClient["share"]>[0]

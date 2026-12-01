@@ -41,6 +41,10 @@ const grafana: OpenApiItem = {
     paramName: null,
     username: null,
     parts: null,
+    clientId: null,
+    tokenUrl: null,
+    scope: null,
+    clientAuth: null,
   },
   organizations: [],
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -193,6 +197,10 @@ const komodo: OpenApiItem = {
       { location: "header", name: "X-Api-Key" },
       { location: "header", name: "X-Api-Secret" },
     ],
+    clientId: null,
+    tokenUrl: null,
+    scope: null,
+    clientAuth: null,
   },
 }
 
@@ -284,6 +292,117 @@ describe("a key in several headers and parameters", () => {
         { location: "header", name: "X-Api-Secret", value: undefined },
         { location: "query", name: "org", value: "acme" },
       ],
+    })
+  })
+})
+
+const TOKEN_URL =
+  "https://sso.acme.lan/realms/master/protocol/openid-connect/token"
+
+const keycloak: OpenApiItem = {
+  ...grafana,
+  id: "00000000-0000-4000-8000-0000000000b3",
+  name: "keycloak",
+  credential: {
+    kind: "oauth2",
+    headerName: null,
+    paramName: null,
+    username: null,
+    parts: null,
+    clientId: "colofon",
+    tokenUrl: TOKEN_URL,
+    scope: null,
+    clientAuth: "body",
+  },
+}
+
+describe("an OAuth2 client", () => {
+  const client = {
+    ...tiempo,
+    credentialKind: "oauth2" as const,
+    tokenUrl: ` ${TOKEN_URL} `,
+    clientId: " colofon ",
+    clientSecret: "secreto-largo",
+  }
+
+  test("creates with the client, its secret, no scope and the body by default", () => {
+    expect(apiCreateInput(client).credential).toEqual({
+      kind: "oauth2",
+      tokenUrl: TOKEN_URL,
+      clientId: "colofon",
+      clientSecret: "secreto-largo",
+      scope: null,
+      clientAuth: "body",
+    })
+  })
+
+  test("a new client needs a token URL, a client id, its secret and a valid scope", () => {
+    expect(
+      apiFormProblems(null, {
+        ...client,
+        tokenUrl: "sso.acme.lan",
+        clientId: " ",
+        clientSecret: "",
+        scope: 'openid "roles"',
+      })
+    ).toEqual({
+      tokenUrl: "Escribe la dirección http:// o https:// del token",
+      clientId: "Escribe el client id",
+      clientSecret: "Escribe el client secret",
+      scope: "Escribe los scopes separados por un espacio, sin comillas ni \\",
+    })
+    expect(apiFormProblems(null, { ...client, scope: "openid roles" })).toEqual(
+      {}
+    )
+  })
+
+  test("an edit starts with the stored client and an empty secret, and left alone changes nothing", () => {
+    const form = apiFormFrom(keycloak)
+
+    expect(form.tokenUrl).toBe(TOKEN_URL)
+    expect(form.clientId).toBe("colofon")
+    expect(form.clientSecret).toBe("")
+    expect(form.clientAuth).toBe("body")
+    expect(apiFormProblems(keycloak, form)).toEqual({})
+    expect(apiUpdateInput(keycloak, form).credential).toBeUndefined()
+  })
+
+  test("an edit sends only what changed, keeping the stored secret", () => {
+    const form = {
+      ...apiFormFrom(keycloak),
+      scope: "openid",
+      clientAuth: "basic" as const,
+    }
+
+    expect(apiUpdateInput(keycloak, form).credential).toEqual({
+      kind: "oauth2",
+      tokenUrl: undefined,
+      clientId: undefined,
+      clientSecret: undefined,
+      scope: "openid",
+      clientAuth: "basic",
+    })
+  })
+
+  test("a new token URL needs the secret again, and then sends the whole client", () => {
+    const moved = {
+      ...apiFormFrom(keycloak),
+      tokenUrl: "https://otro.example/token",
+    }
+
+    expect(apiFormProblems(keycloak, moved)).toEqual({
+      clientSecret: "Escribe el client secret",
+    })
+    expect(
+      apiUpdateInput(keycloak, { ...moved, clientSecret: "nuevo-secreto" })
+        .credential
+    ).toEqual({
+      kind: "oauth2",
+      tokenUrl: "https://otro.example/token",
+      clientId: "colofon",
+      clientSecret: "nuevo-secreto",
+      scope: null,
+      clientAuth: "body",
     })
   })
 })

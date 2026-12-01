@@ -1,13 +1,15 @@
 import type {
+  OpenApiClientAuth,
   OpenApiCreateInput,
   OpenApiCredentialKind,
+  OpenApiCredentialPlace,
   OpenApiItem,
   OpenApiUpdateInput,
 } from "@/features/openapi/manage/model/types"
 
 // The state of the API form and what it sends. Each API has its own
-// credential, written in the same form: its token, value or password is
-// write-only, so an edited API starts with it empty, which means "keep the
+// credential, written in the same form: its token, value, password or
+// client secret is write-only, so an edited API starts with it empty, which means "keep the
 // stored one", because the API never sends it. The document comes from a URL
 // or is written in the form; a written one stays untouched (`null`) until the
 // user types or loads one. An edit sends only what changed, so saving the
@@ -18,6 +20,7 @@ const NAME_PROBLEM =
   "Usa minúsculas, números y guiones, empezando por letra o número"
 const HEADER_PATTERN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/
 const PARAM_PATTERN = /^[^\s&=#]+$/
+const SCOPE_PATTERN = /^[\x21\x23-\x5b\x5d-\x7e]+( [\x21\x23-\x5b\x5d-\x7e]+)*$/
 
 /** No credential, or one of the kinds. */
 export type CredentialChoice = "none" | OpenApiCredentialKind
@@ -30,7 +33,16 @@ export const CREDENTIAL_OPTIONS: { value: CredentialChoice; label: string }[] =
     { value: "query", label: "Parámetro de la URL" },
     { value: "basic", label: "Usuario y contraseña (Basic)" },
     { value: "custom", label: "Varias cabeceras y parámetros" },
+    { value: "oauth2", label: "OAuth2 (client credentials)" },
   ]
+
+export const CLIENT_AUTH_OPTIONS: {
+  value: OpenApiClientAuth
+  label: string
+}[] = [
+  { value: "body", label: "En el cuerpo" },
+  { value: "basic", label: "Basic" },
+]
 
 export type PartLocation = "header" | "query"
 
@@ -90,6 +102,11 @@ export interface ApiFormValues {
   username: string
   password: string
   parts: PartFormValues[]
+  tokenUrl: string
+  clientId: string
+  clientSecret: string
+  scope: string
+  clientAuth: OpenApiClientAuth
   allowWrite: boolean
   allowSelfSigned: boolean
   /** The read tags, comma-separated as typed. */
@@ -113,6 +130,11 @@ export function emptyApiForm(): ApiFormValues {
     username: "",
     password: "",
     parts: [emptyPart()],
+    tokenUrl: "",
+    clientId: "",
+    clientSecret: "",
+    scope: "",
+    clientAuth: "body",
     allowWrite: false,
     allowSelfSigned: false,
     readTags: "",
@@ -139,6 +161,12 @@ function storedPartRows(api: OpenApiItem): PartFormValues[] {
   }))
 }
 
+function clientAuthOf(api: OpenApiItem): OpenApiClientAuth {
+  const clientAuth = api.credential?.clientAuth
+  if (clientAuth === null || clientAuth === undefined) return "body"
+  return clientAuth
+}
+
 function sourceOf(api: OpenApiItem): DocumentSource {
   if (api.specUrl === null) return "document"
   return "url"
@@ -157,6 +185,10 @@ export function apiFormFrom(api: OpenApiItem): ApiFormValues {
     paramName: api.credential?.paramName ?? "",
     username: api.credential?.username ?? "",
     parts: storedPartRows(api),
+    tokenUrl: api.credential?.tokenUrl ?? "",
+    clientId: api.credential?.clientId ?? "",
+    scope: api.credential?.scope ?? "",
+    clientAuth: clientAuthOf(api),
     allowWrite: api.allowWrite,
     allowSelfSigned: api.allowSelfSigned,
     readTags: api.readTags.join(", "),
@@ -190,8 +222,10 @@ export function isHttpUrl(value: string): boolean {
 }
 
 /**
- * Whether the form must carry the whole token, value or password: a new
- * credential, a changed kind, or a stored one that can't be decrypted.
+ * Whether the form must carry the whole token, value, password or client
+ * secret: a new credential, a changed kind, a stored one that can't be
+ * decrypted, or a new token URL (the stored client secret is never sent to
+ * another one).
  */
 export function needsSecret(
   api: OpenApiItem | null,
@@ -200,7 +234,9 @@ export function needsSecret(
   if (values.credentialKind === "none") return false
   if (api === null || api.credential === null) return true
   if (api.status === "credential-unreadable") return true
-  return api.credential.kind !== values.credentialKind
+  if (api.credential.kind !== values.credentialKind) return true
+  if (values.credentialKind !== "oauth2") return false
+  return values.tokenUrl.trim() !== api.credential.tokenUrl
 }
 
 export type ApiProblems = Partial<
@@ -216,6 +252,10 @@ export type ApiProblems = Partial<
     | "username"
     | "password"
     | "parts"
+    | "tokenUrl"
+    | "clientId"
+    | "clientSecret"
+    | "scope"
     | "readTags",
     string
   >
@@ -295,6 +335,7 @@ function partsProblem(
 function secretText(values: ApiFormValues): string {
   if (values.credentialKind === "bearer") return values.token
   if (values.credentialKind === "basic") return values.password
+  if (values.credentialKind === "oauth2") return values.clientSecret
   return values.value
 }
 
@@ -304,6 +345,9 @@ function secretProblem(values: ApiFormValues): ApiProblems {
   if (values.credentialKind === "bearer") return { token: "Escribe el token" }
   if (values.credentialKind === "basic") {
     return { password: "Escribe la contraseña" }
+  }
+  if (values.credentialKind === "oauth2") {
+    return { clientSecret: "Escribe el client secret" }
   }
   return { value: "Escribe la key" }
 }
@@ -352,6 +396,21 @@ function sourceProblems(
   return { specUrl: "Escribe la dirección http:// o https:// del documento" }
 }
 
+/** The problems of an OAuth2 client's fields, the secret aside. */
+function oauth2Problems(values: ApiFormValues): ApiProblems {
+  const problems: ApiProblems = {}
+  if (!isHttpUrl(values.tokenUrl)) {
+    problems.tokenUrl = "Escribe la dirección http:// o https:// del token"
+  }
+  if (values.clientId.trim() === "") problems.clientId = "Escribe el client id"
+  const scope = values.scope.trim()
+  if (scope !== "" && !SCOPE_PATTERN.test(scope)) {
+    problems.scope =
+      "Escribe los scopes separados por un espacio, sin comillas ni \\"
+  }
+  return problems
+}
+
 export function apiFormProblems(
   api: OpenApiItem | null,
   values: ApiFormValues
@@ -376,6 +435,7 @@ export function apiFormProblems(
     const parts = partsProblem(api, values.parts, needsSecret(api, values))
     if (parts !== undefined) problems.parts = parts
   }
+  if (kind === "oauth2") Object.assign(problems, oauth2Problems(values))
   const readTags = readTagsProblem(values.readTags)
   if (readTags !== undefined) problems.readTags = readTags
   if (!needsSecret(api, values)) return problems
@@ -392,6 +452,16 @@ function credentialOf(values: ApiFormValues): OpenApiCreateInput["credential"] {
   }
   if (kind === "query") {
     return { kind, paramName: values.paramName.trim(), value: values.value }
+  }
+  if (kind === "oauth2") {
+    return {
+      kind,
+      tokenUrl: values.tokenUrl.trim(),
+      clientId: values.clientId.trim(),
+      clientSecret: values.clientSecret,
+      scope: orNull(values.scope),
+      clientAuth: values.clientAuth,
+    }
   }
   if (kind === "custom") {
     return {
@@ -471,6 +541,39 @@ function sourceUpdate(api: OpenApiItem, values: ApiFormValues) {
   return { specUrl }
 }
 
+/** The scope when it changed, `null` when emptied, or nothing to keep it. */
+function scopeChange(
+  value: string,
+  stored: string | null
+): string | null | undefined {
+  const scope = orNull(value)
+  if (scope === stored) return undefined
+  return scope
+}
+
+/** What an edit changes of an OAuth2 client; `undefined` keeps it. */
+function oauth2Update(
+  stored: OpenApiCredentialPlace,
+  values: ApiFormValues
+): OpenApiUpdateInput["credential"] {
+  const tokenUrl = changed(values.tokenUrl, stored.tokenUrl)
+  const clientId = changed(values.clientId, stored.clientId)
+  const clientSecret = typed(values.clientSecret)
+  const scope = scopeChange(values.scope, stored.scope)
+  const clientAuth = clientAuthChange(values.clientAuth, stored.clientAuth)
+  const fields = [tokenUrl, clientId, clientSecret, scope, clientAuth]
+  if (fields.every((field) => field === undefined)) return undefined
+  return { kind: "oauth2", tokenUrl, clientId, clientSecret, scope, clientAuth }
+}
+
+function clientAuthChange(
+  value: OpenApiClientAuth,
+  stored: OpenApiClientAuth | null
+): OpenApiClientAuth | undefined {
+  if (value === stored) return undefined
+  return value
+}
+
 /** What an edit changes of the credential; `undefined` keeps it as is. */
 function credentialUpdate(
   api: OpenApiItem,
@@ -482,6 +585,7 @@ function credentialUpdate(
     return null
   }
   if (stored === null || needsSecret(api, values)) return credentialOf(values)
+  if (values.credentialKind === "oauth2") return oauth2Update(stored, values)
   if (values.credentialKind === "custom") {
     const typedAny = values.parts.some((part) => part.value !== "")
     if (!typedAny && sameParts(values.parts, stored.parts)) return undefined
