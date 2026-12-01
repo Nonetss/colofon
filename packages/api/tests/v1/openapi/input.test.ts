@@ -139,3 +139,45 @@ describe("the document's source", () => {
     ).toBe(false)
   })
 })
+
+describe("oauth2 credential input", () => {
+  const client = {
+    kind: "oauth2" as const,
+    tokenUrl:
+      "https://sso.acme.lan/realms/master/protocol/openid-connect/token",
+    clientId: "colofon",
+    clientSecret: "secreto",
+  }
+
+  test("defaults to no scope and the client in the body", () => {
+    const parsed = createWith(client)
+
+    expect(parsed.data?.credential).toEqual({
+      ...client,
+      scope: null,
+      clientAuth: "body",
+    })
+  })
+
+  test("takes space-separated scopes and refuses quotes, double spaces or another authentication", () => {
+    expect(createWith({ ...client, scope: "openid roles" }).success).toBe(true)
+    expect(createWith({ ...client, scope: 'openid "x"' }).success).toBe(false)
+    expect(createWith({ ...client, scope: "openid  roles" }).success).toBe(
+      false
+    )
+    expect(createWith({ ...client, clientAuth: "jwt" }).success).toBe(false)
+  })
+
+  test("needs an http(s) token URL and the secret on create, not on update", () => {
+    expect(createWith({ ...client, tokenUrl: "ftp://sso" }).success).toBe(false)
+    expect(createWith({ ...client, clientSecret: undefined }).success).toBe(
+      false
+    )
+    expect(
+      openApiInput.update.safeParse({
+        id: "00000000-0000-4000-8000-0000000000b1",
+        credential: { kind: "oauth2", scope: null },
+      }).success
+    ).toBe(true)
+  })
+})

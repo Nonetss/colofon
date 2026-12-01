@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { CREDENTIAL_KINDS } from "#v1/openapi/credential/secret"
+import { CLIENT_AUTHS, CREDENTIAL_KINDS } from "#v1/openapi/credential/secret"
 import { OPERATION_HTTP_METHODS } from "#v1/openapi/document/operations"
 
 const organization = z.object({
@@ -77,10 +77,32 @@ const api = z.object({
         .describe(
           "For a custom credential: each header and query parameter it sets, never their values"
         ),
+      clientId: z
+        .string()
+        .nullable()
+        .describe("For an oauth2 credential: its client id"),
+      tokenUrl: z
+        .string()
+        .nullable()
+        .describe(
+          "For an oauth2 credential: where its access token is asked for"
+        ),
+      scope: z
+        .string()
+        .nullable()
+        .describe(
+          "For an oauth2 credential: the scope asked for; null for the server's default"
+        ),
+      clientAuth: z
+        .enum(CLIENT_AUTHS)
+        .nullable()
+        .describe(
+          "For an oauth2 credential: how its client authenticates at the token URL, body or basic"
+        ),
     })
     .nullable()
     .describe(
-      "Where its credential goes, never its token, value, password or parts' values; null without one"
+      "Where its credential goes, never its token, value, password, parts' values, client secret or access token; null without one"
     ),
   organizations: z
     .array(organization)

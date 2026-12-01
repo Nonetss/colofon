@@ -107,12 +107,18 @@ export const openApiShare = pgTable(
   ]
 )
 
+/** How an "oauth2" credential's client authenticates at its token URL. */
+export type OpenApiClientAuth = "body" | "basic"
+
 /**
  * The credential one API is called with, at most one per API. `kind` says
  * where it goes: "bearer" (`Authorization: Bearer`), "header" (`headerName`),
- * "query" (`paramName`), "basic" (`username` plus a password) or "custom"
- * (`parts`, several headers and query parameters). The token, value,
- * password or parts' values are encrypted into `ciphertext` (AES-256-GCM under
+ * "query" (`paramName`), "basic" (`username` plus a password), "custom"
+ * (`parts`, several headers and query parameters) or "oauth2" (a client
+ * credentials grant: `username` is the client id, `tokenUrl`, `scope` and
+ * `clientAuth` say where and how the access token is asked for, and calls
+ * carry that token as `Authorization: Bearer`). The token, value,
+ * password, parts' values or client secret are encrypted into `ciphertext` (AES-256-GCM under
  * `SECRETS_ENCRYPTION_KEY`, bound to the row's id and its API's owner) and
  * never leaves the backend; only a call of its API decrypts it.
  */
@@ -127,12 +133,21 @@ export const openApiCredential = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    // "bearer" | "header" | "query" | "basic" | "custom".
+    // "bearer" | "header" | "query" | "basic" | "custom" | "oauth2".
     kind: text("kind").notNull(),
     // Set only for the kind that uses it.
     headerName: text("header_name"),
     paramName: text("param_name"),
+    // A "basic" credential's user, or an "oauth2" credential's client id.
     username: text("username"),
+    // Where an "oauth2" credential asks for its access token.
+    tokenUrl: text("token_url"),
+    // The scope an "oauth2" credential asks for; null for the server's
+    // default.
+    scope: text("scope"),
+    // How an "oauth2" credential's client authenticates: its id and secret in
+    // the form ("body") or in `Authorization: Basic` ("basic").
+    clientAuth: text("client_auth").$type<OpenApiClientAuth>(),
     // Where each part of a "custom" credential goes; its values are in the
     // ciphertext.
     parts: jsonb("parts").$type<OpenApiCredentialPart[]>(),

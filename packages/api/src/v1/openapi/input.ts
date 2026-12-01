@@ -98,6 +98,37 @@ const password = secretValue.describe(
   "The basic authentication password; write-only, never returned"
 )
 
+const tokenUrl = httpUrl
+  .max(2048)
+  .describe(
+    "Absolute http(s) URL an OAuth2 client credentials grant asks for its access token at, such as a Keycloak realm's /protocol/openid-connect/token; redirects are not followed"
+  )
+
+const clientId = z.string().min(1).max(256).describe("The OAuth2 client's id")
+
+const clientSecret = secretValue.describe(
+  "The OAuth2 client's secret; write-only, never returned"
+)
+
+const scope = z
+  .string()
+  .min(1)
+  .max(1024)
+  .regex(/^[\x21\x23-\x5b\x5d-\x7e]+( [\x21\x23-\x5b\x5d-\x7e]+)*$/, {
+    message:
+      "El scope son palabras separadas por un espacio, sin comillas ni \\",
+  })
+  .nullable()
+  .describe(
+    "Space-separated scopes asked for with the token; null for the server's default"
+  )
+
+const clientAuth = z
+  .enum(["body", "basic"])
+  .describe(
+    "How the client authenticates at the token URL: its id and secret in the form (body, client_secret_post) or in Authorization: Basic (basic, client_secret_basic)"
+  )
+
 const PART_LOCATIONS = ["header", "query"] as const
 
 function partKey(part: { location: string; name: string }): string {
@@ -156,9 +187,17 @@ const credentialCreate = z
     z.object({ kind: z.literal("query"), paramName, value }),
     z.object({ kind: z.literal("basic"), username, password }),
     z.object({ kind: z.literal("custom"), parts: partsCreate }),
+    z.object({
+      kind: z.literal("oauth2"),
+      tokenUrl,
+      clientId,
+      clientSecret,
+      scope: scope.default(null),
+      clientAuth: clientAuth.default("body"),
+    }),
   ])
   .describe(
-    "The API's credential: where it goes and what it sends; null for an API without authentication"
+    "The API's credential: where it goes and what it sends; null for an API without authentication. An oauth2 one is a client credentials grant: the platform asks for the access token, keeps it until shortly before it expires and sends it as Authorization: Bearer"
   )
 
 /** A credential as an edit writes it: omitted parts keep the stored ones. */
@@ -192,10 +231,22 @@ export const credentialUpdate = z
         .describe("New password; omit to keep the stored one"),
     }),
     z.object({ kind: z.literal("custom"), parts: partsUpdate }),
+    z.object({
+      kind: z.literal("oauth2"),
+      tokenUrl: tokenUrl.optional(),
+      clientId: clientId.optional(),
+      clientSecret: clientSecret
+        .optional()
+        .describe(
+          "New client secret; omit to keep the stored one, which a new token URL refuses"
+        ),
+      scope: scope.optional(),
+      clientAuth: clientAuth.optional(),
+    }),
   ])
   .nullable()
   .describe(
-    "The API's credential: omit to keep it, null to remove it. Omitted parts keep the stored ones; a new or changed kind needs all its parts."
+    "The API's credential: omit to keep it, null to remove it. Omitted parts keep the stored ones; a new or changed kind needs all its parts, and an oauth2 credential with a new token URL needs its client secret again."
   )
 
 const allowWrite = z

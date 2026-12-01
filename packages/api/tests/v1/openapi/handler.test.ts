@@ -15,6 +15,7 @@ import { apiKeyContext, userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
+import { clearTokenCache } from "#v1/openapi/credential/oauth2"
 import {
   type ApiCredentialSecret,
   columnsOf,
@@ -104,6 +105,9 @@ const writtenCredential = z.object({
   headerName: z.string().nullable().optional(),
   paramName: z.string().nullable().optional(),
   username: z.string().nullable().optional(),
+  tokenUrl: z.string().nullable().optional(),
+  scope: z.string().nullable().optional(),
+  clientAuth: z.enum(["body", "basic"]).nullable().optional(),
   parts: z
     .array(
       z.object({ location: z.enum(["header", "query"]), name: z.string() })
@@ -128,6 +132,9 @@ function decrypted(columns: z.infer<typeof writtenCredential>, id: string) {
     paramName: columns.paramName ?? null,
     username: columns.username ?? null,
     parts: columns.parts ?? null,
+    tokenUrl: columns.tokenUrl ?? null,
+    scope: columns.scope ?? null,
+    clientAuth: columns.clientAuth ?? null,
   })
 }
 
@@ -171,6 +178,7 @@ beforeEach(() => {
   fakeDb.reset()
   resetEnv()
   testEnv.SECRETS_ENCRYPTION_KEY = KEY
+  clearTokenCache()
 })
 
 describe("openApi.list", () => {
@@ -963,5 +971,129 @@ describe("openApi.document", () => {
         { context: apiKeyContext() }
       )
     ).toEqual({ text })
+  })
+})
+
+describe("an oauth2 credential", () => {
+  const TOKEN_URL =
+    "https://grafana.acme.lan/realms/master/protocol/openid-connect/token"
+  const CLIENT_SECRET = "secreto-del-client"
+  const oauth2 = {
+    kind: "oauth2" as const,
+    tokenUrl: TOKEN_URL,
+    clientId: "colofon",
+    clientSecret: CLIENT_SECRET,
+    scope: null,
+    clientAuth: "body" as const,
+  }
+
+  test("is shown by its client and token URL, never its secret", async () => {
+    fakeDb.queue("select", [])
+    fakeDb.queue("insert", [openApiRow()], [credentialRow(oauth2)])
+    const { options } = serves(DOCUMENT)
+
+    const created = await openApiHandler.create({
+      context,
+      input: { ...create, credential: oauth2 },
+      options,
+    })
+
+    expect(created.credential).toMatchObject({
+      kind: "oauth2",
+      username: null,
+      clientId: "colofon",
+      tokenUrl: TOKEN_URL,
+      scope: null,
+      clientAuth: "body",
+    })
+    expect(JSON.stringify(created)).not.toContain(CLIENT_SECRET)
+  })
+
+  test("the download to the API's origin asks for the token and carries it", async () => {
+    fakeDb.queue("select", [])
+    fakeDb.queue("insert", [openApiRow()], [credentialRow(oauth2)])
+    const { options, sent } = download(
+      () => new Response(JSON.stringify(DOCUMENT))
+    )
+    options.fetch = async (url, init) => {
+      sent.push({ url, headers: new Headers(init.headers) })
+      if (url === TOKEN_URL) {
+        return Response.json({ access_token: "token-1", expires_in: 60 })
+      }
+      return new Response(JSON.stringify(DOCUMENT))
+    }
+
+    await openApiHandler.create({
+      context,
+      input: {
+        ...create,
+        baseUrl: "https://grafana.acme.lan/api",
+        credential: oauth2,
+      },
+      options,
+    })
+
+    expect(sent.map((each) => each.url)).toEqual([TOKEN_URL, SPEC_URL])
+    expect(sent[1]?.headers.get("authorization")).toBe("Bearer token-1")
+  })
+
+  test("a token the download can't get is refused in Spanish", async () => {
+    fakeDb.queue("select", [])
+    const { options } = download(() =>
+      Response.json({ error: "invalid_client" }, { status: 401 })
+    )
+
+    const creating = openApiHandler.create({
+      context,
+      input: {
+        ...create,
+        baseUrl: "https://grafana.acme.lan/api",
+        credential: oauth2,
+      },
+      options,
+    })
+
+    await expect(creating).rejects.toThrow(
+      "La URL del token rechazó el client (401: invalid_client)"
+    )
+  })
+
+  test("a new token URL without the secret is BAD_REQUEST and nothing is written", async () => {
+    fakeDb.queue(
+      "query.openApi.findFirst",
+      owned(openApiRow(), credentialRow(oauth2))
+    )
+
+    await expectErrorCode(
+      openApiHandler.update({
+        context,
+        input: {
+          id: API_ID,
+          credential: {
+            kind: "oauth2",
+            tokenUrl: "https://otro.example/token",
+          },
+        },
+      }),
+      "BAD_REQUEST"
+    )
+    expect(fakeDb.calls("update")).toEqual([])
+  })
+
+  test("an edit without the secret keeps the stored one on the same token URL", async () => {
+    const stored = credentialRow(oauth2)
+    fakeDb.queue("query.openApi.findFirst", owned(openApiRow(), stored))
+    fakeDb.queue("update", [openApiRow()], [stored])
+
+    await openApiHandler.update({
+      context,
+      input: { id: API_ID, credential: { kind: "oauth2", scope: "openid" } },
+    })
+
+    const columns = written(fakeDb.calls("update")[1], "set")
+    expect(decrypted(columns, CREDENTIAL_ID)).toEqual({
+      ...oauth2,
+      scope: "openid",
+    })
   })
 })

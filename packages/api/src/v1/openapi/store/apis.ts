@@ -96,13 +96,21 @@ function apiFields(row: OpenApi, credential: OpenApiCredential | null) {
 /** Where a credential goes: never its secret part. */
 function credentialPlace(credential: OpenApiCredential | null) {
   if (credential === null) return null
-  return {
-    kind: kindOf(credential.kind),
+  const kind = kindOf(credential.kind)
+  const place = {
+    kind,
     headerName: credential.headerName,
     paramName: credential.paramName,
     username: credential.username,
     parts: credential.parts,
+    clientId: null,
+    tokenUrl: credential.tokenUrl,
+    scope: credential.scope,
+    clientAuth: credential.clientAuth,
   }
+  // The `username` column holds an `oauth2` credential's client id.
+  if (kind !== "oauth2") return place
+  return { ...place, username: null, clientId: credential.username }
 }
 
 export function toApi(

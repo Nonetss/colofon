@@ -12,9 +12,15 @@ import {
 } from "#lib/http/send"
 import { type Outcome, outcomeOf } from "#shared/procedures/outcome"
 import {
-  applicationOf,
+  credentialApplication,
+  tokenFailureText,
+} from "#v1/openapi/credential/oauth2"
+import {
+  type ApiCredentialSecret,
   type CredentialApplication,
+  type CredentialTargets,
   decryptApiCredential,
+  targetsOf,
 } from "#v1/openapi/credential/secret"
 import {
   countsAsReading,
@@ -58,7 +64,8 @@ import {
 // API's base URL, so the agent can't send the credential anywhere else, is
 // checked against the operation before anything leaves, and is sent and
 // masked as `request` does. The credential exists decrypted only inside a
-// call. What is too big for a tool call (a file to send, a document to save
+// call; an `oauth2` one asks for its access token only when the call is
+// sent, and once more when the API answers 401. What is too big for a tool call (a file to send, a document to save
 // or read back) goes in two steps: a ticket here, then `/mcp/upload`
 // (`v1/mcp/endpoints/upload.ts`).
 
@@ -187,20 +194,20 @@ function bodyProblem(operation: Operation, input: ApiCallInput): string | null {
 
 function headerProblem(
   input: ApiCallInput,
-  credential: CredentialApplication | null
+  credential: CredentialTargets | null
 ): string | null {
   for (const name of Object.keys(input.headers ?? {})) {
     if (isForbiddenHeader(name)) {
       return `The header ${name.toLowerCase()} can't be sent`
     }
     const lower = name.toLowerCase()
-    if (credential?.headers.some((entry) => entry.name === lower)) {
+    if (credential?.headers.includes(lower)) {
       return `The API's credential sets the header ${lower}; don't send it`
     }
   }
-  for (const entry of credential?.query ?? []) {
-    if (input.query?.[entry.name] !== undefined) {
-      return `The API's credential sets the query parameter ${entry.name}; don't send it`
+  for (const name of credential?.query ?? []) {
+    if (input.query?.[name] !== undefined) {
+      return `The API's credential sets the query parameter ${name}; don't send it`
     }
   }
   return null
@@ -210,7 +217,7 @@ function headerProblem(
 function callProblem(
   operation: Operation,
   input: ApiCallInput,
-  credential: CredentialApplication | null
+  credential: CredentialTargets | null
 ): string | null {
   const parameters = parameterProblem(operation, input)
   if (parameters !== null) return parameters
@@ -231,7 +238,7 @@ function withoutContentType(operation: Operation): Operation {
 export function uploadProblem(
   operation: Operation,
   input: UploadInput,
-  credential: CredentialApplication | null
+  credential: CredentialTargets | null
 ): string | null {
   if (READING_METHODS.includes(operation.method)) {
     return `A ${operation.method} takes no body`
@@ -312,18 +319,21 @@ function maskBody(body: ResponseBody, mask: (text: string) => string) {
 }
 
 /** The credential `api` is called with, or why it can't be. */
-function credentialOf(target: ResolvedApi): Outcome<{
-  application: CredentialApplication | null
-}> {
-  if (target.credential === null) {
-    return { ok: true, value: { application: null } }
-  }
+function credentialOf(
+  target: ResolvedApi
+): Outcome<{ secret: ApiCredentialSecret | null }> {
+  if (target.credential === null) return { ok: true, value: { secret: null } }
   const secret = decryptApiCredential(target.credential)
   if (secret === null) return refused(unreadableReason(target.address))
-  return {
-    ok: true,
-    value: { application: applicationOf(secret, target.api.name) },
-  }
+  return { ok: true, value: { secret } }
+}
+
+/** Where the credential goes, or `null` without one. */
+function targetsOrNull(
+  secret: ApiCredentialSecret | null
+): CredentialTargets | null {
+  if (secret === null) return null
+  return targetsOf(secret)
 }
 
 async function recordUse(api: OpenApi): Promise<void> {
@@ -338,7 +348,8 @@ async function recordUse(api: OpenApi): Promise<void> {
 export type PreparedCall = {
   api: OpenApi
   operation: Operation
-  application: CredentialApplication | null
+  /** The credential, decrypted; an `oauth2` one has no token yet. */
+  secret: ApiCredentialSecret | null
   /** The base URL with the operation's path and the call's parameters. */
   url: URL
 }
@@ -357,53 +368,113 @@ export async function preparedCall(
   const { api, address } = target.value
   const credential = credentialOf(target.value)
   if (!credential.ok) return credential
-  const { application } = credential.value
+  const { secret } = credential.value
   const found = operationOf(api, address, input.operation)
   if (!found.ok) return found
   const operation = found.value
   if (!countsAsReading(operation, api.readTags) && !api.allowWrite) {
     return refused(readOnlyRefusal(address, api.readTags))
   }
-  const problem = problemOf(operation, input, application)
+  const problem = problemOf(operation, input, targetsOrNull(secret))
   if (problem !== null) return refused(problem)
   const baseUrl = effectiveBaseUrl(api)
   if (baseUrl === null) return refused(`${address} has no base URL`)
   const url = callUrl(baseUrl, operation, input)
-  return { ok: true, value: { api, operation, application, url } }
+  return { ok: true, value: { api, operation, secret, url } }
+}
+
+/** How the call's credential goes in now, or why it can't. */
+async function applicationNow(
+  { api, secret }: PreparedCall,
+  options: SendOptions,
+  fresh: boolean
+): Promise<Outcome<CredentialApplication | null>> {
+  if (secret === null) return { ok: true, value: null }
+  const applied = await credentialApplication(
+    secret,
+    api.name,
+    { fetch: options.fetch, unverified: api.allowSelfSigned },
+    fresh
+  )
+  if (!applied.ok) return refused(tokenFailureText(applied.failure, api.name))
+  return { ok: true, value: applied.application }
+}
+
+/** `url` with the credential's query parameters set. */
+function credentialUrl(
+  url: URL,
+  application: CredentialApplication | null
+): URL {
+  const target = new URL(url)
+  for (const entry of application?.query ?? []) {
+    target.searchParams.set(entry.name, entry.value)
+  }
+  return target
+}
+
+/** `headers` with the credential's headers set, as a copy. */
+function credentialHeaders(
+  headers: Headers,
+  application: CredentialApplication | null
+): Headers {
+  const withCredential = new Headers(headers)
+  for (const entry of application?.headers ?? []) {
+    withCredential.set(entry.name, entry.value)
+  }
+  return withCredential
+}
+
+/** Sends the call once with `application`. */
+function sendOnce(
+  call: PreparedCall,
+  application: CredentialApplication | null,
+  headers: Headers,
+  body: SendableRequest["body"],
+  options: SendOptions
+) {
+  return send(
+    {
+      method: call.operation.method,
+      url: credentialUrl(call.url, application).toString(),
+      headers: credentialHeaders(headers, application),
+      body,
+      unverified: call.api.allowSelfSigned,
+    },
+    options
+  )
 }
 
 /**
  * Adds the credential to `headers`, sends the prepared call with `body`,
- * records the API's use and masks what comes back.
+ * records the API's use and masks what comes back. An `oauth2` credential's
+ * token refused with a 401 is asked for again, and the call sent once more.
  */
 export async function sendPreparedCall(
-  { api, operation, application, url }: PreparedCall,
+  call: PreparedCall,
   headers: Headers,
   body: SendableRequest["body"],
   options: SendOptions
 ): Promise<Outcome<ApiCallResponse>> {
-  const target = new URL(url)
-  for (const entry of application?.headers ?? []) {
-    headers.set(entry.name, entry.value)
+  const { api, operation } = call
+  const first = await applicationNow(call, options, false)
+  if (!first.ok) return first
+  const masked = [...(first.value?.masked ?? [])]
+  let sent = await sendOnce(call, first.value, headers, body, options)
+  if (
+    sent.ok &&
+    sent.response.status === 401 &&
+    call.secret?.kind === "oauth2"
+  ) {
+    const again = await applicationNow(call, options, true)
+    if (!again.ok) return again
+    masked.push(...(again.value?.masked ?? []))
+    sent = await sendOnce(call, again.value, headers, body, options)
   }
-  for (const entry of application?.query ?? []) {
-    target.searchParams.set(entry.name, entry.value)
-  }
-  const mask = createMasker(application?.masked ?? [], "credential")
-
-  const sent = await send(
-    {
-      method: operation.method,
-      url: target.toString(),
-      headers,
-      body,
-      unverified: api.allowSelfSigned,
-    },
-    options
-  )
+  const mask = createMasker(masked, "credential")
   await recordUse(api)
   if (!sent.ok) return refused(mask(sent.failure))
   const { response } = sent
+  const target = credentialUrl(call.url, first.value)
   return {
     ok: true,
     value: {

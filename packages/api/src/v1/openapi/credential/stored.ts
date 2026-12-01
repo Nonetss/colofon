@@ -14,6 +14,7 @@ import {
   decryptApiCredential,
   encryptApiCredential,
   isCredentialKind,
+  type OAuth2Secret,
   partKeyOf,
 } from "#v1/openapi/credential/secret"
 import type { UpdateInput } from "#v1/openapi/store/apis"
@@ -55,7 +56,7 @@ export function storedSecretText(
   if (stored === null || stored.kind !== kind) return null
   if (stored.kind === "bearer") return stored.token
   if (stored.kind === "basic") return stored.password
-  if (stored.kind === "custom") return null
+  if (stored.kind === "custom" || stored.kind === "oauth2") return null
   return stored.value
 }
 
@@ -98,6 +99,84 @@ export function storedColumn(
   return current[column]
 }
 
+type OAuth2Update = Extract<CredentialUpdate, { kind: "oauth2" }>
+
+/** The stored credential when it is an `oauth2` one, else `null`. */
+function storedOAuth2(current: OpenApiCredential | null): OAuth2Secret | null {
+  const stored = storedSecret(current)
+  if (stored === null || stored.kind !== "oauth2") return null
+  return stored
+}
+
+/** The scope after an update: written, cleared with null, or kept. */
+function scopeAfter(
+  update: string | null | undefined,
+  stored: OAuth2Secret | null
+): string | null {
+  if (update !== undefined) return update
+  if (stored === null) return null
+  return stored.scope
+}
+
+function clientAuthAfter(
+  update: OAuth2Update["clientAuth"],
+  stored: OAuth2Secret | null
+): OAuth2Secret["clientAuth"] {
+  if (update !== undefined) return update
+  if (stored === null) return "body"
+  return stored.clientAuth
+}
+
+/**
+ * The stored client secret, only while the token URL stays the one it was
+ * saved for: pointing the URL elsewhere would send it there, so a new URL
+ * needs the secret written again.
+ */
+function clientSecretOf(
+  update: OAuth2Update,
+  stored: OAuth2Secret | null,
+  tokenUrl: string
+): string {
+  if (update.clientSecret !== undefined) return update.clientSecret
+  if (stored === null) {
+    throw errors.BAD_REQUEST({
+      message: "Escribe el client secret: no hay uno guardado",
+    })
+  }
+  if (stored.tokenUrl !== tokenUrl) {
+    throw errors.BAD_REQUEST({
+      message:
+        "Escribe el client secret: la URL del token cambió y el guardado no se envía a otra",
+    })
+  }
+  return stored.clientSecret
+}
+
+/** An `oauth2` credential after an update, as `mergedSecret` merges. */
+export function mergedOAuth2(
+  update: OAuth2Update,
+  current: OpenApiCredential | null
+): OAuth2Secret {
+  const stored = storedOAuth2(current)
+  const tokenUrl = partOf(
+    update.tokenUrl,
+    stored?.tokenUrl ?? null,
+    "Escribe la URL del token"
+  )
+  return {
+    kind: "oauth2",
+    tokenUrl,
+    clientId: partOf(
+      update.clientId,
+      stored?.clientId ?? null,
+      "Escribe el client id"
+    ),
+    clientSecret: clientSecretOf(update, stored, tokenUrl),
+    scope: scopeAfter(update.scope, stored),
+    clientAuth: clientAuthAfter(update.clientAuth, stored),
+  }
+}
+
 /**
  * The credential after an update: what the update writes replaces the
  * stored part, what it leaves out keeps it, and a new or changed kind needs
@@ -113,6 +192,7 @@ export function mergedSecret(
       parts: mergedParts(update.parts, storedSecret(current)),
     }
   }
+  if (update.kind === "oauth2") return mergedOAuth2(update, current)
   const stored = storedSecretText(storedSecret(current), update.kind)
   if (update.kind === "bearer") {
     return {

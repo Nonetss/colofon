@@ -7,6 +7,7 @@ import {
 import type { SendOptions } from "#lib/http/send"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
+import { clearTokenCache } from "#v1/openapi/credential/oauth2"
 import {
   type ApiCredentialSecret,
   columnsOf,
@@ -113,6 +114,7 @@ beforeEach(() => {
   fakeDb.reset()
   resetEnv()
   testEnv.SECRETS_ENCRYPTION_KEY = KEY
+  clearTokenCache()
 })
 
 describe("executeApiCall", () => {
@@ -565,5 +567,165 @@ describe("a call's certificate", () => {
     await executeApiCall(USER_ID, search, options)
 
     expect(seen).toEqual([[tls, keepalive]])
+  })
+})
+
+describe("an oauth2 credential", () => {
+  const TOKEN_URL =
+    "https://sso.acme.lan/realms/master/protocol/openid-connect/token"
+  const CLIENT_SECRET = "secreto-del-client"
+  const oauth2: ApiCredentialSecret = {
+    kind: "oauth2",
+    tokenUrl: TOKEN_URL,
+    clientId: "colofon",
+    clientSecret: CLIENT_SECRET,
+    scope: null,
+    clientAuth: "body",
+  }
+
+  /**
+   * Send options where the token URL grants `token-1`, `token-2`... in turn
+   * and the API answers with the next of `api` (the last one repeated).
+   */
+  function server(...api: ((authorization: string | null) => Response)[]) {
+    const sent: Sent[] = []
+    let granted = 0
+    const options: SendOptions = {
+      fetch: async (url, init) => {
+        const headers = new Headers(init.headers)
+        sent.push({ url, method: init.method ?? "", headers, body: init.body })
+        if (url === TOKEN_URL) {
+          granted += 1
+          return Response.json({
+            access_token: `token-${granted}`,
+            token_type: "Bearer",
+            expires_in: 60,
+          })
+        }
+        const calls = sent.filter((each) => each.url !== TOKEN_URL).length
+        const answer = api[Math.min(calls, api.length) - 1]
+        if (answer === undefined) throw new Error("no answer")
+        return answer(headers.get("authorization"))
+      },
+      timeoutMs: 1000,
+      maxBodyBytes: 1024 * 1024,
+    }
+    return { options, sent }
+  }
+
+  test("asks for the token, calls with it and masks it and the secret in what comes back", async () => {
+    queueOwn(apiRow(), [credentialRow(oauth2)])
+    const { options, sent } = server(
+      (authorization) => new Response(`${authorization} ${CLIENT_SECRET}`)
+    )
+
+    const result = await executeApiCall(USER_ID, search, options)
+
+    expect(sent.map((each) => each.url)).toEqual([
+      TOKEN_URL,
+      "https://grafana.acme.lan/api/search?type=dash-db",
+    ])
+    expect(sent[1]?.headers.get("authorization")).toBe("Bearer token-1")
+    if (!result.ok) throw new Error(result.message)
+    expect(result.value.body).toMatchObject({
+      text: "Bearer [credential:grafana] [credential:grafana]",
+    })
+  })
+
+  test("keeps the token for the next call", async () => {
+    const { options, sent } = server(() => new Response("[]"))
+    queueOwn(apiRow(), [credentialRow(oauth2)])
+    await executeApiCall(USER_ID, search, options)
+    queueOwn(apiRow(), [credentialRow(oauth2)])
+    await executeApiCall(USER_ID, search, options)
+
+    expect(sent.filter((each) => each.url === TOKEN_URL)).toHaveLength(1)
+    expect(sent[2]?.headers.get("authorization")).toBe("Bearer token-1")
+  })
+
+  test("a 401 asks for a new token and sends the call once more", async () => {
+    queueOwn(apiRow(), [credentialRow(oauth2)])
+    const { options, sent } = server(
+      () => new Response("expired", { status: 401 }),
+      () => new Response("[]")
+    )
+
+    const result = await executeApiCall(USER_ID, search, options)
+
+    expect(sent.map((each) => each.headers.get("authorization"))).toEqual([
+      null,
+      "Bearer token-1",
+      null,
+      "Bearer token-2",
+    ])
+    if (!result.ok) throw new Error(result.message)
+    expect(result.value.status).toBe(200)
+  })
+
+  test("a second 401 is the result, with no third try", async () => {
+    queueOwn(apiRow(), [credentialRow(oauth2)])
+    const { options, sent } = server(() => new Response("no", { status: 401 }))
+
+    const result = await executeApiCall(USER_ID, search, options)
+
+    expect(sent).toHaveLength(4)
+    if (!result.ok) throw new Error(result.message)
+    expect(result.value.status).toBe(401)
+  })
+
+  test("a token refused sends no call and says why without the secret", async () => {
+    queueOwn(apiRow(), [credentialRow(oauth2)])
+    const sent: string[] = []
+    const options: SendOptions = {
+      fetch: async (url) => {
+        sent.push(url)
+        return Response.json(
+          { error: "unauthorized_client", error_description: CLIENT_SECRET },
+          { status: 401 }
+        )
+      },
+      timeoutMs: 1000,
+      maxBodyBytes: 1024,
+    }
+
+    const result = await executeApiCall(USER_ID, search, options)
+
+    expect(sent).toEqual([TOKEN_URL])
+    expect(result).toEqual({
+      ok: false,
+      message:
+        "grafana's token URL refused the client credentials (401: unauthorized_client - [credential])",
+    })
+  })
+
+  test("the caller can't send its own Authorization", async () => {
+    queueOwn(apiRow(), [credentialRow(oauth2)])
+    const { options, sent } = server(() => new Response("[]"))
+
+    const result = await executeApiCall(
+      USER_ID,
+      { ...search, headers: { Authorization: "Bearer mio" } },
+      options
+    )
+
+    expect(result).toEqual({
+      ok: false,
+      message:
+        "The API's credential sets the header authorization; don't send it",
+    })
+    expect(sent).toHaveLength(0)
+  })
+
+  test("an upload ticket asks for no token yet", async () => {
+    queueOwn(apiRow({ allowWrite: true }), [credentialRow(oauth2)])
+    const { sent } = server(() => new Response("[]"))
+
+    const grant = await requestUpload(USER_ID, {
+      address: "grafana",
+      operation: "postDashboard",
+    })
+
+    expect(grant.ok).toBe(true)
+    expect(sent).toHaveLength(0)
   })
 })

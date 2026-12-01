@@ -42,6 +42,15 @@ describe("API credential secrets", () => {
         { location: "query", name: "org", value: "acme-org" },
       ],
     },
+    {
+      kind: "oauth2",
+      tokenUrl:
+        "https://sso.acme.lan/realms/master/protocol/openid-connect/token",
+      clientId: "colofon",
+      clientSecret: "secreto-largo",
+      scope: "openid",
+      clientAuth: "basic",
+    },
   ]
 
   for (const secret of secrets) {
@@ -63,6 +72,9 @@ describe("API credential secrets", () => {
       paramName: null,
       username: null,
       parts: null,
+      tokenUrl: null,
+      scope: null,
+      clientAuth: null,
     })
   })
 
@@ -121,6 +133,42 @@ describe("API credential secrets", () => {
     expect(
       decryptApiCredential({ ...stored(secret), ciphertext: asSsh })
     ).toBeNull()
+  })
+
+  test("an oauth2 client keeps only its secret in the ciphertext", () => {
+    const columns = columnsOf({
+      kind: "oauth2",
+      tokenUrl: "https://sso.acme.lan/token",
+      clientId: "colofon",
+      clientSecret: "secreto-largo",
+      scope: null,
+      clientAuth: "body",
+    })
+
+    expect(columns).toEqual({
+      kind: "oauth2",
+      headerName: null,
+      paramName: null,
+      username: "colofon",
+      parts: null,
+      tokenUrl: "https://sso.acme.lan/token",
+      scope: null,
+      clientAuth: "body",
+    })
+  })
+
+  test("an oauth2 row without its token URL or client authentication is unreadable", () => {
+    const oauth2 = stored({
+      kind: "oauth2",
+      tokenUrl: "https://sso.acme.lan/token",
+      clientId: "colofon",
+      clientSecret: "secreto-largo",
+      scope: null,
+      clientAuth: "body",
+    })
+
+    expect(decryptApiCredential({ ...oauth2, tokenUrl: null })).toBeNull()
+    expect(decryptApiCredential({ ...oauth2, clientAuth: null })).toBeNull()
   })
 
   test("a row whose kind lost its column is unreadable", () => {

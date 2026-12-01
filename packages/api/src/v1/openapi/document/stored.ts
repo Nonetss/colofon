@@ -3,14 +3,15 @@ import { eq } from "drizzle-orm"
 import type { z } from "zod"
 import { errors } from "#errors"
 import {
-  type ApiCredentialSecret,
-  applicationOf,
-  type CredentialApplication,
-} from "#v1/openapi/credential/secret"
+  credentialApplication,
+  tokenFailureMessage,
+} from "#v1/openapi/credential/oauth2"
+import type { ApiCredentialSecret } from "#v1/openapi/credential/secret"
 import type { Tx } from "#v1/openapi/credential/stored"
 import { documentTags } from "#v1/openapi/document/operations"
 import {
   type DownloadOptions,
+  type DownloadResult,
   downloadDocument,
   effectiveBaseUrl,
   type ReadDocument,
@@ -43,18 +44,17 @@ export const NO_ABSOLUTE_SERVER =
   "El documento no declara ningún servidor con la dirección completa: escribe la URL base de la API"
 
 /**
- * How the download carries `secret`: only to the API's own origin, and only
- * when that origin is known before reading the document.
+ * The credential the download carries: only to the API's own origin, and
+ * only when that origin is known before reading the document.
  */
 export function downloadCredential(
   specUrl: string,
   knownBaseUrl: string | null,
-  secret: ApiCredentialSecret | null,
-  label: string
-): CredentialApplication | null {
+  secret: ApiCredentialSecret | null
+): ApiCredentialSecret | null {
   if (secret === null || knownBaseUrl === null) return null
   if (!sameOrigin(specUrl, knownBaseUrl)) return null
-  return applicationOf(secret, label)
+  return secret
 }
 
 export type Fetched =
@@ -80,29 +80,73 @@ export type DocumentSource = {
   unverified: boolean
 }
 
+/** Downloads the document carrying `secret`, its token new when `fresh`. */
+async function downloadWith(
+  source: DocumentSource,
+  secret: ApiCredentialSecret,
+  options: DownloadOptions,
+  fresh: boolean
+): Promise<DownloadResult> {
+  const applied = await credentialApplication(
+    secret,
+    source.name,
+    { fetch: options.fetch, unverified: source.unverified },
+    fresh
+  )
+  if (!applied.ok) {
+    return {
+      ok: false,
+      message: tokenFailureMessage(applied.failure),
+      status: null,
+    }
+  }
+  return await downloadDocument(source.specUrl, applied.application, {
+    ...options,
+    unverified: source.unverified,
+  })
+}
+
+/**
+ * The download, carrying `secret` when given; an `oauth2` token refused
+ * with a 401 is asked for again once.
+ */
+async function downloaded(
+  source: DocumentSource,
+  secret: ApiCredentialSecret | null,
+  options: DownloadOptions
+): Promise<DownloadResult> {
+  if (secret === null) {
+    return await downloadDocument(source.specUrl, null, {
+      ...options,
+      unverified: source.unverified,
+    })
+  }
+  const first = await downloadWith(source, secret, options, false)
+  if (first.ok || first.status !== 401 || secret.kind !== "oauth2") {
+    return first
+  }
+  return await downloadWith(source, secret, options, true)
+}
+
 /** Downloads and reads the document at `source.specUrl`. */
 export async function fetchDocument(
   source: DocumentSource,
   options: DownloadOptions
 ): Promise<Fetched> {
-  const application = downloadCredential(
+  const secret = downloadCredential(
     source.specUrl,
     source.knownBaseUrl,
-    source.secret,
-    source.name
+    source.secret
   )
-  const downloaded = await downloadDocument(source.specUrl, application, {
-    ...options,
-    unverified: source.unverified,
-  })
-  if (!downloaded.ok) {
-    const held = source.secret !== null && application === null
+  const result = await downloaded(source, secret, options)
+  if (!result.ok) {
+    const held = source.secret !== null && secret === null
     return {
       ok: false,
-      message: refusalOf(downloaded.message, downloaded.status, held),
+      message: refusalOf(result.message, result.status, held),
     }
   }
-  return readDocument(downloaded.text, source.specUrl)
+  return readDocument(result.text, source.specUrl)
 }
 
 /** The read document, or a refusal saying why it couldn't be stored. */

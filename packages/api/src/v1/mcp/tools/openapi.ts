@@ -142,7 +142,7 @@ export const apiSaveInput = z.object({
   credential: credentialUpdate
     .optional()
     .describe(
-      "The API's key: { kind: bearer, token }, { kind: header, headerName, value }, { kind: query, paramName, value }, { kind: basic, username, password } or, for several headers and query parameters, { kind: custom, parts: [{ location: header | query, name, value }] }. Omit to keep it, null to remove it; on update, omitted parts keep the stored ones (a custom part without a value keeps the stored value of the part with the same location and name), but a new or changed kind needs them all"
+      "The API's key: { kind: bearer, token }, { kind: header, headerName, value }, { kind: query, paramName, value }, { kind: basic, username, password }, for several headers and query parameters { kind: custom, parts: [{ location: header | query, name, value }] } or, for an OAuth2 client credentials grant whose token expires (Keycloak and the like), { kind: oauth2, tokenUrl, clientId, clientSecret, scope?, clientAuth?: body | basic }, whose access token the platform asks for, keeps and renews. Omit to keep it, null to remove it; on update, omitted parts keep the stored ones (a custom part without a value keeps the stored value of the part with the same location and name), but a new or changed kind needs them all, and a new tokenUrl needs the clientSecret again"
     ),
   allowWrite: z
     .boolean()
@@ -568,6 +568,9 @@ function keyLine(credential: SavedCredential): string {
   }
   if (credential.kind === "basic") return `basic, user ${credential.username}`
   if (credential.kind === "custom") return customKeyLine(credential.parts)
+  if (credential.kind === "oauth2") {
+    return `OAuth2 client ${credential.clientId}, token from ${credential.tokenUrl}`
+  }
   return "bearer token"
 }
 
