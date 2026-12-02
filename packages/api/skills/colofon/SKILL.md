@@ -10,6 +10,7 @@ This skill says how to work with the site, not what it holds. The documentation 
 ## Credentials
 
 - Everything except the site's `/llms.txt` guide and its platform skills needs an API key in the `x-api-key` header. The user creates one on the site's `/me/api-keys` page.
+- A key may be limited to some of the user's organizations, with or without their own resources, and to some kinds of action (notices, SSH, secrets, APIs, hosted MCP servers, editing…). The MCP then lists only the tools the key allows, and the rest of the site answers 403 or as if the resource didn't exist. If a tool you need is missing or refused, tell the user the key doesn't allow it: they widen it on `/me/api-keys`.
 - Ask the user for the key when you need it, keep it out of files you write and out of commits, and never print it back. In Claude Code, `<site>/llms.txt` keeps it in one file per site, `~/.config/colofon/<host>.key`, that the MCP (`headersHelper`) and the notices hook read; to rotate it, overwrite that file and reconnect the MCP.
 
 ## Finding things
