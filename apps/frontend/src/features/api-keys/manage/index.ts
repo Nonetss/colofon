@@ -8,10 +8,7 @@ export {
   useApiKeyUpdate,
 } from "@/features/api-keys/manage/hooks/use-api-keys"
 export { apiKeyName } from "@/features/api-keys/manage/model/key-name"
-export {
-  isLimited,
-  scopeSummary,
-} from "@/features/api-keys/manage/model/scope"
+export { isLimited } from "@/features/api-keys/manage/model/scope"
 export {
   KEY_PLACEHOLDER,
   skillsPrompt,

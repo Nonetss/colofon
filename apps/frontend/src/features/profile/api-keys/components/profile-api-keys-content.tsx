@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
 import { SoftCardList } from "@/components/shared/data-display/list/soft-card-list"
 import { Hint } from "@/components/shared/feedback/hint"
@@ -15,11 +15,9 @@ import {
   type ApiKeyListItem,
   apiKeyName,
   isLimited,
-  scopeSummary,
   useApiKeyDelete,
   useApiKeysList,
 } from "@/features/api-keys/manage"
-import { useMyOrganizationsList } from "@/features/profile/organizations"
 import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
 import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
 import { formatDate } from "@/lib/format/date-time"
@@ -45,37 +43,6 @@ function keyStart(key: ApiKeyListItem): string | null {
   return `${key.start}…`
 }
 
-/** The names of the user's organizations by id, to summarise a key's scope. */
-function useOrganizationNames(): ReadonlyMap<string, string> {
-  const organizations = useMyOrganizationsList()
-  return useMemo(
-    () =>
-      new Map(
-        (organizations.data ?? []).map((organization) => [
-          organization.id,
-          organization.name,
-        ])
-      ),
-    [organizations.data]
-  )
-}
-
-/** What a key that reaches less than its user reaches, under its name. */
-function ScopeLine({
-  apiKey,
-  names,
-}: {
-  apiKey: ApiKeyListItem
-  names: ReadonlyMap<string, string>
-}) {
-  if (!isLimited(apiKey.scope)) return null
-  return (
-    <Text variant="meta-sm" tone="muted">
-      {scopeSummary(apiKey.scope, names)}
-    </Text>
-  )
-}
-
 /**
  * The user's own API keys on their profile: create one to hand to an AI so it
  * reads the documentation (`/llms.txt`) as them, limit what each reaches, and
@@ -83,7 +50,6 @@ function ScopeLine({
  */
 export function ProfileApiKeysContent({ isAdmin }: { isAdmin: boolean }) {
   const list = useApiKeysList()
-  const names = useOrganizationNames()
   const deleteApiKey = useApiKeyDelete()
   const [createOpen, setCreateOpen] = useState(false)
   const createdKeyDialog = useTargetDialog<string>()
@@ -131,10 +97,9 @@ export function ProfileApiKeysContent({ isAdmin }: { isAdmin: boolean }) {
                     <Text variant="meta-sm" tone="muted">
                       {expiryLabel(key)}
                     </Text>
-                    <ScopeLine apiKey={key} names={names} />
                   </div>
                   {isLimited(key.scope) && (
-                    <Badge variant="secondary">Limitada</Badge>
+                    <Badge variant="outline">Limitada</Badge>
                   )}
                   {keyStart(key) && (
                     <Text variant="data" tone="muted">

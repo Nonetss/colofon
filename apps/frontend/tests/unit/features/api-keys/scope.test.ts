@@ -5,12 +5,9 @@ import {
   isLimited,
   permissionGroupsFor,
   scopeOfDraft,
-  scopeSummary,
   toggled,
   unlimitedDraft,
 } from "@/features/api-keys/manage/model/scope"
-
-const names = new Map([["org-a", "Acme"]])
 
 describe("the scope draft", () => {
   test("the default draft is an unlimited key", () => {
@@ -57,42 +54,5 @@ describe("toggled", () => {
     expect(toggled(["a"], "a", true)).toEqual(["a"])
     expect(toggled(["a"], "b", true)).toEqual(["a", "b"])
     expect(toggled(["a", "b"], "a", false)).toEqual(["b"])
-  })
-})
-
-describe("scopeSummary", () => {
-  test("names the organizations and the permissions", () => {
-    expect(
-      scopeSummary(
-        {
-          organizations: ["org-a"],
-          personal: false,
-          permissions: ["notices:read"],
-        },
-        names
-      )
-    ).toBe(
-      "Organizaciones: Acme, sin tus recursos; leer la documentación, recibir avisos."
-    )
-  })
-
-  test("a key without permissions only reads the documentation", () => {
-    expect(
-      scopeSummary(
-        { organizations: null, personal: true, permissions: [] },
-        names
-      )
-    ).toBe(
-      "Todas tus organizaciones, tus recursos; solo leer la documentación."
-    )
-  })
-
-  test("an organization the user left shows by its id", () => {
-    expect(
-      scopeSummary(
-        { organizations: ["org-x"], personal: true, permissions: null },
-        names
-      )
-    ).toBe("Organizaciones: org-x, tus recursos; todos los permisos.")
   })
 })
