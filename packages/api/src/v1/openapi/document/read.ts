@@ -26,7 +26,7 @@ export type DownloadOptions = {
 export const DEFAULT_DOWNLOAD_OPTIONS: DownloadOptions = {
   fetch: (url, init) => fetch(url, init),
   timeoutMs: 30_000,
-  maxBytes: 10 * 1024 * 1024,
+  maxBytes: 50 * 1024 * 1024,
   maxRedirects: 5,
 }
 

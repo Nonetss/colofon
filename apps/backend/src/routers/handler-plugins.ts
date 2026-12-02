@@ -19,9 +19,9 @@ const MAX_REQUEST_BODY_BYTES = 1024 * 1024
 
 /**
  * The limit of the procedures that take a written OpenAPI document: its
- * 10 MB plus the escaping of a JSON string.
+ * 50 MB plus the escaping of a JSON string.
  */
-export const MAX_DOCUMENT_BODY_BYTES = 25 * 1024 * 1024
+export const MAX_DOCUMENT_BODY_BYTES = 120 * 1024 * 1024
 
 /**
  * Bun.serve closes a connection that sends nothing for 10 s (its default

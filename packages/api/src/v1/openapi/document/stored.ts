@@ -27,7 +27,7 @@ import type { UpdateInput } from "#v1/openapi/store/apis"
 // written here, read before anything is stored, and the base URL, the
 // certificate choice and the read tags that follow from it.
 
-export const TOO_LARGE = "El documento ocupa más de 10 MB"
+export const TOO_LARGE = "El documento ocupa más de 50 MB"
 
 export const NOT_DOWNLOADED =
   "Esta API no tiene URL de la que descargar el documento: edítalo"

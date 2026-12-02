@@ -26,7 +26,7 @@ export const openApiRouter = {
       openapi({
         summary: "Register an API from its OpenAPI document",
         description:
-          "Downloads the OpenAPI document at specUrl, or reads the one given as document (JSON or YAML; OpenAPI 3.0, 3.1 or Swagger 2.0; at most 10 MB), and stores the API with it and its own credential, encrypted. The credential is sent with the download only when baseUrl is set and has the document's origin. BAD_REQUEST unless exactly one of specUrl and document is given, when the document can't be downloaded or read, or when neither baseUrl nor the document gives a base URL; CONFLICT when the caller already has an API with that name. With allowSelfSigned the certificate of its calls and its document isn't verified. Only from a browser session.",
+          "Downloads the OpenAPI document at specUrl, or reads the one given as document (JSON or YAML; OpenAPI 3.0, 3.1 or Swagger 2.0; at most 50 MB), and stores the API with it and its own credential, encrypted. The credential is sent with the download only when baseUrl is set and has the document's origin. BAD_REQUEST unless exactly one of specUrl and document is given, when the document can't be downloaded or read, or when neither baseUrl nor the document gives a base URL; CONFLICT when the caller already has an API with that name. With allowSelfSigned the certificate of its calls and its document isn't verified. Only from a browser session.",
         tags,
         method: "POST",
         successStatus: 201,

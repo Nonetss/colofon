@@ -336,10 +336,10 @@ describe("a document's tickets", () => {
     expect(fakeDb.calls("insert")).toEqual([])
   })
 
-  test("an empty document is 400 and one over 10 MB is 413", async () => {
+  test("an empty document is 400 and one over 50 MB is 413", async () => {
     const empty = await serveUpload(send(saveTicket(), ""))
     const huge = await serveUpload(
-      send(saveTicket(), "a".repeat(10 * 1024 * 1024 + 1))
+      send(saveTicket(), "a".repeat(50 * 1024 * 1024 + 1))
     )
 
     expect(empty.status).toBe(400)

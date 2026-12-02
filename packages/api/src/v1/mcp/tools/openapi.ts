@@ -662,7 +662,7 @@ async function saveByUpload(
       ticket
     ),
     "",
-    `The ticket works once, even if the upload fails. The answer says whether ${input.name} was saved. At most 10 MB.`,
+    `The ticket works once, even if the upload fails. The answer says whether ${input.name} was saved. At most 50 MB.`,
   ]
   return textResult(lines.join("\n"))
 }

@@ -218,7 +218,7 @@ describe("a written document", () => {
       JSON.stringify({ ...DOCUMENT, servers: [{ url: "/api" }] }),
       "URL base",
     ],
-    ["is over 10 MB", "é".repeat(MAX_DOCUMENT_BYTES / 2 + 1), "10 MB"],
+    ["is over 50 MB", "é".repeat(MAX_DOCUMENT_BYTES / 2 + 1), "50 MB"],
   ])("that %s is refused and nothing is stored", async (_, document, why) => {
     fakeDb.queue("select", [])
 

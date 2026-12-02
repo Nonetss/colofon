@@ -262,7 +262,7 @@ It SHALL refuse, sending nothing to the API: without a valid ticket (`401`); whe
 
 ### Requirement: Uploading a document
 
-`api_save` with `uploadDocument` SHALL store nothing and SHALL return a ticket and a `curl` command that sends a file to `<origin>/mcp/upload`. It SHALL NOT be combined with `document` or `specUrl`. `POST` or `PUT` there with that ticket SHALL save the API as `api_save` would with the received text as its `document`, and answer `200` with `api_save`'s text. It SHALL refuse, storing nothing: an empty body (`400`), one over 10 MB (`413`), and a save the checks refuse (`422`, with the message).
+`api_save` with `uploadDocument` SHALL store nothing and SHALL return a ticket and a `curl` command that sends a file to `<origin>/mcp/upload`. It SHALL NOT be combined with `document` or `specUrl`. `POST` or `PUT` there with that ticket SHALL save the API as `api_save` would with the received text as its `document`, and answer `200` with `api_save`'s text. It SHALL refuse, storing nothing: an empty body (`400`), one over 50 MB (`413`), and a save the checks refuse (`422`, with the message).
 
 #### Scenario: A document too big for a tool call
 

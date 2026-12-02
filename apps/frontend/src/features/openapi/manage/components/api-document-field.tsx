@@ -59,7 +59,7 @@ export function ApiDocumentField({
     <FormField
       label="Documento OpenAPI"
       htmlFor="api-document"
-      hint="JSON o YAML; OpenAPI 3.0, 3.1 o Swagger 2.0. Como mucho 10 MB."
+      hint="JSON o YAML; OpenAPI 3.0, 3.1 o Swagger 2.0. Como mucho 50 MB."
     >
       <Textarea
         id="api-document"

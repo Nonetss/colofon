@@ -521,7 +521,7 @@ describe("a written document", () => {
     ).toBe(message)
   })
 
-  test("can't be emptied or be over 10 MB", () => {
+  test("can't be emptied or be over 50 MB", () => {
     expect(
       apiFormProblems(written, { ...apiFormFrom(written), document: " " })
         .document
@@ -529,9 +529,9 @@ describe("a written document", () => {
     expect(
       apiFormProblems(null, {
         ...draft,
-        document: "é".repeat(5 * 1024 * 1024 + 1),
+        document: "é".repeat(25 * 1024 * 1024 + 1),
       }).document
-    ).toBe("El documento ocupa más de 10 MB")
+    ).toBe("El documento ocupa más de 50 MB")
   })
 
   test("left untouched, an edit sends no document", () => {

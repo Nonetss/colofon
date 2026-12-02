@@ -26,7 +26,7 @@ export const specUrl = httpUrl
   .describe("Absolute http(s) URL of the API's OpenAPI document, JSON or YAML")
 
 /** The largest document, written or downloaded. */
-export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
 
 export const documentText = z
   .string()

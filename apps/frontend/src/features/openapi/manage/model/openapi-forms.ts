@@ -84,7 +84,7 @@ export const SOURCE_OPTIONS: { value: DocumentSource; label: string }[] = [
   { value: "document", label: "Documento propio" },
 ]
 
-const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
 
 export interface ApiFormValues {
   name: string
@@ -378,7 +378,7 @@ function documentProblem(
     return "Pega o carga el documento"
   }
   if (new TextEncoder().encode(document).length > MAX_DOCUMENT_BYTES) {
-    return "El documento ocupa más de 10 MB"
+    return "El documento ocupa más de 50 MB"
   }
   return undefined
 }

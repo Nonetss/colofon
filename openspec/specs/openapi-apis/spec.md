@@ -117,7 +117,7 @@ Editing an API SHALL keep its credential when the edit leaves it out, remove it 
 
 ### Requirement: Downloading the document
 
-The platform SHALL download the document of an API with a `specUrl` when the API is created, when its `specUrl` changes (or is first given), and when its owner asks to refresh it (`v1.openApi.refresh`). A refresh of an API whose document is stored on the platform SHALL fail with `CONFLICT`, saying in Spanish to edit the document. The download SHALL give up after 30 seconds and SHALL refuse a document over 10 MB. It SHALL send the API's credential only when the API has one and the `specUrl`'s origin equals its effective base URL's origin, known before reading the document; it SHALL then follow no redirects. Without the credential it SHALL follow at most five redirects.
+The platform SHALL download the document of an API with a `specUrl` when the API is created, when its `specUrl` changes (or is first given), and when its owner asks to refresh it (`v1.openApi.refresh`). A refresh of an API whose document is stored on the platform SHALL fail with `CONFLICT`, saying in Spanish to edit the document. The download SHALL give up after 30 seconds and SHALL refuse a document over 50 MB. It SHALL send the API's credential only when the API has one and the `specUrl`'s origin equals its effective base URL's origin, known before reading the document; it SHALL then follow no redirects. Without the credential it SHALL follow at most five redirects.
 
 The document SHALL be JSON or YAML, or an HTML page that holds it in a `<script type="application/json">` block (as Scalar's reference pages do): the first such block whose content is an OpenAPI or Swagger document SHALL be read. The document SHALL be an OpenAPI 3.0 or 3.1 document or a Swagger 2.0 document, which the platform SHALL upgrade to OpenAPI 3. References inside the document (`$ref` to `#/...`) SHALL be resolved, circular ones included; references to other files or URLs SHALL NOT be followed and SHALL be shown as unresolved.
 
@@ -246,9 +246,9 @@ The page SHALL list the user's APIs with their name (the description under it), 
 
 ### Requirement: Stored documents
 
-`v1.openApi.create` and `update` SHALL take a `document`: the text of an OpenAPI 3.0, 3.1 or Swagger 2.0 document, JSON or YAML, of at most 10 MB. It SHALL be read as a downloaded one is (`Downloading the document`), kept as written besides, and nothing SHALL be downloaded. A create SHALL take exactly one of `document` and `specUrl`, and an update at most one. On an update, a `document` SHALL replace the stored one or the API's `specUrl`, and a `specUrl` SHALL replace the stored document. A new document SHALL drop the read tags it no longer has.
+`v1.openApi.create` and `update` SHALL take a `document`: the text of an OpenAPI 3.0, 3.1 or Swagger 2.0 document, JSON or YAML, of at most 50 MB. It SHALL be read as a downloaded one is (`Downloading the document`), kept as written besides, and nothing SHALL be downloaded. A create SHALL take exactly one of `document` and `specUrl`, and an update at most one. On an update, a `document` SHALL replace the stored one or the API's `specUrl`, and a `specUrl` SHALL replace the stored document. A new document SHALL drop the read tags it no longer has.
 
-A text that is not such a document, is over 10 MB or leaves the API without an effective base URL SHALL be refused with `BAD_REQUEST` and a message in Spanish saying why, storing nothing.
+A text that is not such a document, is over 50 MB or leaves the API without an effective base URL SHALL be refused with `BAD_REQUEST` and a message in Spanish saying why, storing nothing.
 
 #### Scenario: A hand-written document
 
