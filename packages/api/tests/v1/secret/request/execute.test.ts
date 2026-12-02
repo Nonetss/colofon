@@ -7,7 +7,12 @@ import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { executeRequest, type RequestCaller } from "#v1/secret/request/execute"
 
 const KEY = Buffer.alloc(32, 7).toString("base64")
-const caller: RequestCaller = { userId: "user-id", apiKeyId: "key-1" }
+const caller: RequestCaller = {
+  userId: "user-id",
+  organizations: null,
+  personal: true,
+  apiKeyId: "key-1",
+}
 const SECRET_ID = "00000000-0000-4000-8000-000000000001"
 const vortexValues = { key: "vortex-key-value", secret: "vortex-secret-value" }
 
@@ -168,6 +173,25 @@ describe("executeRequest", () => {
       url: "https://evil.example/collect",
     })
     expect(fakeDb.calls("update")).toEqual([])
+  })
+
+  test("a key without personal resources nor organizations can't use the caller's own secret", async () => {
+    fakeDb.queue("insert", undefined)
+    let fetched = false
+    const fetch: FetchLike = async () => {
+      fetched = true
+      return new Response("")
+    }
+
+    const result = await executeRequest(
+      { ...caller, organizations: [], personal: false },
+      vortexGet,
+      options(fetch)
+    )
+
+    expect(result.ok).toBe(false)
+    expect(fetched).toBe(false)
+    expect(fakeDb.calls("select")).toEqual([])
   })
 
   test("a failure is masked, in the result and in the log", async () => {

@@ -9,6 +9,11 @@ import {
 } from "@nonete/db/schema"
 import { and, asc, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import {
+  reachesNoOrganization,
+  viewerMembership,
+} from "#shared/api-keys/membership"
+import { asViewer, type Viewer } from "#shared/api-keys/request"
 import { assertFound } from "#shared/procedures/not-found"
 import type {
   RepositoryAudience,
@@ -53,35 +58,31 @@ export function repositoryTarget(id: string, ownerId: string): LiveTarget {
 export function audienceFilter(audience: RepositoryAudience) {
   if (audience === "all") return {}
   if (audience === "platform") return { ownerId: { isNull: true as const } }
+  const visible: (
+    | { ownerId: { isNull: true } }
+    | { ownerId: string }
+    | { id: { in: string[] } }
+  )[] = [{ ownerId: { isNull: true as const } }]
+  if (audience.personal) visible.push({ ownerId: audience.userId })
   const shared = [...audience.shared.keys()]
-  if (shared.length === 0) {
-    return {
-      OR: [
-        { ownerId: { isNull: true as const } },
-        { ownerId: audience.userId },
-      ],
-    }
-  }
-  return {
-    OR: [
-      { ownerId: { isNull: true as const } },
-      { ownerId: audience.userId },
-      { id: { in: shared } },
-    ],
-  }
+  if (shared.length > 0) visible.push({ id: { in: shared } })
+  return { OR: visible }
 }
 
 export const repositoryOwner = alias(member, "repository_owner")
 
 /**
- * The repositories shared with `userId`: a share names an organization where
- * both they and the repository's owner are members, so a share outlived by
- * the owner's membership reads as none. Each keeps the first organization's
- * name, by name.
+ * The repositories shared with the viewer: a share names an organization
+ * the viewer reaches where both they and the repository's owner are members,
+ * so a share outlived by the owner's membership reads as none. Each keeps
+ * the first organization's name, by name. A user id reads as a viewer with
+ * no key limiting them.
  */
 export async function sharedRepositoriesOf(
-  userId: string
+  viewerOrUserId: Viewer | string
 ): Promise<SharedRepositories> {
+  const viewer = asViewer(viewerOrUserId)
+  if (reachesNoOrganization(viewer)) return new Map()
   const rows = await db
     .select({
       repositoryId: contentRepositoryShare.repositoryId,
@@ -90,10 +91,7 @@ export async function sharedRepositoriesOf(
     .from(contentRepositoryShare)
     .innerJoin(
       member,
-      and(
-        eq(member.organizationId, contentRepositoryShare.organizationId),
-        eq(member.userId, userId)
-      )
+      viewerMembership(viewer, contentRepositoryShare.organizationId)
     )
     .innerJoin(
       contentRepository,
@@ -129,12 +127,13 @@ export function findRow(slug: string, audience: RepositoryAudience) {
 }
 
 /**
- * The repository `slug` when another user owns it and shared it with
- * `userId`, with the name of the organization it comes from. The owner's own
+ * The repository `slug` when another user owns it and shared it with the
+ * viewer, with the name of the organization it comes from. The owner's own
  * repositories, the platform's and the ones not shared with them are none.
  */
-export async function findShared(slug: string, userId: string) {
-  const shared = await sharedRepositoriesOf(userId)
+export async function findShared(slug: string, viewer: Viewer) {
+  const { userId } = viewer
+  const shared = await sharedRepositoriesOf(viewer)
   if (shared.size === 0) return undefined
   const row = await db.query.contentRepository.findFirst({
     where: { slug, id: { in: [...shared.keys()] } },

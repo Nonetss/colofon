@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
+import { ownedRowReaches, viewerOf } from "#shared/api-keys/request"
 import {
   organizationsOf,
   ownersOrganizations,
@@ -54,12 +55,15 @@ export function createOwnMethods({
     }: {
       context: Context
     }): Promise<z.infer<typeof contentOutput.listMyRepositories>> {
+      const viewer = viewerOf(context)
       const rows = await db.query.contentRepository.findMany({
-        where: { ownerId: requireUserId(context) },
+        where: { ownerId: viewer.userId },
         with: { shares: { with: { organization: true } } },
         orderBy: { name: "asc" },
       })
-      return rows.map((row) => toOwnRepository(row, ownSharesOf(row.shares)))
+      return rows
+        .filter((row) => ownedRowReaches(viewer, row.shares))
+        .map((row) => toOwnRepository(row, ownSharesOf(row.shares)))
     },
     async createMyRepository({
       context,

@@ -105,6 +105,18 @@ describe("audienceFilter", () => {
   })
 })
 
+describe("audienceFilter with a key that leaves personal resources out", () => {
+  test("drops the user's own and keeps the platform's and the shared", () => {
+    expect(
+      audienceFilter(
+        userAudience("luis", { "repo-apuntes": "Equipo docs" }, false)
+      )
+    ).toEqual({
+      OR: [{ ownerId: { isNull: true } }, { id: { in: ["repo-apuntes"] } }],
+    })
+  })
+})
+
 describe("sharedRepositoriesOf", () => {
   test("keeps each repository once, with the first organization by name", async () => {
     fakeDb.queue("select", [
@@ -125,6 +137,16 @@ describe("sharedRepositoriesOf", () => {
   test("nothing shared is an empty map", async () => {
     fakeDb.queue("select", [])
     expect((await sharedRepositoriesOf("luis")).size).toBe(0)
+  })
+
+  test("a key that reaches no organization reads none, without a query", async () => {
+    const shared = await sharedRepositoriesOf({
+      userId: "luis",
+      organizations: [],
+      personal: true,
+    })
+    expect(shared.size).toBe(0)
+    expect(fakeDb.calls("select")).toEqual([])
   })
 })
 

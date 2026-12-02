@@ -10,6 +10,12 @@ import {
 import { and, asc, eq, inArray, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { errors } from "#errors"
+import {
+  notOwnedBy,
+  reachesNoOrganization,
+  viewerMembership,
+} from "#shared/api-keys/membership"
+import { asViewer, type Viewer } from "#shared/api-keys/request"
 import type { SharedOrganization } from "#shared/organizations/shares"
 
 // Secrets other users share with the caller through their organizations.
@@ -27,11 +33,16 @@ export type SharedSecret = {
 const ownerMembership = alias(member, "secret_owner_member")
 
 /**
- * The secrets shared with `userId`, once per organization they come
+ * The secrets shared with the viewer, once per organization they come
  * through, by organization slug and name. The caller's own secrets are
- * never among them.
+ * among them only for a key that leaves personal resources out. A bare user
+ * id reads with no key.
  */
-export async function sharedSecretsOf(userId: string): Promise<SharedSecret[]> {
+export async function sharedSecretsOf(
+  viewerOrUserId: Viewer | string
+): Promise<SharedSecret[]> {
+  const viewer = asViewer(viewerOrUserId)
+  if (reachesNoOrganization(viewer)) return []
   return await db
     .select({
       secret,
@@ -43,16 +54,13 @@ export async function sharedSecretsOf(userId: string): Promise<SharedSecret[]> {
       ownerName: user.name,
     })
     .from(secretShare)
-    .innerJoin(
-      member,
-      and(
-        eq(member.organizationId, secretShare.organizationId),
-        eq(member.userId, userId)
-      )
-    )
+    .innerJoin(member, viewerMembership(viewer, secretShare.organizationId))
     .innerJoin(
       secret,
-      and(eq(secret.id, secretShare.secretId), ne(secret.userId, userId))
+      and(
+        eq(secret.id, secretShare.secretId),
+        notOwnedBy(viewer, secret.userId)
+      )
     )
     .innerJoin(
       ownerMembership,

@@ -1,5 +1,5 @@
 import { openapi } from "@orpc/openapi"
-import { adminSessionProcedure, protectedProcedure } from "#index"
+import { adminSessionProcedure, keyAccess, protectedProcedure } from "#index"
 import { mcpServerHandler } from "#v1/mcp-server/handler"
 import { mcpServerInput } from "#v1/mcp-server/input"
 import { mcpServerOutput } from "#v1/mcp-server/output"
@@ -9,6 +9,7 @@ const tags = ["Hosted MCP servers"]
 export const mcpServerRouter = {
   status: protectedProcedure
     .meta(
+      keyAccess("mcp:call"),
       openapi({
         summary: "Whether hosted MCP servers are on",
         description:
@@ -112,6 +113,7 @@ export const mcpServerRouter = {
 
   available: protectedProcedure
     .meta(
+      keyAccess("mcp:call"),
       openapi({
         summary: "List the hosted MCP servers the caller can use",
         description:

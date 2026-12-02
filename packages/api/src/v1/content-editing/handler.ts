@@ -16,6 +16,7 @@ import type { ContentRepository } from "@nonete/db/schema"
 import type { z } from "zod"
 import { type Context, getRequestLogger } from "#context"
 import { errors } from "#errors"
+import { viewerOf } from "#shared/api-keys/request"
 import { withSavedAccess } from "#shared/git-credentials/access"
 import { assertFound } from "#shared/procedures/not-found"
 import { usesApiKey } from "#shared/procedures/session"
@@ -99,7 +100,7 @@ async function editableRepository(
   slug: string
 ): Promise<ContentRepository> {
   const user = requireUser(context)
-  const audience = await audienceOfUser(user, {
+  const audience = await audienceOfUser(viewerOf(context), {
     sharedWith: sharedRepositoriesOf,
   })
   const row = assertFound(await findRow(slug, audience), NOT_FOUND_MESSAGE)

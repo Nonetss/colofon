@@ -9,6 +9,7 @@ import {
   type SendOptions,
   send,
 } from "#lib/http/send"
+import type { Viewer } from "#shared/api-keys/request"
 import { sharedAddress } from "#shared/organizations/shares"
 import { sharedSecretsOf } from "#v1/secret/access/sharing"
 import {
@@ -25,7 +26,8 @@ import {
 // only inside this function.
 
 /** Who is calling: the request's user and the API key it came with. */
-export type RequestCaller = { userId: string; apiKeyId: string | null }
+/** Who sends a request: the viewer and the API key they came with, if any. */
+export type RequestCaller = Viewer & { apiKeyId: string | null }
 
 /** The response as the agent sees it, every value used masked. */
 export type MaskedResponse = {
@@ -74,9 +76,9 @@ async function recordUsage(record: UsageRecord): Promise<void> {
 }
 
 /** The caller's own secrets by name, then those shared with them. */
-async function usableSecretsOf(userId: string): Promise<UsableSecret[]> {
-  const own = await db.select().from(secret).where(eq(secret.userId, userId))
-  const shared = await sharedSecretsOf(userId)
+async function usableSecretsOf(viewer: Viewer): Promise<UsableSecret[]> {
+  const own = await ownSecretsOf(viewer)
+  const shared = await sharedSecretsOf(viewer)
   return [
     ...own.map((row) => ({ address: row.name, secret: row })),
     ...shared.map((each) => ({
@@ -84,6 +86,12 @@ async function usableSecretsOf(userId: string): Promise<UsableSecret[]> {
       secret: each.secret,
     })),
   ]
+}
+
+/** The viewer's own secrets, when the request reaches them. */
+async function ownSecretsOf(viewer: Viewer): Promise<Secret[]> {
+  if (!viewer.personal) return []
+  return await db.select().from(secret).where(eq(secret.userId, viewer.userId))
 }
 
 function decryptOf(row: Secret): SecretValues | null {
@@ -101,7 +109,7 @@ export async function executeRequest(
   input: RequestInput,
   options: SendOptions = DEFAULT_SEND_OPTIONS
 ): Promise<RequestResult> {
-  const secrets = await usableSecretsOf(caller.userId)
+  const secrets = await usableSecretsOf(caller)
 
   // Each secret is decrypted once, and only if the request uses it.
   const decrypted = new Map<string, SecretValues | null>()

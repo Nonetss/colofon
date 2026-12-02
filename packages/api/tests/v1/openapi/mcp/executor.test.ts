@@ -141,6 +141,20 @@ describe("executeApiCall", () => {
     expect(sent[0]?.headers.get("authorization")).toBe(`Bearer ${TOKEN}`)
   })
 
+  test("a key without personal resources can't call the caller's own API", async () => {
+    const { options, sent } = sender()
+
+    const result = await executeApiCall(
+      { userId: USER_ID, organizations: [], personal: false },
+      search,
+      options
+    )
+
+    expect(result.ok).toBe(false)
+    expect(sent).toEqual([])
+    expect(fakeDb.calls()).toEqual([])
+  })
+
   test("records the API's last use", async () => {
     queueOwn(apiRow())
     const { options } = sender()

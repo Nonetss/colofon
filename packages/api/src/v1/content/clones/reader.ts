@@ -18,6 +18,7 @@ import {
   type SyncResult,
 } from "@nonete/content"
 import type { Logger } from "pino"
+import type { Viewer } from "#shared/api-keys/request"
 import { isHosted } from "#v1/content/git/hosting"
 import { checkUserRemoteWithTrusted } from "#v1/content/git/trusted-hosts"
 
@@ -48,8 +49,15 @@ export type StoredRepository = {
  */
 export type SharedRepositories = ReadonlyMap<string, string>
 
-/** What a signed-in user reads: theirs, the platform's and those shared. */
-export type UserAudience = { userId: string; shared: SharedRepositories }
+/**
+ * What a signed-in user reads: the platform's, those shared with them and,
+ * when `personal`, their own (an API key may leave them out).
+ */
+export type UserAudience = {
+  userId: string
+  shared: SharedRepositories
+  personal: boolean
+}
 
 /**
  * Whose repositories a read may see: `platform` the ones without an owner,
@@ -58,13 +66,17 @@ export type UserAudience = { userId: string; shared: SharedRepositories }
  */
 export type RepositoryAudience = "all" | "platform" | UserAudience
 
-/** What a signed-in user reads; the platform's alone without a session. */
+/** What a signed-in viewer reads; the platform's alone without a session. */
 export async function audienceOfUser(
-  user: { id: string } | null,
+  viewer: Viewer | null,
   repositories: Pick<RepositoryStore, "sharedWith">
 ): Promise<RepositoryAudience> {
-  if (user === null) return "platform"
-  return { userId: user.id, shared: await repositories.sharedWith(user.id) }
+  if (viewer === null) return "platform"
+  return {
+    userId: viewer.userId,
+    shared: await repositories.sharedWith(viewer),
+    personal: viewer.personal,
+  }
 }
 
 /**
@@ -86,7 +98,7 @@ export function isVisibleTo(
   if (audience === "all") return true
   if (repository.ownerId === null) return true
   if (audience === "platform") return false
-  if (repository.ownerId === audience.userId) return true
+  if (audience.personal && repository.ownerId === audience.userId) return true
   return audience.shared.has(repository.id)
 }
 
@@ -98,10 +110,10 @@ export type RepositoryStore = {
   ) => Promise<StoredRepository | undefined>
   list: (audience: RepositoryAudience) => Promise<StoredRepository[]>
   /**
-   * The repositories shared with `userId`: through an organization where
-   * both they and the repository's owner are members.
+   * The repositories shared with the viewer: through an organization the
+   * viewer reaches where both they and the repository's owner are members.
    */
-  sharedWith: (userId: string) => Promise<SharedRepositories>
+  sharedWith: (viewer: Viewer) => Promise<SharedRepositories>
   recordSync: (id: string, result: SyncResult) => Promise<void>
 }
 

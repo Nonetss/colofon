@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { storedScopeSchema } from "#shared/api-keys/scope"
 
 const apiKeyListItem = z.object({
   id: z.string().describe("The unique identifier for the API key"),
@@ -15,6 +16,7 @@ const apiKeyListItem = z.object({
     .describe("The expiration date of the API key"),
   createdAt: z.string().describe("The date and time the API key was created"),
   updatedAt: z.string().describe("The date and time the API key was updated"),
+  scope: storedScopeSchema.describe("What the key reaches"),
 })
 
 const apiKeySearchItem = z.object({
@@ -28,7 +30,7 @@ export const apiKeyOutput = {
   search: z
     .array(apiKeySearchItem)
     .describe("API keys owned by the user matching the search term"),
-  update: apiKeyListItem.describe("The renamed API key"),
+  update: apiKeyListItem.describe("The changed API key"),
   delete: z.object({
     id: z.string().describe("The id of the deleted API key"),
     success: z.boolean().describe("Whether the API key was deleted"),
@@ -92,5 +94,6 @@ export const apiKeyOutput = {
       .nullable()
       .describe("Metadata associated with the API key, if any"),
     id: z.string().describe("The unique identifier for the API key"),
+    scope: storedScopeSchema.describe("What the key reaches"),
   }),
 }

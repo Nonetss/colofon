@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
 import type { RemoteCheck } from "@nonete/content"
+import { fullViewer } from "#shared/api-keys/request"
 import {
   createContentFolder,
   createContentRemote,
@@ -42,6 +43,17 @@ describe("isVisibleTo", () => {
     expect(isVisibleTo(apuntes, "platform")).toBe(false)
   })
 
+  test("the owner's repository is hidden from a key without personal resources unless it is shared", () => {
+    expect(isVisibleTo(apuntes, userAudience("ana", {}, false))).toBe(false)
+    expect(
+      isVisibleTo(
+        apuntes,
+        userAudience("ana", { "repo-apuntes": "Acme" }, false)
+      )
+    ).toBe(true)
+    expect(isVisibleTo(acme, userAudience("ana", {}, false))).toBe(true)
+  })
+
   test("a repository shared with the reader is visible to them", () => {
     const shared = userAudience("luis", { "repo-apuntes": "Equipo docs" })
     expect(isVisibleTo(apuntes, shared)).toBe(true)
@@ -53,10 +65,10 @@ describe("isVisibleTo", () => {
       ana: new Map([["repo-x", "Acme"]]),
     })
     expect(await audienceOfUser(null, store)).toBe("platform")
-    expect(await audienceOfUser({ id: "ana" }, store)).toEqual(
+    expect(await audienceOfUser(fullViewer("ana"), store)).toEqual(
       userAudience("ana", { "repo-x": "Acme" })
     )
-    expect(await audienceOfUser({ id: "luis" }, store)).toEqual(
+    expect(await audienceOfUser(fullViewer("luis"), store)).toEqual(
       userAudience("luis")
     )
   })

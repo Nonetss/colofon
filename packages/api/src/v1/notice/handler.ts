@@ -24,6 +24,12 @@ import { alias } from "drizzle-orm/pg-core"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
+import { inViewerOrganizations } from "#shared/api-keys/membership"
+import {
+  reachesOrganization,
+  type Viewer,
+  viewerOf,
+} from "#shared/api-keys/request"
 import {
   decodeKeysetCursor,
   encodeKeysetCursor,
@@ -109,9 +115,10 @@ export const noticeHandler = {
     context: Context
     input: SendInput
   }): Promise<z.infer<typeof noticeOutput.send>> {
-    const senderId = requireUserId(context)
+    const viewer = viewerOf(context)
+    const senderId = viewer.userId
     const timing = noticeTiming(input, new Date())
-    const target = await sendTarget(senderId, input)
+    const target = await sendTarget(viewer, input)
     const wholeOrganization = isWholeOrganization(input.to)
     const recipients = withSender(
       resolveRecipients(target.roster, input.to).filter(
@@ -258,7 +265,8 @@ export const noticeHandler = {
     context: Context
     input: ReplyInput
   }): Promise<z.infer<typeof noticeOutput.reply>> {
-    const userId = requireUserId(context)
+    const viewer = viewerOf(context)
+    const { userId } = viewer
     const [target] = await db
       .select({
         id: notice.id,
@@ -301,7 +309,11 @@ export const noticeHandler = {
       .limit(1)
     if (!target) throw errors.NOT_FOUND({ message: "Aviso no encontrado" })
     const inOrganization = target.organizationId !== null
-    if (inOrganization && target.recipientMembershipId === null) {
+    if (
+      inOrganization &&
+      (target.recipientMembershipId === null ||
+        !reachesOrganization(viewer, target.organizationId ?? ""))
+    ) {
       throw errors.NOT_FOUND({ message: "Aviso no encontrado" })
     }
     if (target.kind === "withdrawal") {
@@ -356,10 +368,12 @@ export const noticeHandler = {
   }: {
     context: Context
   }): Promise<z.infer<typeof noticeOutput.take>> {
-    const userId = requireUserId(context)
+    const viewer = viewerOf(context)
+    const { userId } = viewer
     const now = new Date()
     // A notice about a resource belongs to no organization: its recipients
-    // were fixed by their access when it was sent.
+    // were fixed by their access when it was sent. One in an organization
+    // the request's key doesn't reach stays pending for another.
     const deliverable = db
       .select({ id: notice.id })
       .from(notice)
@@ -385,7 +399,8 @@ export const noticeHandler = {
             isNull(notice.organizationId),
             and(
               isNotNull(recipientMembership.id),
-              isNotNull(senderMembership.id)
+              isNotNull(senderMembership.id),
+              inViewerOrganizations(viewer, notice.organizationId)
             )
           )
         )
@@ -563,8 +578,9 @@ export const noticeHandler = {
     context: Context
     input: AboutInput
   }): Promise<z.infer<typeof noticeOutput.about>> {
-    const userId = requireUserId(context)
-    const resource = await resolveNoticeResource(userId, input)
+    const viewer = viewerOf(context)
+    const { userId } = viewer
+    const resource = await resolveNoticeResource(viewer, input)
     if (resource === null) return { notices: [] }
     const related = await relatedResources(resource)
     const rows = await db
@@ -729,9 +745,10 @@ function withdrawalReason(message: string | undefined): string {
  * picks, or everyone who can use the resource they name.
  */
 async function sendTarget(
-  senderId: string,
+  viewer: Viewer,
   input: SendInput
 ): Promise<SendTarget> {
+  const senderId = viewer.userId
   if (input.resource !== undefined) {
     if (input.organization !== undefined) {
       throw errors.BAD_REQUEST({
@@ -739,7 +756,7 @@ async function sendTarget(
           "Un aviso sobre un recurso llega a todos los que pueden usarlo: no indiques organización",
       })
     }
-    const resource = await resolveNoticeResource(senderId, input.resource)
+    const resource = await resolveNoticeResource(viewer, input.resource)
     if (resource === null) {
       throw errors.NOT_FOUND({
         message: `No puedes usar ${RESOURCE_LABELS[input.resource.kind]} ${input.resource.name}`,
@@ -756,7 +773,12 @@ async function sendTarget(
     })
     .from(member)
     .innerJoin(organization, eq(organization.id, member.organizationId))
-    .where(eq(member.userId, senderId))
+    .where(
+      and(
+        eq(member.userId, senderId),
+        inViewerOrganizations(viewer, member.organizationId)
+      )
+    )
     .orderBy(asc(organization.slug))
   const picked = pickOrganization(memberships, input.organization)
   const roster = await db

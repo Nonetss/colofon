@@ -5,6 +5,7 @@ import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
 import { secretsEnabled } from "#lib/crypto/cipher"
+import { ownRowsOf, viewerOf } from "#shared/api-keys/request"
 import {
   organizationsOf,
   ownersOrganizations,
@@ -46,20 +47,20 @@ const NOT_FOUND = "API no encontrada"
 
 export const openApiHandler = {
   async list({ context }: { context: Context }) {
-    const userId = requireUserId(context)
+    const viewer = viewerOf(context)
     if (!secretsEnabled()) return { enabled: false, apis: [], shared: [] }
     const [rows, shared] = await Promise.all([
       db.query.openApi.findMany({
-        where: { userId },
+        where: { userId: viewer.userId },
         with: { credential: true, shares: { with: { organization: true } } },
         orderBy: { name: "asc" },
       }),
-      sharedApisOf(userId),
+      sharedApisOf(viewer),
     ])
     const byApi = await credentialsOfApis(shared.map((each) => each.api.id))
     return {
       enabled: true,
-      apis: rows.map((row) =>
+      apis: ownRowsOf(viewer, rows).map((row) =>
         toApi(row, row.credential, organizationsOf(row.shares))
       ),
       shared: shared.map((each) => toSharedApi(each, byApi)),
@@ -128,8 +129,10 @@ export const openApiHandler = {
     input: z.infer<typeof openApiInput.operations>
   }) {
     assertOpenApiEnabled()
-    const userId = requireUserId(context)
-    const api = assertFound(await usableApiById(userId, input.id), NOT_FOUND)
+    const api = assertFound(
+      await usableApiById(viewerOf(context), input.id),
+      NOT_FOUND
+    )
     return {
       operations: operationsOf(api.document).map((operation) => ({
         id: operation.id,

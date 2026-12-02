@@ -1,5 +1,5 @@
 import { openapi } from "@orpc/openapi"
-import { protectedProcedure } from "#index"
+import { keyAccess, protectedProcedure } from "#index"
 import { docsInput } from "#v1/docs/input"
 import { docsOutput } from "#v1/docs/output"
 import { docsHandler } from "#v1/docs/runtime"
@@ -9,6 +9,7 @@ const tags = ["Docs"]
 export const docsRouter = {
   nav: protectedProcedure
     .meta(
+      keyAccess("docs"),
       openapi({
         summary: "Documentation navigation",
         description:
@@ -22,6 +23,7 @@ export const docsRouter = {
 
   page: protectedProcedure
     .meta(
+      keyAccess("docs"),
       openapi({
         summary: "Read a documentation page",
         description:
@@ -36,6 +38,7 @@ export const docsRouter = {
 
   search: protectedProcedure
     .meta(
+      keyAccess("docs"),
       openapi({
         summary: "Search the documentation pages and catalog entities",
         description:
@@ -50,6 +53,7 @@ export const docsRouter = {
 
   file: protectedProcedure
     .meta(
+      keyAccess("docs"),
       openapi({
         summary: "Read an image of a documentation repository",
         description:

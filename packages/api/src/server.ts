@@ -1,10 +1,16 @@
 // What the backend mounts and starts, so it imports this package only through
 // its root modules (`context`, `router`, `lifecycle` and this one) and never
-// reaches into a feature: the guard of Better Auth's routes, the hosted repositories' git endpoint, the editor
+// reaches into a feature: the guard of Better Auth's routes, what the request's API key reaches, the hosted repositories' git endpoint, the editor
 // schema path, the documentation MCP with its request and SSH executors, its uploads and its notices endpoint, the first
 // content sync, and the cron procedures and events the scheduler runs.
 
 export { handleAuthRequest } from "#lib/auth/api-key-gate"
+export {
+  allows,
+  apiKeyIdOf,
+  scopeOf,
+  viewerOf,
+} from "#shared/api-keys/request"
 export { SCHEMAS_PATH } from "#v1/content/repositories/mapping"
 export { gitHttp, startContentSync } from "#v1/content/runtime"
 export { publishCronJobsChange, publishCronRunChange } from "#v1/cron/events"

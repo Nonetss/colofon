@@ -40,7 +40,12 @@ export function createAuth() {
       admin(),
       // No per-key rate limit: agents read many pages (`llms.txt`, `llm.txt`)
       // and each one validates the key twice (frontend and backend).
-      apiKey({ enableSessionForAPIKeys: true, rateLimit: { enabled: false } }),
+      // `metadata` holds the key's scope (organizations and permissions).
+      apiKey({
+        enableSessionForAPIKeys: true,
+        enableMetadata: true,
+        rateLimit: { enabled: false },
+      }),
       organization({
         teams: {
           enabled: true,

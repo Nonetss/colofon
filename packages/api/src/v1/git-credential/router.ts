@@ -1,5 +1,5 @@
 import { openapi } from "@orpc/openapi"
-import { protectedProcedure, sessionProcedure } from "#index"
+import { keyAccess, protectedProcedure, sessionProcedure } from "#index"
 import { gitCredentialHandler } from "#v1/git-credential/handler"
 import { gitCredentialInput } from "#v1/git-credential/input"
 import { gitCredentialOutput } from "#v1/git-credential/output"
@@ -10,6 +10,7 @@ export const gitCredentialRouter = {
   // Readable with an API key, so the MCP can name a credential by username.
   list: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary: "List the caller's git credentials",
         description:

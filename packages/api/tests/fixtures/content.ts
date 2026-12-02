@@ -73,7 +73,7 @@ export function memoryRepositoryStore(
     find: async (slug, audience) =>
       rows.find((row) => row.slug === slug && isVisibleTo(row, audience)),
     list: async (audience) => rows.filter((row) => isVisibleTo(row, audience)),
-    sharedWith: async (userId) => sharedOf(shares, userId),
+    sharedWith: async (viewer) => sharedOf(shares, viewer.userId),
     recordSync: async (id, result) => {
       recorded.push({ id, result })
     },
@@ -83,9 +83,10 @@ export function memoryRepositoryStore(
 /** A signed-in user's audience, with the repositories shared with them. */
 export function userAudience(
   userId: string,
-  shared: Record<string, string> = {}
+  shared: Record<string, string> = {},
+  personal = true
 ): UserAudience {
-  return { userId, shared: new Map(Object.entries(shared)) }
+  return { userId, shared: new Map(Object.entries(shared)), personal }
 }
 
 function sharedOf(

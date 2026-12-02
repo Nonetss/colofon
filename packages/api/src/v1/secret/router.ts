@@ -2,6 +2,7 @@ import { openapi } from "@orpc/openapi"
 import {
   cronMeta,
   cronProcedure,
+  keyAccess,
   protectedProcedure,
   sessionProcedure,
 } from "#index"
@@ -14,6 +15,7 @@ const tags = ["Secrets"]
 export const secretRouter = {
   list: protectedProcedure
     .meta(
+      keyAccess("secrets:use"),
       openapi({
         summary: "List the caller's secrets",
         description:

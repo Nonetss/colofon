@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
+import { viewerOrNull } from "#shared/api-keys/request"
 import { assertFound } from "#shared/procedures/not-found"
 import { requireUserId } from "#shared/procedures/session"
 import { audienceOfUser } from "#v1/content/clones/reader"
@@ -230,7 +231,7 @@ export function createPlatformMethods({
       context: Context
       input: z.infer<typeof contentInput.syncRepository>
     }): Promise<z.infer<typeof contentOutput.syncRepository>> {
-      const audience = await audienceOfUser(context.user, {
+      const audience = await audienceOfUser(viewerOrNull(context), {
         sharedWith: sharedRepositoriesOf,
       })
       const row = assertFound(

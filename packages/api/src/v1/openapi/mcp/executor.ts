@@ -10,6 +10,7 @@ import {
   type SendOptions,
   send,
 } from "#lib/http/send"
+import { asViewer, type Viewer } from "#shared/api-keys/request"
 import { type Outcome, outcomeOf } from "#shared/procedures/outcome"
 import {
   credentialApplication,
@@ -124,10 +125,10 @@ function unreadableReason(address: string): string {
 }
 
 async function resolved(
-  userId: string,
+  viewer: Viewer | string,
   address: string
 ): Promise<Outcome<ResolvedApi>> {
-  const found = await resolveApi(userId, address)
+  const found = await resolveApi(viewer, address)
   if (found === null) return refused(unknownApi(address))
   return { ok: true, value: found }
 }
@@ -359,11 +360,11 @@ export type PreparedCall = {
  * to use, has the operation, lets it be called and takes these parameters.
  */
 export async function preparedCall(
-  userId: string,
+  viewer: Viewer | string,
   input: ApiCallInput,
   problemOf: typeof callProblem = callProblem
 ): Promise<Outcome<PreparedCall>> {
-  const target = await resolved(userId, input.address)
+  const target = await resolved(viewer, input.address)
   if (!target.ok) return target
   const { api, address } = target.value
   const credential = credentialOf(target.value)
@@ -490,11 +491,11 @@ export async function sendPreparedCall(
 
 /** Checks, builds, sends and masks one call of `userId`'s. */
 export async function executeApiCall(
-  userId: string,
+  viewer: Viewer | string,
   input: ApiCallInput,
   options: SendOptions = DEFAULT_SEND_OPTIONS
 ): Promise<Outcome<ApiCallResponse>> {
-  const prepared = await preparedCall(userId, input)
+  const prepared = await preparedCall(viewer, input)
   if (!prepared.ok) return prepared
   const headers = new Headers(input.headers)
   const encoded = encodedBody(prepared.value.operation, input)
@@ -516,10 +517,11 @@ export type UploadGrant = {
 
 /** Checks a call without its body and issues the ticket to upload it. */
 export async function requestUpload(
-  userId: string,
+  viewer: Viewer | string,
   input: UploadInput
 ): Promise<Outcome<UploadGrant>> {
-  const prepared = await preparedCall(userId, input, uploadProblem)
+  const { userId } = asViewer(viewer)
+  const prepared = await preparedCall(viewer, input, uploadProblem)
   if (!prepared.ok) return prepared
   const { api, operation } = prepared.value
   return {
@@ -536,11 +538,11 @@ export async function requestUpload(
 
 /** The operations of the API `address` names that match `filter`. */
 export async function apiOperations(
-  userId: string,
+  viewer: Viewer | string,
   address: string,
   filter: OperationFilter
 ): Promise<Outcome<ApiOperationsResult>> {
-  const target = await resolved(userId, address)
+  const target = await resolved(viewer, address)
   if (!target.ok) return target
   const { api } = target.value
   const matching = filterOperations(operationsOf(api.document), filter).map(
@@ -554,11 +556,11 @@ export async function apiOperations(
 
 /** One operation of the API `address` names, its schemas rendered. */
 export async function apiOperation(
-  userId: string,
+  viewer: Viewer | string,
   address: string,
   id: string
 ): Promise<Outcome<ReturnType<typeof describeOperation>>> {
-  const target = await resolved(userId, address)
+  const target = await resolved(viewer, address)
   if (!target.ok) return target
   const found = operationOf(target.value.api, address, id)
   if (!found.ok) return found
@@ -667,12 +669,21 @@ export type OpenApiExecutor = {
   remove: (name: string) => Promise<Outcome<{ id: string }>>
 }
 
-export function createOpenApiExecutor(userId: string): OpenApiExecutor {
+/**
+ * The API tools' executor for `viewerOrUserId`: the calls reach what the
+ * viewer reaches, the saves and deletes act on the user's own APIs. A bare
+ * user id reads with no key.
+ */
+export function createOpenApiExecutor(
+  viewerOrUserId: Viewer | string
+): OpenApiExecutor {
+  const viewer = asViewer(viewerOrUserId)
+  const { userId } = viewer
   return {
-    operations: (address, filter) => apiOperations(userId, address, filter),
-    operation: (address, id) => apiOperation(userId, address, id),
-    call: (input) => executeApiCall(userId, input),
-    upload: (input) => requestUpload(userId, input),
+    operations: (address, filter) => apiOperations(viewer, address, filter),
+    operation: (address, id) => apiOperation(viewer, address, id),
+    call: (input) => executeApiCall(viewer, input),
+    upload: (input) => requestUpload(viewer, input),
     save: (input) => saveApi(userId, input),
     saveByUpload: (input) => requestDocumentSave(userId, input),
     document: (name) => apiDocument(userId, name),

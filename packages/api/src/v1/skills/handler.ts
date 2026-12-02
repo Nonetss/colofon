@@ -10,6 +10,7 @@ import {
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
+import { viewerOrNull } from "#shared/api-keys/request"
 import {
   audienceOfUser,
   type ContentReader,
@@ -203,7 +204,7 @@ export function createSkillsHandler({
       ...own,
       ...(await contentSkills(
         names,
-        await audienceOfUser(context.user, repositories)
+        await audienceOfUser(viewerOrNull(context), repositories)
       )),
     ]
   }

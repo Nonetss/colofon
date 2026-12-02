@@ -12,6 +12,11 @@ import {
 } from "@nonete/db/schema"
 import { and, asc, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import {
+  reachesNoOrganization,
+  viewerMembership,
+} from "#shared/api-keys/membership"
+import { asViewer, type Viewer } from "#shared/api-keys/request"
 import { audienceOfUser } from "#v1/content/clones/reader"
 import { findRow, sharedRepositoriesOf } from "#v1/content/repositories/store"
 import { resolveApi } from "#v1/openapi/store/access"
@@ -41,16 +46,17 @@ export type ResourceUser = { id: string; name: string; email: string }
 const ownerMembership = alias(member, "notice_resource_owner_member")
 
 /**
- * The resource `name` names for `userId`, as their agent sees it: their own
- * by name, or a shared one by `<organization>/…`. Null when they can't use
- * one of that kind and name.
+ * The resource `name` names for the viewer, as their agent sees it: their
+ * own by name, or a shared one by `<organization>/…`. Null when they can't
+ * use one of that kind and name. A bare user id reads with no key.
  */
 export async function resolveNoticeResource(
-  userId: string,
+  viewerOrUserId: Viewer | string,
   target: { kind: NoticeResourceKind; name: string }
 ): Promise<NoticeResource | null> {
+  const viewer = asViewer(viewerOrUserId)
   if (target.kind === "ssh_server") {
-    const resolved = await resolveServer(userId, target.name)
+    const resolved = await resolveServer(viewer, target.name)
     if (resolved === null) return null
     const { server } = resolved
     return {
@@ -61,17 +67,16 @@ export async function resolveNoticeResource(
     }
   }
   if (target.kind === "ssh_group")
-    return await resolveGroup(userId, target.name)
+    return await resolveGroup(viewer, target.name)
   if (target.kind === "api") {
-    const resolved = await resolveApi(userId, target.name)
+    const resolved = await resolveApi(viewer, target.name)
     if (resolved === null) return null
     const { api } = resolved
     return { kind: "api", id: api.id, name: api.name, ownerId: api.userId }
   }
-  const audience = await audienceOfUser(
-    { id: userId },
-    { sharedWith: sharedRepositoriesOf }
-  )
+  const audience = await audienceOfUser(viewer, {
+    sharedWith: sharedRepositoriesOf,
+  })
   const row = await findRow(target.name, audience)
   if (row === undefined) return null
   return {
@@ -84,17 +89,20 @@ export async function resolveNoticeResource(
 
 /** A group of the user's by name, or `<organization>/<group>` shared with them. */
 async function resolveGroup(
-  userId: string,
+  viewer: Viewer,
   address: string
 ): Promise<NoticeResource | null> {
+  const { userId } = viewer
   const slash = address.indexOf("/")
   if (slash === -1) {
+    if (!viewer.personal) return null
     const own = await db.query.sshServerGroup.findFirst({
       where: { userId, name: address },
     })
     if (own === undefined) return null
     return { kind: "ssh_group", id: own.id, name: own.name, ownerId: userId }
   }
+  if (reachesNoOrganization(viewer)) return null
   const [shared] = await db
     .select({
       id: sshServerGroup.id,
@@ -118,10 +126,7 @@ async function resolveGroup(
     )
     .innerJoin(
       member,
-      and(
-        eq(member.organizationId, sshServerGroupShare.organizationId),
-        eq(member.userId, userId)
-      )
+      viewerMembership(viewer, sshServerGroupShare.organizationId)
     )
     .innerJoin(
       ownerMembership,

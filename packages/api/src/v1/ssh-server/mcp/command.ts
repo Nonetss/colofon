@@ -8,6 +8,7 @@ import {
   SshFailure,
   type SshRunResult,
 } from "#lib/ssh/client"
+import type { Viewer } from "#shared/api-keys/request"
 import {
   decryptCredentialSecret,
   maskedValuesOf,
@@ -21,7 +22,8 @@ import { resolveServer, statusOf } from "#v1/ssh-server/store/access"
 // The credential exists decrypted only inside this function.
 
 /** Who is calling: the request's user and the API key it came with. */
-export type SshCaller = { userId: string; apiKeyId: string | null }
+/** Who runs a command: the viewer and the API key they came with, if any. */
+export type SshCaller = Viewer & { apiKeyId: string | null }
 
 export type SshCommandInput = {
   server: string
@@ -119,7 +121,7 @@ export async function runSshCommand(
     return { ok: false, message: detail }
   }
 
-  const resolved = await resolveServer(caller.userId, input.server)
+  const resolved = await resolveServer(caller, input.server)
   if (resolved === null) {
     return await refuse(
       null,

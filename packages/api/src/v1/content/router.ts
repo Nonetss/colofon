@@ -4,6 +4,7 @@ import {
   adminSessionProcedure,
   cronMeta,
   cronProcedure,
+  keyAccess,
   protectedProcedure,
   publicProcedure,
   sessionProcedure,
@@ -234,6 +235,7 @@ export const contentRouter = {
 
   listMyRepositories: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary: "List the caller's own repositories",
         description:
@@ -247,6 +249,7 @@ export const contentRouter = {
 
   createMyRepository: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary: "Add one of the caller's own repositories",
         description:
@@ -264,6 +267,7 @@ export const contentRouter = {
 
   updateMyRepository: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary: "Edit one of the caller's own repositories",
         description:
@@ -280,6 +284,7 @@ export const contentRouter = {
 
   deleteMyRepository: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary: "Delete one of the caller's own repositories",
         description:
@@ -346,6 +351,7 @@ export const contentRouter = {
 
   listMyBranches: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary: "List the branches of a user's git repository",
         description:
@@ -362,6 +368,7 @@ export const contentRouter = {
 
   listMyContentFolders: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary: "List the content folders of a user's git repository",
         description:
@@ -378,6 +385,7 @@ export const contentRouter = {
 
   listSharedRepositories: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary: "List the repositories shared with the caller",
         description:
@@ -393,6 +401,7 @@ export const contentRouter = {
 
   listSharedContentFolders: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary:
           "List the content folders of a repository shared with the caller",
@@ -429,6 +438,7 @@ export const contentRouter = {
 
   syncRepository: protectedProcedure
     .meta(
+      keyAccess("repositories:manage"),
       openapi({
         summary: "Sync a content repository now",
         description:

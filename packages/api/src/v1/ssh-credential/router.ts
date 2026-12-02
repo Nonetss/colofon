@@ -1,5 +1,5 @@
 import { openapi } from "@orpc/openapi"
-import { protectedProcedure, sessionProcedure } from "#index"
+import { keyAccess, protectedProcedure, sessionProcedure } from "#index"
 import { sshCredentialHandler } from "#v1/ssh-credential/handler"
 import { sshCredentialInput } from "#v1/ssh-credential/input"
 import { sshCredentialOutput } from "#v1/ssh-credential/output"
@@ -9,6 +9,7 @@ const tags = ["SSH"]
 export const sshCredentialRouter = {
   list: protectedProcedure
     .meta(
+      keyAccess("ssh:run"),
       openapi({
         summary: "List the caller's SSH credentials",
         description:

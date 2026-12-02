@@ -2,6 +2,7 @@ import { openapi } from "@orpc/openapi"
 import {
   cronMeta,
   cronProcedure,
+  keyAccess,
   protectedProcedure,
   sessionProcedure,
 } from "#index"
@@ -15,6 +16,7 @@ const tags = ["Notices"]
 export const noticeRouter = {
   send: protectedProcedure
     .meta(
+      keyAccess("notices:send"),
       openapi({
         summary: "Send a notice",
         description:
@@ -30,6 +32,7 @@ export const noticeRouter = {
 
   withdraw: protectedProcedure
     .meta(
+      keyAccess("notices:send"),
       openapi({
         summary: "Withdraw a sent notice",
         description:
@@ -46,6 +49,7 @@ export const noticeRouter = {
 
   reply: protectedProcedure
     .meta(
+      keyAccess("notices:send"),
       openapi({
         summary: "Reply to a notice",
         description:
@@ -61,6 +65,7 @@ export const noticeRouter = {
 
   about: protectedProcedure
     .meta(
+      keyAccess("docs"),
       openapi({
         summary: "Notices about a resource",
         description:
@@ -75,6 +80,7 @@ export const noticeRouter = {
 
   take: protectedProcedure
     .meta(
+      keyAccess("notices:read"),
       openapi({
         summary: "Take the caller's pending notices",
         description:
@@ -88,6 +94,7 @@ export const noticeRouter = {
 
   listSent: protectedProcedure
     .meta(
+      keyAccess("notices:read"),
       openapi({
         summary: "List the caller's sent notices",
         description:

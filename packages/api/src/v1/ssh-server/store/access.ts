@@ -11,8 +11,14 @@ import {
   sshServerGroupShare,
   user,
 } from "@nonete/db/schema"
-import { and, asc, eq, ne } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import {
+  notOwnedBy,
+  reachesNoOrganization,
+  viewerMembership,
+} from "#shared/api-keys/membership"
+import { asViewer, type Viewer } from "#shared/api-keys/request"
 import {
   type SharedOrganization,
   sharedAddress,
@@ -123,9 +129,14 @@ const ownerMembership = alias(member, "ssh_group_owner_member")
 /**
  * The servers of the groups shared with `userId`, once per organization and
  * group they come through, by organization slug, group and server name.
- * The user's own groups are never among them.
+ * The user's own groups are among them only for a key that leaves personal
+ * resources out. A bare user id reads with no key.
  */
-export async function sharedServersOf(userId: string): Promise<SharedServer[]> {
+export async function sharedServersOf(
+  viewerOrUserId: Viewer | string
+): Promise<SharedServer[]> {
+  const viewer = asViewer(viewerOrUserId)
+  if (reachesNoOrganization(viewer)) return []
   return await db
     .select({
       server: sshServer,
@@ -140,16 +151,13 @@ export async function sharedServersOf(userId: string): Promise<SharedServer[]> {
     .from(sshServerGroupShare)
     .innerJoin(
       member,
-      and(
-        eq(member.organizationId, sshServerGroupShare.organizationId),
-        eq(member.userId, userId)
-      )
+      viewerMembership(viewer, sshServerGroupShare.organizationId)
     )
     .innerJoin(
       sshServerGroup,
       and(
         eq(sshServerGroup.id, sshServerGroupShare.groupId),
-        ne(sshServerGroup.userId, userId)
+        notOwnedBy(viewer, sshServerGroup.userId)
       )
     )
     .innerJoin(
@@ -206,14 +214,18 @@ export type ResolvedServer = {
 }
 
 /**
- * The server `address` names for `userId`: one of their own by name, or
- * `<organization>/<group>/<server>` of a shared group. `null` when none.
+ * The server `address` names for the viewer: one of their own by name, or
+ * `<organization>/<group>/<server>` of a shared group. `null` when none. A
+ * bare user id reads with no key.
  */
 export async function resolveServer(
-  userId: string,
+  viewerOrUserId: Viewer | string,
   address: string
 ): Promise<ResolvedServer | null> {
+  const viewer = asViewer(viewerOrUserId)
+  const { userId } = viewer
   if (!address.includes("/")) {
+    if (!viewer.personal) return null
     const own = await db.query.sshServer.findFirst({
       where: { userId, name: address },
     })
@@ -224,7 +236,7 @@ export async function resolveServer(
       available: await credentialsAvailableTo(userId),
     }
   }
-  const shared = await sharedServersOf(userId)
+  const shared = await sharedServersOf(viewer)
   const match = shared.find((each) => sharedServerAddress(each) === address)
   if (match === undefined) return null
   return {

@@ -1,5 +1,5 @@
 import { openapi } from "@orpc/openapi"
-import { protectedProcedure, sessionProcedure } from "#index"
+import { keyAccess, protectedProcedure, sessionProcedure } from "#index"
 import { openApiHandler } from "#v1/openapi/handler"
 import { openApiInput } from "#v1/openapi/input"
 import { openApiOutput } from "#v1/openapi/output"
@@ -9,6 +9,7 @@ const tags = ["APIs"]
 export const openApiRouter = {
   list: protectedProcedure
     .meta(
+      keyAccess("apis:call"),
       openapi({
         summary: "List the caller's APIs",
         description:
@@ -81,6 +82,7 @@ export const openApiRouter = {
 
   operations: protectedProcedure
     .meta(
+      keyAccess("apis:call"),
       openapi({
         summary: "List an API's operations",
         description:
@@ -97,6 +99,7 @@ export const openApiRouter = {
 
   document: protectedProcedure
     .meta(
+      keyAccess("apis:call"),
       openapi({
         summary: "Get an API's written document",
         description:

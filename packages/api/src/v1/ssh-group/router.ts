@@ -1,5 +1,5 @@
 import { openapi } from "@orpc/openapi"
-import { protectedProcedure, sessionProcedure } from "#index"
+import { keyAccess, protectedProcedure, sessionProcedure } from "#index"
 import { sshGroupHandler } from "#v1/ssh-group/handler"
 import { sshGroupInput } from "#v1/ssh-group/input"
 import { sshGroupOutput } from "#v1/ssh-group/output"
@@ -9,6 +9,7 @@ const tags = ["SSH"]
 export const sshGroupRouter = {
   list: protectedProcedure
     .meta(
+      keyAccess("ssh:run"),
       openapi({
         summary: "List the caller's SSH server groups",
         description:

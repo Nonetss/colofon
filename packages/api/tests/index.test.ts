@@ -8,6 +8,7 @@ import {
   anonymousContext,
   apiKeyContext,
   cronContext,
+  limitedScope,
   userContext,
 } from "#tests/fixtures/context"
 
@@ -23,6 +24,7 @@ const {
   adminProcedure,
   adminSessionProcedure,
   cronProcedure,
+  keyAccess,
   permissionProcedure,
   protectedProcedure,
   publicProcedure,
@@ -61,6 +63,50 @@ async function expectCode(promise: Promise<unknown>, code: string) {
 beforeEach(() => {
   hasOrganizationPermission.mockReset()
   hasOrganizationPermission.mockResolvedValue(false)
+})
+
+const keyed = {
+  untagged: protectedProcedure.handler(ok),
+  docs: protectedProcedure.meta(keyAccess("docs")).handler(ok),
+  ssh: protectedProcedure.meta(keyAccess("ssh:run")).handler(ok),
+  admin: adminProcedure.meta(keyAccess("docs")).handler(ok),
+}
+
+describe("API key scope on the builders", () => {
+  const sshOnly = apiKeyContext(limitedScope({ permissions: ["ssh:run"] }))
+  const noPermissions = apiKeyContext(limitedScope())
+
+  test("an unlimited key and a browser session pass any procedure", async () => {
+    expect(await run(keyed.untagged, apiKeyContext())).toBe("ok")
+    expect(await run(keyed.ssh, userContext())).toBe("ok")
+  })
+
+  test("a limited key reads the documentation", async () => {
+    expect(await run(keyed.docs, noPermissions)).toBe("ok")
+  })
+
+  test("a limited key passes with the permission and is FORBIDDEN without it", async () => {
+    expect(await run(keyed.ssh, sshOnly)).toBe("ok")
+    await expectCode(run(keyed.ssh, noPermissions), "FORBIDDEN")
+  })
+
+  test("a limited key is FORBIDDEN by a procedure that declares nothing", async () => {
+    const allPermissions = apiKeyContext(limitedScope({ permissions: null }))
+    await expectCode(run(keyed.untagged, allPermissions), "FORBIDDEN")
+  })
+
+  test("an admin's limited key needs the admin permission", async () => {
+    await expectCode(
+      run(keyed.admin, apiKeyContext(limitedScope(), adminContext())),
+      "FORBIDDEN"
+    )
+    expect(
+      await run(
+        keyed.admin,
+        apiKeyContext(limitedScope({ permissions: ["admin"] }), adminContext())
+      )
+    ).toBe("ok")
+  })
 })
 
 describe("publicProcedure", () => {

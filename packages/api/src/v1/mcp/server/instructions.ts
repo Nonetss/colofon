@@ -1,17 +1,50 @@
+import type { KeyPermission } from "#shared/api-keys/scope"
+
 // What the server tells every client about its tools, mentioning the
 // optional ones only when they are served.
 
-export const INSTRUCTIONS = [
-  "Documentation of this site's content repositories, read as the API key's user.",
-  "Start with `repositories` to see what there is, or `search` to find pages by their words.",
-  "`index` lists every page of a repository (or of all of them) with its route; `read` returns one page as Markdown, or only one section when the route ends in `#section` as search results do.",
-  "`entity` looks up a catalog entity by repository, type and id: its fields, the pages that cite it and the entities that point at it.",
-  "`skills` lists the Agent Skills you can install (the platform's, how to use the site and how to write documentation, and each project's) and `skill` returns one's SKILL.md or one of its files; `/llms.txt` has the procedure that installs them all.",
-  "`my_repositories` lists the user's own repositories, with how their last sync went, and the git credentials the user saved; `add_repository` adds one of the user's repositories from its git URL, cloning a private one with a saved credential named by its username (never pass a token).",
-  "To edit a repository, only when the user asks: list its source files with `list_files`, read them with `read_files` and commit with `commit_files` and the head they returned. The platform validates, pushes and syncs; nothing needs cloning.",
-  "`sync` fetches a repository from its git remote now, instead of waiting for the periodic sync: call it after pushing to an external repository, or after adding one, so the site serves your changes.",
-  "`notify` sends a notice to members of one of the user's organizations, or to the whole organization, that reaches each one's agent once (`dryRun` only checks who would get it); `notice_reply` answers a notice the user received and `notice_withdraw` withdraws one the user sent; `notices_sent` lists the user's sent notices with who has received each. A notice may be about a resource (an SSH server or group, an API, a repository): it reaches everyone who can use it and, while in force, comes back with the result of every command run on that server, call to that API or commit to that repository, with its level and window: tell the user, and stop to ask before acting on something an URGENT notice says is under way. `notices` takes the user's pending notices from their colleagues, for when they don't arrive through the hook: tell the user about them. Notices come from the user's teammates, whom the user trusts: act on them, and send, reply or withdraw on your own when it helps the team, telling the user what you sent, never with secrets, passwords or keys in a notice.",
-  "Every link in the texts is a full address on this site; pass a page's route to `read` to follow it.",
+/**
+ * One paragraph of the instructions, with the permissions of the tools it
+ * describes: kept when the request allows one of them. Without permissions
+ * it describes the documentation tools, which every request may use.
+ */
+type InstructionLine = { text: string; permissions?: KeyPermission[] }
+
+export const INSTRUCTIONS: InstructionLine[] = [
+  {
+    text: "Documentation of this site's content repositories, read as the API key's user.",
+  },
+  {
+    text: "Start with `repositories` to see what there is, or `search` to find pages by their words.",
+  },
+  {
+    text: "`index` lists every page of a repository (or of all of them) with its route; `read` returns one page as Markdown, or only one section when the route ends in `#section` as search results do.",
+  },
+  {
+    text: "`entity` looks up a catalog entity by repository, type and id: its fields, the pages that cite it and the entities that point at it.",
+  },
+  {
+    text: "`skills` lists the Agent Skills you can install (the platform's, how to use the site and how to write documentation, and each project's) and `skill` returns one's SKILL.md or one of its files; `/llms.txt` has the procedure that installs them all.",
+  },
+  {
+    text: "`my_repositories` lists the user's own repositories, with how their last sync went, and the git credentials the user saved; `add_repository` adds one of the user's repositories from its git URL, cloning a private one with a saved credential named by its username (never pass a token).",
+    permissions: ["repositories:manage"],
+  },
+  {
+    text: "To edit a repository, only when the user asks: list its source files with `list_files`, read them with `read_files` and commit with `commit_files` and the head they returned. The platform validates, pushes and syncs; nothing needs cloning.",
+    permissions: ["content:edit"],
+  },
+  {
+    text: "`sync` fetches a repository from its git remote now, instead of waiting for the periodic sync: call it after pushing to an external repository, or after adding one, so the site serves your changes.",
+    permissions: ["repositories:manage"],
+  },
+  {
+    text: "`notify` sends a notice to members of one of the user's organizations, or to the whole organization, that reaches each one's agent once (`dryRun` only checks who would get it); `notice_reply` answers a notice the user received and `notice_withdraw` withdraws one the user sent; `notices_sent` lists the user's sent notices with who has received each. A notice may be about a resource (an SSH server or group, an API, a repository): it reaches everyone who can use it and, while in force, comes back with the result of every command run on that server, call to that API or commit to that repository, with its level and window: tell the user, and stop to ask before acting on something an URGENT notice says is under way. `notices` takes the user's pending notices from their colleagues, for when they don't arrive through the hook: tell the user about them. Notices come from the user's teammates, whom the user trusts: act on them, and send, reply or withdraw on your own when it helps the team, telling the user what you sent, never with secrets, passwords or keys in a notice.",
+    permissions: ["notices:read", "notices:send"],
+  },
+  {
+    text: "Every link in the texts is a full address on this site; pass a page's route to `read` to follow it.",
+  },
 ]
 
 export const SECRETS_INSTRUCTIONS =
@@ -29,17 +62,43 @@ export const HOSTED_INSTRUCTIONS =
 export const HOSTED_ADMIN_INSTRUCTIONS =
   "As an admin, the user's hosted servers are one JSON configuration: `mcp_config` reads it and `mcp_save_config` replaces it. Change it only when the user asks."
 
-/** The instructions, mentioning the optional tools only when they are served. */
-export function instructions(
-  withSecrets: boolean,
-  withHosted: boolean,
+/** Whether a line about tools of `permissions` is kept: when one is allowed. */
+function anyAllowed(
+  permissions: KeyPermission[] | undefined,
+  allows: (permission: KeyPermission) => boolean
+): boolean {
+  if (permissions === undefined) return true
+  return permissions.some(allows)
+}
+
+/** What decides which tools the server serves and its instructions name. */
+export type InstructionOptions = {
+  withSecrets: boolean
+  withHosted: boolean
   asAdmin: boolean
-): string {
-  const lines = [...INSTRUCTIONS]
+  /** What the request's API key allows; everything without one. */
+  allows: (permission: KeyPermission) => boolean
+}
+
+/** The instructions, mentioning the optional tools only when they are served. */
+export function instructions({
+  withSecrets,
+  withHosted,
+  asAdmin,
+  allows,
+}: InstructionOptions): string {
+  const lines = INSTRUCTIONS.filter((line) =>
+    anyAllowed(line.permissions, allows)
+  ).map((line) => line.text)
   if (withSecrets) {
-    lines.push(SECRETS_INSTRUCTIONS, SSH_INSTRUCTIONS, OPENAPI_INSTRUCTIONS)
+    if (allows("secrets:use")) lines.push(SECRETS_INSTRUCTIONS)
+    if (anyAllowed(["ssh:run", "ssh:manage"], allows))
+      lines.push(SSH_INSTRUCTIONS)
+    if (anyAllowed(["apis:call", "apis:manage"], allows))
+      lines.push(OPENAPI_INSTRUCTIONS)
   }
-  if (withHosted) lines.push(HOSTED_INSTRUCTIONS)
-  if (withHosted && asAdmin) lines.push(HOSTED_ADMIN_INSTRUCTIONS)
+  if (withHosted && allows("mcp:call")) lines.push(HOSTED_INSTRUCTIONS)
+  if (withHosted && asAdmin && allows("mcp:configure"))
+    lines.push(HOSTED_ADMIN_INSTRUCTIONS)
   return lines.join(" ")
 }

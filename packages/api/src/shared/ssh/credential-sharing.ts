@@ -11,6 +11,12 @@ import { and, asc, eq, inArray, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { errors } from "#errors"
 import { secretsEnabled } from "#lib/crypto/cipher"
+import {
+  notOwnedBy,
+  reachesNoOrganization,
+  viewerMembership,
+} from "#shared/api-keys/membership"
+import { asViewer, type Viewer } from "#shared/api-keys/request"
 import type { SharedOrganization } from "#shared/organizations/shares"
 
 // SSH credentials other users share with a user through their
@@ -44,13 +50,16 @@ export function assertSshEnabled(): void {
 const ownerMembership = alias(member, "ssh_credential_owner_member")
 
 /**
- * The credentials shared with `userId`, once per organization they come
- * through, by organization slug and name. The user's own are never among
- * them.
+ * The credentials shared with the viewer, once per organization they come
+ * through, by organization slug and name. The user's own are among them only
+ * for a key that leaves personal resources out. A bare user id reads with no
+ * key.
  */
 export async function sharedCredentialsOf(
-  userId: string
+  viewerOrUserId: Viewer | string
 ): Promise<SharedCredential[]> {
+  const viewer = asViewer(viewerOrUserId)
+  if (reachesNoOrganization(viewer)) return []
   return await db
     .select({
       credential: sshCredential,
@@ -64,16 +73,13 @@ export async function sharedCredentialsOf(
     .from(sshCredentialShare)
     .innerJoin(
       member,
-      and(
-        eq(member.organizationId, sshCredentialShare.organizationId),
-        eq(member.userId, userId)
-      )
+      viewerMembership(viewer, sshCredentialShare.organizationId)
     )
     .innerJoin(
       sshCredential,
       and(
         eq(sshCredential.id, sshCredentialShare.credentialId),
-        ne(sshCredential.userId, userId)
+        notOwnedBy(viewer, sshCredential.userId)
       )
     )
     .innerJoin(

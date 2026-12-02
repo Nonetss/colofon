@@ -14,6 +14,12 @@ import { alias } from "drizzle-orm/pg-core"
 import { errors } from "#errors"
 import { secretsEnabled } from "#lib/crypto/cipher"
 import {
+  notOwnedBy,
+  reachesNoOrganization,
+  viewerMembership,
+} from "#shared/api-keys/membership"
+import { asViewer, type Viewer } from "#shared/api-keys/request"
+import {
   type SharedOrganization,
   sharedAddress,
 } from "#shared/organizations/shares"
@@ -89,10 +95,15 @@ export function sharedApiAddress(shared: {
 const ownerMembership = alias(member, "open_api_owner_member")
 
 /**
- * The APIs shared with `userId`, once per organization they come through,
- * by organization slug and name. The user's own are never among them.
+ * The APIs shared with the viewer, once per organization they come through,
+ * by organization slug and name. The user's own are among them only for a
+ * key that leaves personal resources out. A bare user id reads with no key.
  */
-export async function sharedApisOf(userId: string): Promise<SharedApi[]> {
+export async function sharedApisOf(
+  viewerOrUserId: Viewer | string
+): Promise<SharedApi[]> {
+  const viewer = asViewer(viewerOrUserId)
+  if (reachesNoOrganization(viewer)) return []
   return await db
     .select({
       api: openApi,
@@ -104,16 +115,13 @@ export async function sharedApisOf(userId: string): Promise<SharedApi[]> {
       ownerName: user.name,
     })
     .from(openApiShare)
-    .innerJoin(
-      member,
-      and(
-        eq(member.organizationId, openApiShare.organizationId),
-        eq(member.userId, userId)
-      )
-    )
+    .innerJoin(member, viewerMembership(viewer, openApiShare.organizationId))
     .innerJoin(
       openApi,
-      and(eq(openApi.id, openApiShare.apiId), ne(openApi.userId, userId))
+      and(
+        eq(openApi.id, openApiShare.apiId),
+        notOwnedBy(viewer, openApi.userId)
+      )
     )
     .innerJoin(
       ownerMembership,
@@ -138,35 +146,50 @@ async function withCredential(
   return { api, address, credential: credentialOf(byApi, api.id) }
 }
 
+async function ownApiById(viewer: Viewer, id: string) {
+  if (!viewer.personal) return undefined
+  return await db.query.openApi.findFirst({
+    where: { id, userId: viewer.userId },
+  })
+}
+
 /**
- * The API `address` names for `userId`: one of their own by name, or
- * `<organization>/<api>` of a shared one. `null` when none.
+ * The API `address` names for the viewer: one of their own by name, or
+ * `<organization>/<api>` of a shared one. `null` when none. A bare user id
+ * reads with no key.
  */
 export async function resolveApi(
-  userId: string,
+  viewerOrUserId: Viewer | string,
   address: string
 ): Promise<ResolvedApi | null> {
+  const viewer = asViewer(viewerOrUserId)
+  const { userId } = viewer
   if (!address.includes("/")) {
+    if (!viewer.personal) return null
     const own = await db.query.openApi.findFirst({
       where: { userId, name: address },
     })
     if (own === undefined) return null
     return await withCredential(own, address)
   }
-  const shared = await sharedApisOf(userId)
+  const shared = await sharedApisOf(viewer)
   const match = shared.find((each) => sharedApiAddress(each) === address)
   if (match === undefined) return null
   return await withCredential(match.api, address)
 }
 
-/** One API `userId` may use, by id: their own or one shared with them. */
+/**
+ * One API the viewer may use, by id: their own or one shared with them. A
+ * bare user id reads with no key.
+ */
 export async function usableApiById(
-  userId: string,
+  viewerOrUserId: Viewer | string,
   id: string
 ): Promise<OpenApi | null> {
-  const own = await db.query.openApi.findFirst({ where: { id, userId } })
+  const viewer = asViewer(viewerOrUserId)
+  const own = await ownApiById(viewer, id)
   if (own !== undefined) return own
-  const shared = await sharedApisOf(userId)
+  const shared = await sharedApisOf(viewer)
   const match = shared.find((each) => each.api.id === id)
   if (match === undefined) return null
   return match.api

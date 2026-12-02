@@ -12,6 +12,8 @@ const admin: HostedCaller = {
   id: "admin-id",
   name: "Admin",
   role: "admin",
+  organizations: null,
+  personal: true,
   apiKeyId: "key-1",
 }
 

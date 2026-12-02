@@ -9,7 +9,11 @@ import {
 import { NOW, noticeRow, stepArgs } from "@nonete/db/testing"
 import { call, ORPCError } from "@orpc/server"
 import type { z } from "zod"
-import { apiKeyContext, userContext } from "#tests/fixtures/context"
+import {
+  apiKeyContext,
+  limitedScope,
+  userContext,
+} from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { expectErrorCode } from "#tests/fixtures/errors"
 import { liveCalls, resetLive } from "#tests/fixtures/live"
@@ -757,6 +761,24 @@ describe("notice.reply", () => {
     await expectErrorCode(
       noticeHandler.reply({
         context,
+        input: { id: NOTICE_ID, message: "Ok", expiresInHours: 24 },
+      }),
+      "NOT_FOUND"
+    )
+    expect(fakeDb.calls("insert")).toEqual([])
+  })
+
+  test("a notice in an organization the key doesn't reach is NOT_FOUND and nothing is written", async () => {
+    fakeDb.queue("select", [received])
+
+    await expectErrorCode(
+      noticeHandler.reply({
+        context: apiKeyContext(
+          limitedScope({
+            organizations: ["org-other"],
+            permissions: ["notices:send"],
+          })
+        ),
         input: { id: NOTICE_ID, message: "Ok", expiresInHours: 24 },
       }),
       "NOT_FOUND"

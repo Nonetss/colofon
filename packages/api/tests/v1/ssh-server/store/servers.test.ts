@@ -65,7 +65,10 @@ beforeEach(() => {
 })
 
 function executor() {
-  return createSshServerExecutor({ userId: USER_ID, apiKeyId: "key-1" }, client)
+  return createSshServerExecutor(
+    { userId: USER_ID, organizations: null, personal: true, apiKeyId: "key-1" },
+    client
+  )
 }
 
 /** Queues the caller's credentials: their own and one shared through `equipo`. */

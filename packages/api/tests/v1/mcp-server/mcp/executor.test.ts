@@ -17,6 +17,8 @@ const admin: HostedCaller = {
   id: "admin-id",
   name: "Admin",
   role: "admin",
+  organizations: null,
+  personal: true,
   apiKeyId: "key-1",
 }
 const tickets = mcpServerRow({ userId: "admin-id" })
@@ -86,6 +88,27 @@ describe("hosted executor", () => {
         env: tickets.env,
       },
     ])
+  })
+
+  test("a key without personal resources nor organizations reaches none of the admin's servers", async () => {
+    let asked = false
+    const executor = createHostedExecutor({
+      caller: { ...admin, organizations: [], personal: false },
+      logger: pino({ level: "silent" }),
+      runner: () =>
+        fakeRunner({
+          tools: async () => {
+            asked = true
+            return []
+          },
+        }),
+    })
+
+    const outcome = await executor.tools("tickets")
+
+    expect(outcome.ok).toBe(false)
+    expect(asked).toBe(false)
+    expect(fakeDb.calls()).toEqual([])
   })
 
   test("an address the caller can't use reaches no runner", async () => {

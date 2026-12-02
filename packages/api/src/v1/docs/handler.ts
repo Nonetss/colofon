@@ -21,6 +21,7 @@ import type { Element, ElementContent, Root } from "hast"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
+import { viewerOrNull } from "#shared/api-keys/request"
 import {
   audienceOfUser,
   type ContentReader,
@@ -93,7 +94,7 @@ export function createDocsHandler({
 
   return {
     async nav({ context }: { context: Context }): Promise<NavOutput> {
-      const audience = await audienceOfUser(context.user, repositories)
+      const audience = await audienceOfUser(viewerOrNull(context), repositories)
       const stored = await repositories.list(audience)
       const answer: NavOutput["repositories"] = []
       for (const repository of stored) {
@@ -111,7 +112,7 @@ export function createDocsHandler({
     }): Promise<PageOutput> {
       const read = await reader.site(
         input.repository,
-        await audienceOfUser(context.user, repositories)
+        await audienceOfUser(viewerOrNull(context), repositories)
       )
       if (read === undefined || read.site === undefined)
         throw errors.NOT_FOUND({ message: PAGE_NOT_FOUND })
@@ -158,7 +159,7 @@ export function createDocsHandler({
       input: z.infer<typeof docsInput.search>
     }): Promise<SearchOutput> {
       const readable = await readableSites(
-        await audienceOfUser(context.user, repositories)
+        await audienceOfUser(viewerOrNull(context), repositories)
       )
       const scoped = readable.filter(
         ({ repository }) => repository.slug === input.repository
@@ -203,7 +204,7 @@ export function createDocsHandler({
     }): Promise<File> {
       const repository = await repositories.find(
         input.repository,
-        await audienceOfUser(context.user, repositories)
+        await audienceOfUser(viewerOrNull(context), repositories)
       )
       if (repository === undefined || !isImageFile(input.path))
         throw errors.NOT_FOUND({ message: FILE_NOT_FOUND })

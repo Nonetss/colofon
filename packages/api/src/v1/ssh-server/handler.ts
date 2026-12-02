@@ -7,6 +7,7 @@ import type { Context } from "#context"
 import { errors } from "#errors"
 import { secretsEnabled } from "#lib/crypto/cipher"
 import { defaultSshClient, type SshClient } from "#lib/ssh/client"
+import { ownRowsOf, viewerOf } from "#shared/api-keys/request"
 import {
   decodeKeysetCursor,
   encodeKeysetCursor,
@@ -135,7 +136,8 @@ function moves(
 
 export const sshServerHandler = {
   async list({ context }: { context: Context }) {
-    const userId = requireUserId(context)
+    const viewer = viewerOf(context)
+    const { userId } = viewer
     if (!secretsEnabled()) return { enabled: false, servers: [], shared: [] }
     const rows = await db
       .select()
@@ -144,11 +146,13 @@ export const sshServerHandler = {
       .orderBy(asc(sshServer.name))
     const available = await credentialsAvailableTo(userId)
     const groups = await groupsByServer(userId)
-    const shared = await sharedServersOf(userId)
+    const shared = await sharedServersOf(viewer)
     const byOwner = await credentialsOfOwners(shared)
     return {
       enabled: true,
-      servers: rows.map((row) => toServer(row, available, groups)),
+      servers: ownRowsOf(viewer, rows).map((row) =>
+        toServer(row, available, groups)
+      ),
       shared: shared.map((each) =>
         toSharedServer(each, ownersCredentials(byOwner, each.server.userId))
       ),

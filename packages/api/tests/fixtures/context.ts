@@ -1,4 +1,5 @@
 import type { Context } from "#context"
+import { type StoredScope, unlimitedScope } from "#shared/api-keys/scope"
 
 type User = NonNullable<Context["user"]>
 type Session = NonNullable<Context["session"]>
@@ -59,11 +60,29 @@ export function cronContext(base: Context = adminContext()): Context {
   return { ...base, cron: { jobId: "job-id", jobName: "job name" } }
 }
 
-/** A signed-in user whose request came with an API key in `x-api-key`. */
-export function apiKeyContext(): Context {
-  const context = userContext()
+/**
+ * A signed-in user whose request came with an API key in `x-api-key`, with
+ * `scope` (unlimited by default). `base` sets the user (`adminContext()`).
+ */
+export function apiKeyContext(
+  scope: StoredScope = unlimitedScope(),
+  base: Context = userContext()
+): Context {
   return {
-    ...context,
+    ...base,
     headers: new Headers({ "x-api-key": "colofon_test-key" }),
+    apiKey: { id: "key-1", scope },
+  }
+}
+
+/** A scope limited to `organizations`, without personal resources. */
+export function limitedScope(
+  overrides: Partial<StoredScope> = {}
+): StoredScope {
+  return {
+    organizations: ["org-a"],
+    personal: false,
+    permissions: [],
+    ...overrides,
   }
 }

@@ -5,6 +5,7 @@ import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
 import { secretsEnabled } from "#lib/crypto/cipher"
+import { ownRowsOf, viewerOf } from "#shared/api-keys/request"
 import { ownersOrganizations } from "#shared/organizations/shares"
 import { requireUserId } from "#shared/procedures/session"
 import { assertSshEnabled } from "#shared/ssh/credential-sharing"
@@ -31,10 +32,10 @@ import {
 
 export const sshGroupHandler = {
   async list({ context }: { context: Context }) {
-    const userId = requireUserId(context)
+    const viewer = viewerOf(context)
     if (!secretsEnabled()) return { enabled: false, groups: [] }
-    const groups = await groupsOf(userId)
-    return { enabled: true, groups: groups.map(toGroup) }
+    const groups = await groupsOf(viewer.userId)
+    return { enabled: true, groups: ownRowsOf(viewer, groups).map(toGroup) }
   },
 
   async create({

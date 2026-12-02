@@ -11,6 +11,12 @@ import { and, asc, eq, inArray, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { errors } from "#errors"
 import {
+  notOwnedBy,
+  reachesNoOrganization,
+  viewerMembership,
+} from "#shared/api-keys/membership"
+import type { Viewer } from "#shared/api-keys/request"
+import {
   type SharedOrganization,
   sharedAddress,
 } from "#shared/organizations/shares"
@@ -20,11 +26,24 @@ import {
 // while both they and the owner are members of it and the owner is still an
 // admin: a membership or a role ended by any path hides it at once.
 
-/** The user a server is resolved for. */
+/**
+ * The user a server is resolved for, with the organizations and own servers
+ * their request reaches (`Viewer`'s fields; everything without an API key).
+ */
 export type Caller = {
   id: string
   name: string
   role: string | null | undefined
+  organizations: string[] | null
+  personal: boolean
+}
+
+function viewerOfCaller(caller: Caller): Viewer {
+  return {
+    userId: caller.id,
+    organizations: caller.organizations,
+    personal: caller.personal,
+  }
 }
 
 /** A server the caller can use, with how they address it. */
@@ -38,7 +57,8 @@ export type UsableServer = {
 
 const ownerMembership = alias(member, "mcp_server_owner_member")
 
-async function sharedServersOf(userId: string): Promise<UsableServer[]> {
+async function sharedServersOf(viewer: Viewer): Promise<UsableServer[]> {
+  if (reachesNoOrganization(viewer)) return []
   const rows = await db
     .select({
       server: mcpServer,
@@ -50,18 +70,12 @@ async function sharedServersOf(userId: string): Promise<UsableServer[]> {
       ownerName: user.name,
     })
     .from(mcpServerShare)
-    .innerJoin(
-      member,
-      and(
-        eq(member.organizationId, mcpServerShare.organizationId),
-        eq(member.userId, userId)
-      )
-    )
+    .innerJoin(member, viewerMembership(viewer, mcpServerShare.organizationId))
     .innerJoin(
       mcpServer,
       and(
         eq(mcpServer.id, mcpServerShare.serverId),
-        ne(mcpServer.userId, userId)
+        notOwnedBy(viewer, mcpServer.userId)
       )
     )
     .innerJoin(
@@ -83,7 +97,7 @@ async function sharedServersOf(userId: string): Promise<UsableServer[]> {
 }
 
 async function ownServersOf(caller: Caller): Promise<UsableServer[]> {
-  if (caller.role !== "admin") return []
+  if (caller.role !== "admin" || !caller.personal) return []
   const rows = await db.query.mcpServer.findMany({
     where: { userId: caller.id },
     orderBy: { name: "asc" },
@@ -100,7 +114,7 @@ async function ownServersOf(caller: Caller): Promise<UsableServer[]> {
 export async function usableServers(caller: Caller): Promise<UsableServer[]> {
   const [own, shared] = await Promise.all([
     ownServersOf(caller),
-    sharedServersOf(caller.id),
+    sharedServersOf(viewerOfCaller(caller)),
   ])
   return [...own, ...shared]
 }

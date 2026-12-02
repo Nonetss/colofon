@@ -11,6 +11,7 @@ import type { Context } from "#context"
 import { errors } from "#errors"
 import { secretsEnabled } from "#lib/crypto/cipher"
 import { parsePrivateKey } from "#lib/ssh/keys"
+import { ownRowsOf, viewerOf } from "#shared/api-keys/request"
 import {
   organizationsOf,
   ownersOrganizations,
@@ -239,7 +240,8 @@ function writtenRow(row: SshCredential | undefined): SshCredential {
 
 export const sshCredentialHandler = {
   async list({ context }: { context: Context }) {
-    const userId = requireUserId(context)
+    const viewer = viewerOf(context)
+    const { userId } = viewer
     if (!secretsEnabled())
       return { enabled: false, credentials: [], shared: [] }
     const [rows, servers, shared] = await Promise.all([
@@ -249,11 +251,11 @@ export const sshCredentialHandler = {
         orderBy: { name: "asc" },
       }),
       serversOf(userId),
-      sharedCredentialsOf(userId),
+      sharedCredentialsOf(viewer),
     ])
     return {
       enabled: true,
-      credentials: rows.map((row) =>
+      credentials: ownRowsOf(viewer, rows).map((row) =>
         toCredential(row, organizationsOf(row.shares), servers)
       ),
       shared: shared.map(toSharedCredential),

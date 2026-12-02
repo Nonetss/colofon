@@ -565,6 +565,59 @@ describe("serveMcp", () => {
     expect(client.getInstructions()).not.toContain("`mcp_config`")
   })
 
+  test("a key with no permission gets only the documentation tools", async () => {
+    enableSecrets()
+    enableHosted()
+    const client = await connect({
+      ...scope,
+      hosted: adminScope,
+      permissions: [],
+    })
+    const { tools } = await client.listTools()
+
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "entity",
+      "index",
+      "read",
+      "repositories",
+      "search",
+      "skill",
+      "skills",
+    ])
+    const instructions = client.getInstructions() ?? ""
+    for (const tool of ["`ssh`", "`notify`", "`request`", "`mcp_servers`"]) {
+      expect(instructions).not.toContain(tool)
+    }
+  })
+
+  test("a key without SSH lists no SSH tool and calling one is refused", async () => {
+    enableSecrets()
+    const client = await connect({
+      ...scope,
+      permissions: ["notices:read", "secrets:use"],
+    })
+    const names = (await client.listTools()).tools.map((tool) => tool.name)
+
+    expect(names).toContain("notices")
+    expect(names).toContain("notices_sent")
+    expect(names).toContain("secrets")
+    expect(names).not.toContain("notify")
+    expect(names.some((name) => name.startsWith("ssh"))).toBe(false)
+    expect(client.getInstructions()).not.toContain("`ssh`")
+
+    const refused = await client
+      .callTool({
+        name: "ssh",
+        arguments: { server: "web-1", command: "uptime" },
+      })
+      .then(
+        (result) => result.isError === true,
+        () => true
+      )
+    expect(refused).toBe(true)
+    expect(ran).toEqual([])
+  })
+
   test("with secrets on and the runner off, serves 35 tools and no hosted ones", async () => {
     enableSecrets()
     const client = await connect()

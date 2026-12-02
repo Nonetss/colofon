@@ -5,8 +5,8 @@ import { eq } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
+import { viewerOf } from "#shared/api-keys/request"
 import { assertFound } from "#shared/procedures/not-found"
-import { requireUserId } from "#shared/procedures/session"
 import type { contentInput } from "#v1/content/input"
 import type { ContentMethodsDeps } from "#v1/content/methods/deps"
 import type { contentOutput, SharedRepositoryOutput } from "#v1/content/output"
@@ -32,8 +32,9 @@ export function createSharedMethods({ reader, sources }: ContentMethodsDeps) {
     }: {
       context: Context
     }): Promise<z.infer<typeof contentOutput.listSharedRepositories>> {
-      const userId = requireUserId(context)
-      const shared = await sharedRepositoriesOf(userId)
+      const viewer = viewerOf(context)
+      const { userId } = viewer
+      const shared = await sharedRepositoriesOf(viewer)
       if (shared.size === 0) return []
       const rows = await db.query.contentRepository.findMany({
         where: { id: { in: [...shared.keys()] } },
@@ -56,7 +57,7 @@ export function createSharedMethods({ reader, sources }: ContentMethodsDeps) {
       input: z.infer<typeof contentInput.listSharedContentFolders>
     }): Promise<z.infer<typeof contentOutput.listContentFolders>> {
       const { row } = assertFound(
-        await findShared(input.slug, requireUserId(context)),
+        await findShared(input.slug, viewerOf(context)),
         REPOSITORY_NOT_FOUND
       )
       const { source, hosted } = await storedSourceOf(row)
@@ -76,9 +77,10 @@ export function createSharedMethods({ reader, sources }: ContentMethodsDeps) {
       context: Context
       input: z.infer<typeof contentInput.updateSharedRepositoryPath>
     }): Promise<z.infer<typeof contentOutput.updateSharedRepositoryPath>> {
-      const userId = requireUserId(context)
+      const viewer = viewerOf(context)
+      const { userId } = viewer
       const { row, organization } = assertFound(
-        await findShared(input.slug, userId),
+        await findShared(input.slug, viewer),
         REPOSITORY_NOT_FOUND
       )
       if (input.path === row.contentPath) {

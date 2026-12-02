@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm"
 import type { z } from "zod"
 import type { Context } from "#context"
 import { errors } from "#errors"
+import { viewerOf } from "#shared/api-keys/request"
 import {
   organizationsOf,
   ownersOrganizations,
@@ -59,10 +60,13 @@ function assertEnabled(): void {
 /** The signed-in caller; `UNAUTHORIZED` without one. */
 export function callerOf(context: Context): Caller {
   if (context.user === null) throw errors.UNAUTHORIZED()
+  const { organizations, personal } = viewerOf(context)
   return {
     id: context.user.id,
     name: context.user.name,
     role: context.user.role,
+    organizations,
+    personal,
   }
 }
 

@@ -18,6 +18,7 @@ import {
   type SecretValues,
   secretsEnabled,
 } from "#lib/crypto/cipher"
+import { ownRowsOf, viewerOf } from "#shared/api-keys/request"
 import {
   decodeKeysetCursor,
   encodeKeysetCursor,
@@ -225,19 +226,21 @@ function insertedRow(row: Secret | undefined): Secret {
 
 export const secretHandler = {
   async list({ context }: { context: Context }) {
-    const userId = requireUserId(context)
+    const viewer = viewerOf(context)
     if (!secretsEnabled()) return { enabled: false, secrets: [], shared: [] }
     const [rows, shared] = await Promise.all([
       db.query.secret.findMany({
-        where: { userId },
+        where: { userId: viewer.userId },
         with: { shares: { with: { organization: true } } },
         orderBy: { name: "asc" },
       }),
-      sharedSecretsOf(userId),
+      sharedSecretsOf(viewer),
     ])
     return {
       enabled: true,
-      secrets: rows.map((row) => toSecret(row, organizationsOf(row.shares))),
+      secrets: ownRowsOf(viewer, rows).map((row) =>
+        toSecret(row, organizationsOf(row.shares))
+      ),
       shared: shared.map(toSharedSecret),
     }
   },

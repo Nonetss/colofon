@@ -6,6 +6,8 @@ import {
 } from "@orpc/pino"
 import type { Context as HonoContext } from "hono"
 import type { Logger } from "pino"
+import { API_KEY_HEADER } from "#lib/auth/api-key-gate"
+import { loadRequestApiKey, type RequestApiKey } from "#shared/api-keys/request"
 
 /**
  * Id and logger the backend's request logger assigns to every HTTP request.
@@ -40,10 +42,28 @@ export interface Context {
   requestId?: string
   cron?: { jobId: string; jobName: string }
   /**
+   * The API key the request came with and its scope; absent for a browser
+   * session, a cron run, or a request without a user.
+   */
+  apiKey?: RequestApiKey
+  /**
    * Headers added to the HTTP response, set by the backend's
    * `ResponseHeadersHandlerPlugin`; absent outside HTTP (cron, tests).
    */
   resHeaders?: Headers
+}
+
+/**
+ * The key a request came with. Better Auth builds a key's session with the
+ * key's id as the session id, and a key wins over a cookie sent with it, so
+ * the header decides.
+ */
+async function apiKeyOf(
+  headers: Headers,
+  session: Context["session"]
+): Promise<{ apiKey?: RequestApiKey }> {
+  if (session === null || !headers.has(API_KEY_HEADER)) return {}
+  return { apiKey: await loadRequestApiKey(session.id) }
 }
 
 /** What `createContext` builds: a `Context` that also carries the logger. */
@@ -55,11 +75,14 @@ export async function createContext({
 }: CreateContextOptions): Promise<HttpContext> {
   const user = (context.get("user") ?? null) as Context["user"]
   const session = (context.get("session") ?? null) as Context["session"]
+  const headers = context.req.raw.headers
+  const apiKey = await apiKeyOf(headers, session)
 
   return {
     user,
     session,
-    headers: context.req.raw.headers,
+    ...apiKey,
+    headers,
     requestId: request.id,
     // Read by `PinoHandlerPlugin` and by `getRequestLogger`.
     [LOGGER_CONTEXT_SYMBOL]: request.logger,

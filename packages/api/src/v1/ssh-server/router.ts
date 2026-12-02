@@ -1,5 +1,5 @@
 import { openapi } from "@orpc/openapi"
-import { protectedProcedure, sessionProcedure } from "#index"
+import { keyAccess, protectedProcedure, sessionProcedure } from "#index"
 import { sshServerHandler } from "#v1/ssh-server/handler"
 import { sshServerInput } from "#v1/ssh-server/input"
 import { sshServerOutput } from "#v1/ssh-server/output"
@@ -9,6 +9,7 @@ const tags = ["SSH"]
 export const sshServerRouter = {
   list: protectedProcedure
     .meta(
+      keyAccess("ssh:run"),
       openapi({
         summary: "List the caller's SSH servers",
         description:

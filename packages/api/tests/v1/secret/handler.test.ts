@@ -15,7 +15,11 @@ import {
   encryptValues,
   type SecretValues,
 } from "#lib/crypto/cipher"
-import { apiKeyContext, userContext } from "#tests/fixtures/context"
+import {
+  apiKeyContext,
+  limitedScope,
+  userContext,
+} from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { resetEnv, testEnv } from "#tests/fixtures/env"
 import { expectErrorCode } from "#tests/fixtures/errors"
@@ -91,6 +95,17 @@ describe("secret.list", () => {
       shared: [],
     })
     expect(fakeDb.calls()).toEqual([])
+  })
+
+  test("a key without personal resources lists none of the caller's own", async () => {
+    fakeDb.queue("query.secret.findMany", [withShares(storedRow())])
+    fakeDb.queue("select", [])
+
+    const listed = await secretHandler.list({
+      context: apiKeyContext(limitedScope({ permissions: ["secrets:use"] })),
+    })
+
+    expect(listed).toEqual({ enabled: true, secrets: [], shared: [] })
   })
 
   test("returns the field names and flags without any value", async () => {

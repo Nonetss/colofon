@@ -1,5 +1,5 @@
 import { openapi } from "@orpc/openapi"
-import { protectedProcedure } from "#index"
+import { keyAccess, protectedProcedure } from "#index"
 import { contentEditingInput } from "#v1/content-editing/input"
 import { contentEditingOutput } from "#v1/content-editing/output"
 import { contentEditingHandler } from "#v1/content-editing/runtime"
@@ -12,6 +12,7 @@ const tags = ["Content editing"]
 export const contentEditingRouter = {
   listSourceFiles: protectedProcedure
     .meta(
+      keyAccess("content:edit"),
       openapi({
         summary: "List a repository's content files",
         description:
@@ -28,6 +29,7 @@ export const contentEditingRouter = {
 
   readSourceFiles: protectedProcedure
     .meta(
+      keyAccess("content:edit"),
       openapi({
         summary: "Read a repository's content files",
         description:
@@ -44,6 +46,7 @@ export const contentEditingRouter = {
 
   commitChanges: protectedProcedure
     .meta(
+      keyAccess("content:edit"),
       openapi({
         summary: "Commit changes to a repository's content",
         description:

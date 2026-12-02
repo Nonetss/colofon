@@ -19,7 +19,12 @@ import {
 import { runSshCommand } from "#v1/ssh-server/mcp/command"
 
 const KEY = Buffer.alloc(32, 7).toString("base64")
-const caller = { userId: "user-id", apiKeyId: "key-1" }
+const caller = {
+  userId: "user-id",
+  organizations: null,
+  personal: true,
+  apiKeyId: "key-1",
+}
 const PASSWORD = "s3cr3t-guardado"
 
 testEnv.SECRETS_ENCRYPTION_KEY = KEY
@@ -192,6 +197,33 @@ describe("runSshCommand", () => {
     expect(fakeDb.calls("update")).toEqual([])
   })
 
+  test("a key without personal resources can't reach the caller's own server", async () => {
+    fakeDb.queue("insert", [])
+
+    const outcome = await runSshCommand(
+      { ...caller, personal: false, organizations: ["org-a"] },
+      { server: "web-1", command: "uptime" },
+      client
+    )
+
+    expect(outcome.ok).toBe(false)
+    expect(client.runs).toEqual([])
+    expect(fakeDb.calls("query.sshServer.findFirst")).toEqual([])
+  })
+
+  test("a key that reaches no organization finds no shared server, without a query", async () => {
+    fakeDb.queue("insert", [])
+
+    const outcome = await runSshCommand(
+      { ...caller, organizations: [] },
+      { server: "acme/web/web-1", command: "uptime" },
+      client
+    )
+
+    expect(outcome.ok).toBe(false)
+    expect(fakeDb.calls("select")).toEqual([])
+  })
+
   test("a server whose credential is no longer shared with its owner is refused without connecting", async () => {
     queueOwnServer(sshServerRow({ credentialId: "gone" }))
     fakeDb.queue("insert", [])
@@ -273,7 +305,12 @@ describe("runSshCommand", () => {
     fakeDb.queue("update", [])
 
     const outcome = await runSshCommand(
-      { userId: "marta-id", apiKeyId: null },
+      {
+        userId: "marta-id",
+        organizations: null,
+        personal: true,
+        apiKeyId: null,
+      },
       { server: "equipo-docs/produccion/web-1", command: "df -h" },
       client
     )
@@ -292,7 +329,12 @@ describe("runSshCommand", () => {
     fakeDb.queue("insert", [])
 
     const outcome = await runSshCommand(
-      { userId: "pablo-id", apiKeyId: null },
+      {
+        userId: "pablo-id",
+        organizations: null,
+        personal: true,
+        apiKeyId: null,
+      },
       { server: "equipo-docs/produccion/web-1", command: "uptime" },
       client
     )

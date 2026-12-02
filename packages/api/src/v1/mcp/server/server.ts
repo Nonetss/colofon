@@ -1,6 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/server"
 import { secretsEnabled } from "#lib/crypto/cipher"
+import type { KeyPermission } from "#shared/api-keys/scope"
 import { instructions } from "#v1/mcp/server/instructions"
+import { keepGrantedTools } from "#v1/mcp/server/permissions"
 import { registerDocsTools } from "#v1/mcp/server/register/docs"
 import { registerEditingTools } from "#v1/mcp/server/register/editing"
 import {
@@ -35,6 +37,11 @@ import { hostedMcpEnabled } from "#v1/mcp-server/runner/client"
  * client, and the caller's hosted MCP servers (listed only when the runner is configured).
  */
 export type McpScope = ToolScope & {
+  /**
+   * The kinds of action the request's API key allows; omitted or null for a
+   * key that allows them all, or a browser session.
+   */
+  permissions?: KeyPermission[] | null
   secrets: SecretsAccess
   ssh: SshAccess
   openapi: OpenApiAccess
@@ -47,21 +54,24 @@ export type McpScope = ToolScope & {
 
 /** The MCP server for one request, its tools reading as that request's user. */
 export function createDocsMcpServer(scope: McpScope): McpServer {
+  const allows = permissionsOf(scope)
   const server = new McpServer(
     { name: "colofon", version: "1.0.0" },
     {
-      instructions: instructions(
-        secretsEnabled(),
-        hostedMcpEnabled(),
-        scope.hosted.admin !== undefined
-      ),
+      instructions: instructions({
+        withSecrets: secretsEnabled(),
+        withHosted: hostedMcpEnabled(),
+        asAdmin: scope.hosted.admin !== undefined,
+        allows,
+      }),
       // Stateless: there is no session to send `tools/list_changed` on, so
       // the capability is not announced; new tools show on reconnect.
       capabilities: { tools: { listChanged: false } },
     }
   )
-  // Before any tool is registered: it covers those registered after it.
+  // Before any tool is registered: they cover those registered after them.
   hideQueryErrors(server)
+  keepGrantedTools(server, allows)
 
   registerDocsTools(server, scope)
   registerRepositoryTools(server, scope)
@@ -79,4 +89,13 @@ export function createDocsMcpServer(scope: McpScope): McpServer {
   }
 
   return server
+}
+
+/** What the scope's API key allows, as a check. */
+function permissionsOf(
+  scope: McpScope
+): (permission: KeyPermission) => boolean {
+  const { permissions } = scope
+  if (permissions === undefined || permissions === null) return () => true
+  return (permission) => permissions.includes(permission)
 }

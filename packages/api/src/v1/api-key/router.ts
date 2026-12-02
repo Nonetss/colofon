@@ -10,7 +10,7 @@ export const apiKeyRouter = {
       openapi({
         summary: "Create an API key",
         description:
-          "Browser sessions only, like every API key procedure: a key can't manage keys. Creates a new API key for the authenticated user, which acts as them (for an agent reading the documentation's llms.txt and llm.txt routes). The plaintext key is returned exactly once in the response, alongside the key's metadata; store it immediately because it cannot be retrieved later.",
+          "Browser sessions only, like every API key procedure: a key can't manage keys. Creates a new API key for the authenticated user, which acts as them (for an agent reading the documentation's llms.txt and llm.txt routes), within the scope given: some of their organizations, with or without their own resources, and some kinds of action; without a scope the key reaches everything they do. The plaintext key is returned exactly once in the response, alongside the key's metadata; store it immediately because it cannot be retrieved later.",
         tags: ["API Keys"],
         method: "POST",
         successStatus: 201,
@@ -26,7 +26,8 @@ export const apiKeyRouter = {
     .meta(
       openapi({
         summary: "List API keys",
-        description: "Lists the API keys owned by the authenticated user.",
+        description:
+          "Lists the API keys owned by the authenticated user, each with its scope.",
         tags: ["API Keys"],
         method: "GET",
       })
@@ -39,9 +40,9 @@ export const apiKeyRouter = {
   update: sessionProcedure
     .meta(
       openapi({
-        summary: "Rename an API key",
+        summary: "Change an API key",
         description:
-          "Renames an API key owned by the authenticated user. The key itself and its expiry are unchanged.",
+          "Renames an API key owned by the authenticated user, changes its scope (the organizations, own resources and kinds of action it reaches), or both. The key itself and its expiry are unchanged.",
         tags: ["API Keys"],
         method: "PATCH",
       })
