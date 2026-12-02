@@ -4,14 +4,6 @@ import { Text, textVariants } from "@/components/shared/brand/typography"
 import { FormField } from "@/components/shared/form/field/field-label"
 import { AppLink } from "@/components/ui/app-link"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Marker, MarkerContent } from "@/components/ui/marker"
 import { useAuthConfig } from "@/features/auth/sign-in/hooks/use-auth-config"
@@ -61,36 +53,18 @@ export function SignInContent() {
   )
 
   return (
-    <Card className="dash-enter mx-auto w-full max-w-md gap-0 py-0">
-      <CardHeader className="gap-4 border-b px-7 pt-8">
-        <div className="flex items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="dash-pop flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/15"
-          >
-            <AppLogo alt="" size={26} />
-          </span>
-          <div className="space-y-1.5">
-            <Text
-              as="p"
-              variant="label"
-              tone="muted"
-              className="font-mono"
-              aria-hidden="true"
-            >
-              COLOFON · Acceso
-            </Text>
-            <CardTitle className={textVariants({ role: "display" })}>
-              Iniciar sesión
-            </CardTitle>
-            <CardDescription className={textVariants({ role: "meta" })}>
-              Introduce tu email para acceder a tu cuenta
-            </CardDescription>
-          </div>
+    <div className="dash-enter mx-auto flex w-full max-w-sm flex-col gap-8">
+      <header className="flex flex-col gap-6">
+        <AppLogo alt="" size={36} className="dash-pop" />
+        <div className="flex flex-col gap-2">
+          <h1 className={textVariants({ role: "display" })}>Iniciar sesión</h1>
+          <Text as="p" variant="meta" tone="muted">
+            Introduce tu email para acceder a tu cuenta.
+          </Text>
         </div>
-      </CardHeader>
+      </header>
 
-      <CardContent className="px-7 py-7">
+      <div>
         <form onSubmit={submit} className="space-y-5">
           <FormField label="Email" htmlFor="email">
             <Input
@@ -162,21 +136,16 @@ export function SignInContent() {
             </Button>
           </>
         )}
-      </CardContent>
+      </div>
 
-      <CardFooter className="border-t px-7 pb-7">
-        <Text
-          as="p"
-          variant="compact"
-          tone="muted"
-          className="w-full text-center"
-        >
+      <div className="border-t pt-5">
+        <Text as="p" variant="compact" tone="muted" className="w-full">
           ¿No tienes cuenta?{" "}
           <AppLink href="/signup" className={inlineLinkClass}>
             Regístrate
           </AppLink>
         </Text>
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   )
 }
