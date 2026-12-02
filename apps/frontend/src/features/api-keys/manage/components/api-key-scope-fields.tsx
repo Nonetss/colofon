@@ -97,25 +97,28 @@ function PermissionsField({
           }
         />
       </ul>
-      {!draft.allPermissions &&
-        permissionGroupsFor(isAdmin).map((group) => (
-          <div key={group.area} className="space-y-1">
-            <Text as="p" variant="label" tone="muted">
-              {group.area}
-            </Text>
-            <ul aria-label={group.area} className="-mx-2">
-              {group.options.map((option) => (
-                <CheckboxRow
-                  key={option.id}
-                  id={`scope-${option.id}`}
-                  label={option.label}
-                  checked={draft.permissions.includes(option.id)}
-                  onCheckedChange={(checked) => toggle(option.id, checked)}
-                />
-              ))}
-            </ul>
-          </div>
-        ))}
+      {!draft.allPermissions && (
+        <div className="grid gap-x-6 gap-y-4 @lg:grid-cols-2 @2xl:grid-cols-3">
+          {permissionGroupsFor(isAdmin).map((group) => (
+            <div key={group.area} className="space-y-1">
+              <Text as="p" variant="label" tone="muted">
+                {group.area}
+              </Text>
+              <ul aria-label={group.area} className="-mx-2">
+                {group.options.map((option) => (
+                  <CheckboxRow
+                    key={option.id}
+                    id={`scope-${option.id}`}
+                    label={option.label}
+                    checked={draft.permissions.includes(option.id)}
+                    onCheckedChange={(checked) => toggle(option.id, checked)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
     </FormField>
   )
 }
@@ -130,21 +133,23 @@ export function ApiKeyScopeFields({
   isAdmin,
 }: ApiKeyScopeFieldsProps) {
   return (
-    <div className="space-y-4">
-      <OrganizationsField draft={draft} onChange={onChange} />
-      <FormField label="Mis recursos">
-        <ul aria-label="Recursos propios" className="-mx-2">
-          <CheckboxRow
-            id="scope-personal"
-            label="Incluir mis recursos personales"
-            note="Tus secretos, servidores, APIs y repositorios que no compartes por una organización elegida"
-            checked={draft.personal}
-            onCheckedChange={(checked) =>
-              onChange({ ...draft, personal: checked })
-            }
-          />
-        </ul>
-      </FormField>
+    <div className="@container space-y-5">
+      <div className="grid gap-5 @2xl:grid-cols-2">
+        <OrganizationsField draft={draft} onChange={onChange} />
+        <FormField label="Mis recursos">
+          <ul aria-label="Recursos propios" className="-mx-2">
+            <CheckboxRow
+              id="scope-personal"
+              label="Incluir mis recursos personales"
+              note="Tus secretos, servidores, APIs y repositorios que no compartes por una organización elegida"
+              checked={draft.personal}
+              onCheckedChange={(checked) =>
+                onChange({ ...draft, personal: checked })
+              }
+            />
+          </ul>
+        </FormField>
+      </div>
       <PermissionsField draft={draft} onChange={onChange} isAdmin={isAdmin} />
     </div>
   )

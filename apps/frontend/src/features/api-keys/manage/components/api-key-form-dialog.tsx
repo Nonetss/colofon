@@ -103,6 +103,7 @@ export function ApiKeyFormDialog({
       submitLabel="Crear API key"
       form={form}
       fields={fields}
+      className="sm:max-w-3xl"
     >
       <ApiKeyScopeFields draft={draft} onChange={setDraft} isAdmin={isAdmin} />
     </FormDialog>
