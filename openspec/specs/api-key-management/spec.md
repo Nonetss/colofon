@@ -17,12 +17,12 @@ The system SHALL enable the Better Auth API Key plugin on both the server and th
 
 ### Requirement: Create an API key
 
-The system SHALL allow any user signed in from the browser, whatever their role, to create an API key through the `v1.apiKey.create` procedure. Every `v1.apiKey` procedure SHALL refuse a request with an `x-api-key` header as `FORBIDDEN`, so a key can't manage keys. The request MAY specify a `name` and an `expiresIn` value in seconds, or `null` for a key that never expires; when omitted they SHALL default to `"API Key"` and 30 days. The created key SHALL belong to the requesting user, use the `default` configuration, have no per-key rate limit (`rateLimitEnabled: false`), and be returned with HTTP status 201. Date fields in the response (`expiresAt`, `createdAt`, `updatedAt`, `lastRefillAt`, `lastRequest`) SHALL be serialized as ISO strings or null.
+The system SHALL allow any user signed in from the browser, whatever their role, to create an API key through the `v1.apiKey.create` procedure. Every `v1.apiKey` procedure SHALL refuse a request with an `x-api-key` header as `FORBIDDEN`, so a key can't manage keys. The request MAY specify a `name` and an `expiresIn` value in seconds, or `null` for a key that never expires; when omitted they SHALL default to `"API Key"` and 30 days. The request MAY also specify the key's scope (organizations, personal flag and permissions, as `api-key-scopes` defines it); when omitted the key SHALL be unlimited. The created key SHALL belong to the requesting user, use the `default` configuration, have no per-key rate limit (`rateLimitEnabled: false`), and be returned with HTTP status 201 together with its scope. Date fields in the response (`expiresAt`, `createdAt`, `updatedAt`, `lastRefillAt`, `lastRequest`) SHALL be serialized as ISO strings or null.
 
 #### Scenario: User creates a key with defaults
 
 - **WHEN** an authenticated user calls `v1.apiKey.create` without input
-- **THEN** the system SHALL return a new API key named `"API Key"` whose `referenceId` is the user's id, whose expiry is 30 days out and whose `rateLimitEnabled` is `false`
+- **THEN** the system SHALL return a new unlimited API key named `"API Key"` whose `referenceId` is the user's id, whose expiry is 30 days out and whose `rateLimitEnabled` is `false`
 
 #### Scenario: Key used many times in a day
 
@@ -39,6 +39,11 @@ The system SHALL allow any user signed in from the browser, whatever their role,
 - **WHEN** an authenticated user calls `v1.apiKey.create` with `expiresIn: null`
 - **THEN** the created key SHALL have no expiry
 
+#### Scenario: User creates a limited key
+
+- **WHEN** an authenticated user calls `v1.apiKey.create` with a scope limited to one of their organizations and the `notices:read` permission
+- **THEN** the created key SHALL have that scope and the response SHALL return it
+
 #### Scenario: Unauthenticated create attempt
 
 - **WHEN** a request without a valid session calls `v1.apiKey.create`
@@ -46,17 +51,22 @@ The system SHALL allow any user signed in from the browser, whatever their role,
 
 ### Requirement: Manage owned API keys
 
-The system SHALL allow any authenticated user to call `v1.apiKey.list`, `v1.apiKey.search`, `v1.apiKey.update`, and `v1.apiKey.delete`. Each operation SHALL act only on API keys owned by the requesting user; no user, administrators included, SHALL list, search, rename or revoke another user's keys through them. `v1.apiKey.update` SHALL take the key's id and a new name, trimmed, of 1 to 32 characters, SHALL change only the name, and SHALL return the key as `v1.apiKey.list` lists it.
+The system SHALL allow any authenticated user to call `v1.apiKey.list`, `v1.apiKey.search`, `v1.apiKey.update`, and `v1.apiKey.delete`. Each operation SHALL act only on API keys owned by the requesting user; no user, administrators included, SHALL list, search, rename, change the scope of or revoke another user's keys through them. `v1.apiKey.list` SHALL return each key's scope. `v1.apiKey.update` SHALL take the key's id and, optionally, a new name, trimmed, of 1 to 32 characters, and a new scope; it SHALL change only what it is given, never the key's value or expiry, and SHALL return the key as `v1.apiKey.list` lists it.
 
 #### Scenario: User lists or searches owned keys
 
 - **WHEN** an authenticated user calls `v1.apiKey.list` or `v1.apiKey.search`
-- **THEN** the system SHALL return only API keys owned by that user
+- **THEN** the system SHALL return only API keys owned by that user, and `v1.apiKey.list` SHALL include each one's scope
 
 #### Scenario: User renames an owned key
 
 - **WHEN** an authenticated user calls `v1.apiKey.update` with the id of one of their keys and the name `Claude Code`
-- **THEN** the system SHALL store the new name, keep the key's value and expiry, and return the key with the name `Claude Code`
+- **THEN** the system SHALL store the new name, keep the key's value, expiry and scope, and return the key with the name `Claude Code`
+
+#### Scenario: User changes an owned key's scope
+
+- **WHEN** an authenticated user calls `v1.apiKey.update` with the id of one of their keys and a scope without `ssh:run`
+- **THEN** the system SHALL store the new scope, keep the key's name, value and expiry, and the next request with the key SHALL NOT reach the SSH tools
 
 #### Scenario: User renames another user's key
 
