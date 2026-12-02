@@ -178,6 +178,7 @@ export function AdminApiKeysContent() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onCreated={createdKeyDialog.open}
+        isAdmin
       />
 
       <ApiKeyCreatedDialog

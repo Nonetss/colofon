@@ -1,7 +1,13 @@
-import type { SyntheticEvent } from "react"
+import { type SyntheticEvent, useEffect, useState } from "react"
 import type { DialogFieldDescriptor } from "@/components/shared/form/dialog/dialog-fields"
 import { FormDialog } from "@/components/shared/form/dialog/form-dialog"
+import { ApiKeyScopeFields } from "@/features/api-keys/manage/components/api-key-scope-fields"
 import { useApiKeyCreate } from "@/features/api-keys/manage/hooks/use-api-keys"
+import {
+  isLimited,
+  scopeOfDraft,
+  unlimitedDraft,
+} from "@/features/api-keys/manage/model/scope"
 import { useDialogForm } from "@/hooks/dialog/use-dialog-form"
 
 const EXPIRATION_OPTIONS = [
@@ -52,22 +58,33 @@ export type ApiKeyFormDialogProps = {
    * value, since it will not be retrievable again.
    */
   onCreated?: (fullKey: string) => void
+  /** Offers the permissions only an admin may give. */
+  isAdmin: boolean
 }
 
 export function ApiKeyFormDialog({
   open,
   onOpenChange,
   onCreated,
+  isAdmin,
 }: ApiKeyFormDialogProps) {
   const createApiKey = useApiKeyCreate()
   const form = useDialogForm(open, emptyValues)
+  const [draft, setDraft] = useState(unlimitedDraft)
+
+  // Every opening starts from a key that reaches everything.
+  useEffect(() => {
+    if (open) setDraft(unlimitedDraft())
+  }, [open])
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
     const { name, expiresIn } = form.trimmed()
+    const scope = scopeOfDraft(draft)
     const created = await createApiKey.mutateAsync({
       name: name || undefined,
       expiresIn: expirySeconds(expiresIn),
+      ...limitedScope(scope),
     })
     onOpenChange(false)
     if (created?.key && onCreated) {
@@ -86,6 +103,14 @@ export function ApiKeyFormDialog({
       submitLabel="Crear API key"
       form={form}
       fields={fields}
-    />
+    >
+      <ApiKeyScopeFields draft={draft} onChange={setDraft} isAdmin={isAdmin} />
+    </FormDialog>
   )
+}
+
+/** The scope to send: none for a key that reaches everything. */
+function limitedScope(scope: ReturnType<typeof scopeOfDraft>) {
+  if (!isLimited(scope)) return {}
+  return { scope }
 }

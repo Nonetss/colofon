@@ -1,4 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
+import {
+  type ApiKeyScope,
+  scopeOfDraft,
+  unlimitedDraft,
+} from "@/features/api-keys/manage/model/scope"
 import type {
   ApiKey,
   ApiKeyListItem,
@@ -16,9 +21,17 @@ type ApiKeyCreateInput = {
   name?: string
   /** Seconds until it expires; `null` never expires. */
   expiresIn: number | null
+  /** What it reaches; omitted for everything the user does. */
+  scope?: ApiKeyScope
 }
 
-type ApiKeyUpdateInput = { id: string; name: string }
+/** A new name, a new scope or both; what is omitted stays. */
+type ApiKeyUpdateInput = { id: string; name?: string; scope?: ApiKeyScope }
+
+function createdScope(input: ApiKeyCreateInput): ApiKeyScope {
+  if (input.scope === undefined) return scopeOfDraft(unlimitedDraft())
+  return input.scope
+}
 
 type ApiKeyDeleteOutput = { id: string; success: boolean }
 
@@ -42,6 +55,7 @@ function applyCreateOptimistic(
     expiresAt: expiryOf(now, input.expiresIn),
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
+    scope: createdScope(input),
   }
   return [...current, optimistic]
 }
@@ -53,8 +67,22 @@ function applyUpdateOptimistic(
   if (!current) return current
   return current.map((apiKey) => {
     if (apiKey.id !== input.id) return apiKey
-    return { ...apiKey, name: input.name }
+    return {
+      ...apiKey,
+      ...withName(input.name),
+      ...withScope(input.scope),
+    }
   })
+}
+
+function withName(name: string | undefined): { name?: string } {
+  if (name === undefined) return {}
+  return { name }
+}
+
+function withScope(scope: ApiKeyScope | undefined): { scope?: ApiKeyScope } {
+  if (scope === undefined) return {}
+  return { scope }
 }
 
 function applyDeleteOptimistic(
@@ -82,8 +110,8 @@ export const useApiKeyUpdate = () =>
     listKey,
     applyOptimistic: applyUpdateOptimistic,
     messages: {
-      success: "Nombre de la API key cambiado",
-      error: "No se pudo cambiar el nombre de la API key",
+      success: "API key actualizada",
+      error: "No se pudo actualizar la API key",
     },
   })
 

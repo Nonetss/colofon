@@ -1,6 +1,6 @@
 export { ApiKeyCreatedDialog } from "@/features/api-keys/manage/components/api-key-created-dialog"
+export { ApiKeyEditDialog } from "@/features/api-keys/manage/components/api-key-edit-dialog"
 export { ApiKeyFormDialog } from "@/features/api-keys/manage/components/api-key-form-dialog"
-export { ApiKeyRenameDialog } from "@/features/api-keys/manage/components/api-key-rename-dialog"
 export {
   useApiKeyCreate,
   useApiKeyDelete,
@@ -8,6 +8,10 @@ export {
   useApiKeyUpdate,
 } from "@/features/api-keys/manage/hooks/use-api-keys"
 export { apiKeyName } from "@/features/api-keys/manage/model/key-name"
+export {
+  isLimited,
+  scopeSummary,
+} from "@/features/api-keys/manage/model/scope"
 export {
   KEY_PLACEHOLDER,
   skillsPrompt,

@@ -1,9 +1,13 @@
 ---
 import { ProfileApiKeysPage } from "@/features/profile/api-keys"
 import WithSidebar from "@/layouts/WithSidebar.astro"
+import { isAdminUser } from "@/lib/auth/admin-role"
 import { appSurfaces } from "@/lib/navigation/app-surfaces"
+
+// Only an admin may give a key the admin-only permissions.
+const isAdmin = isAdminUser(Astro.locals.user)
 ---
 
 <WithSidebar title={appSurfaces["profile-api-keys"].title} section="profile">
-  <ProfileApiKeysPage client:only="react" />
+  <ProfileApiKeysPage client:only="react" isAdmin={isAdmin} />
 </WithSidebar>

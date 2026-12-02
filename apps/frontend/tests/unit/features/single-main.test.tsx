@@ -39,6 +39,10 @@ function HostedRepositoryPage() {
   return <AdminGitRepositoryPage slug="docs" />
 }
 
+function ApiKeysPage() {
+  return <ProfileApiKeysPage isAdmin={false} />
+}
+
 const user = {
   id: "user-1",
   name: "Ada",
@@ -72,7 +76,7 @@ describe("one <main> per route", () => {
     ["/admin/git", AdminGitPage],
     ["/admin/git/[repo]", HostedRepositoryPage],
     ["/me/skills", ProfileAgentSkillsPage],
-    ["/me/api-keys", ProfileApiKeysPage],
+    ["/me/api-keys", ApiKeysPage],
     ["/me/mcp", ProfileMcpServersPage],
     ["/me/organizations", ProfileOrganizationsPage],
     ["/me/avisos", ProfileNoticesPage],

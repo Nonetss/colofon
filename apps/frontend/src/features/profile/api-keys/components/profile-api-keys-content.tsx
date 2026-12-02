@@ -1,21 +1,25 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Text } from "@/components/shared/brand/typography"
 import { SoftCardList } from "@/components/shared/data-display/list/soft-card-list"
 import { Hint } from "@/components/shared/feedback/hint"
 import { QueryState } from "@/components/shared/feedback/query-state"
 import { PageHero } from "@/components/shared/layout/page-hero"
 import { PageShell } from "@/components/shared/layout/page-shell"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   ApiKeyCreatedDialog,
+  ApiKeyEditDialog,
   ApiKeyFormDialog,
   type ApiKeyListItem,
-  ApiKeyRenameDialog,
   apiKeyName,
+  isLimited,
+  scopeSummary,
   useApiKeyDelete,
   useApiKeysList,
 } from "@/features/api-keys/manage"
+import { useMyOrganizationsList } from "@/features/profile/organizations"
 import { useTargetConfirmDialog } from "@/hooks/dialog/use-target-confirm-dialog"
 import { useTargetDialog } from "@/hooks/dialog/use-target-dialog"
 import { formatDate } from "@/lib/format/date-time"
@@ -41,17 +45,49 @@ function keyStart(key: ApiKeyListItem): string | null {
   return `${key.start}…`
 }
 
+/** The names of the user's organizations by id, to summarise a key's scope. */
+function useOrganizationNames(): ReadonlyMap<string, string> {
+  const organizations = useMyOrganizationsList()
+  return useMemo(
+    () =>
+      new Map(
+        (organizations.data ?? []).map((organization) => [
+          organization.id,
+          organization.name,
+        ])
+      ),
+    [organizations.data]
+  )
+}
+
+/** What a key that reaches less than its user reaches, under its name. */
+function ScopeLine({
+  apiKey,
+  names,
+}: {
+  apiKey: ApiKeyListItem
+  names: ReadonlyMap<string, string>
+}) {
+  if (!isLimited(apiKey.scope)) return null
+  return (
+    <Text variant="meta-sm" tone="muted">
+      {scopeSummary(apiKey.scope, names)}
+    </Text>
+  )
+}
+
 /**
  * The user's own API keys on their profile: create one to hand to an AI so it
- * reads the documentation (`/llms.txt`) as them, and revoke the ones no
- * longer needed.
+ * reads the documentation (`/llms.txt`) as them, limit what each reaches, and
+ * revoke the ones no longer needed.
  */
-export function ProfileApiKeysContent() {
+export function ProfileApiKeysContent({ isAdmin }: { isAdmin: boolean }) {
   const list = useApiKeysList()
+  const names = useOrganizationNames()
   const deleteApiKey = useApiKeyDelete()
   const [createOpen, setCreateOpen] = useState(false)
   const createdKeyDialog = useTargetDialog<string>()
-  const renameDialog = useTargetDialog<ApiKeyListItem>()
+  const editDialog = useTargetDialog<ApiKeyListItem>()
   const deleteDialog = useTargetConfirmDialog<ApiKeyListItem>({
     title: "Revocar API key",
     description: (key) =>
@@ -95,18 +131,22 @@ export function ProfileApiKeysContent() {
                     <Text variant="meta-sm" tone="muted">
                       {expiryLabel(key)}
                     </Text>
+                    <ScopeLine apiKey={key} names={names} />
                   </div>
+                  {isLimited(key.scope) && (
+                    <Badge variant="secondary">Limitada</Badge>
+                  )}
                   {keyStart(key) && (
                     <Text variant="data" tone="muted">
                       {keyStart(key)}
                     </Text>
                   )}
-                  <Hint label="Cambiar nombre">
+                  <Hint label="Editar">
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Cambiar el nombre de ${keyName(key)}`}
-                      onClick={() => renameDialog.open(key)}
+                      aria-label={`Editar ${keyName(key)}`}
+                      onClick={() => editDialog.open(key)}
                     >
                       <EditIcon className="size-3.5" />
                     </Button>
@@ -135,14 +175,16 @@ export function ProfileApiKeysContent() {
           open={createOpen}
           onOpenChange={setCreateOpen}
           onCreated={createdKeyDialog.open}
+          isAdmin={isAdmin}
         />
         <ApiKeyCreatedDialog
           {...createdKeyDialog.dialogProps}
           fullKey={createdKeyDialog.target}
         />
-        <ApiKeyRenameDialog
-          {...renameDialog.dialogProps}
-          apiKey={renameDialog.target}
+        <ApiKeyEditDialog
+          {...editDialog.dialogProps}
+          apiKey={editDialog.target}
+          isAdmin={isAdmin}
         />
         <ConfirmDialog {...deleteDialog.confirmDialogProps} />
       </div>
