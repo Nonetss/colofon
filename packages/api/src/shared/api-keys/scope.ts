@@ -86,18 +86,21 @@ export function scopeAllows(
 
 const storedMetadataSchema = z.looseObject({ scope: z.unknown().optional() })
 
+type ParsedJson = { ok: true; value: unknown } | { ok: false }
+
 /**
- * Better Auth stores `metadata` as JSON text and, depending on the path that
- * wrote it, may have stringified it twice; a value already parsed is kept.
+ * Better Auth stores `metadata` as JSON text (`"null"` for a key without
+ * any) and, depending on the path that wrote it, may have stringified it
+ * twice; a value already parsed is kept.
  */
-function parseJson(value: unknown): unknown {
-  if (typeof value !== "string") return value
+function parseJson(value: unknown): ParsedJson {
+  if (typeof value !== "string") return { ok: true, value }
   try {
     const parsed: unknown = JSON.parse(value)
-    if (typeof parsed !== "string") return parsed
-    return JSON.parse(parsed)
+    if (typeof parsed !== "string") return { ok: true, value: parsed }
+    return { ok: true, value: JSON.parse(parsed) }
   } catch {
-    return undefined
+    return { ok: false }
   }
 }
 
@@ -107,8 +110,10 @@ function parseJson(value: unknown): unknown {
  * so a damaged scope never widens a key.
  */
 export function scopeFromMetadata(metadata: unknown): StoredScope {
-  if (metadata === null || metadata === undefined) return unlimitedScope()
-  const parsed = storedMetadataSchema.safeParse(parseJson(metadata))
+  const json = parseJson(metadata)
+  if (!json.ok) return closedScope()
+  if (json.value === null || json.value === undefined) return unlimitedScope()
+  const parsed = storedMetadataSchema.safeParse(json.value)
   if (!parsed.success) return closedScope()
   if (parsed.data.scope === undefined) return unlimitedScope()
   const scope = storedScopeSchema.safeParse(parsed.data.scope)

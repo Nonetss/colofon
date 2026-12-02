@@ -29,6 +29,8 @@ beforeEach(() => fakeDb.reset())
 describe("scopeFromMetadata", () => {
   test("a key without metadata or without a scope is unlimited", () => {
     expect(scopeFromMetadata(null)).toEqual(unlimitedScope())
+    // What Better Auth stores for a key created without metadata.
+    expect(scopeFromMetadata("null")).toEqual(unlimitedScope())
     expect(scopeFromMetadata(JSON.stringify({ note: "x" }))).toEqual(
       unlimitedScope()
     )
