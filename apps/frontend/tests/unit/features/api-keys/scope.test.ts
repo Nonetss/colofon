@@ -30,6 +30,20 @@ describe("the scope draft", () => {
     expect(isLimited(scope)).toBe(true)
   })
 
+  test("a key limited to organizations has no personal resources", () => {
+    const draft = {
+      ...unlimitedDraft(),
+      allOrganizations: false,
+      organizationIds: ["org-a"],
+    }
+    expect(draft.personal).toBe(true)
+    expect(scopeOfDraft(draft).personal).toBe(false)
+    expect(
+      draftOf({ organizations: ["org-a"], personal: true, permissions: null })
+        .personal
+    ).toBe(false)
+  })
+
   test("ticking every organization forgets the picked ones", () => {
     const draft = { ...unlimitedDraft(), organizationIds: ["org-a"] }
     expect(scopeOfDraft(draft).organizations).toBeNull()

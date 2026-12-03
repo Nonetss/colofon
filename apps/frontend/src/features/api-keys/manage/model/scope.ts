@@ -105,7 +105,7 @@ export function draftOf(scope: ApiKeyScope): ScopeDraft {
   return {
     allOrganizations: scope.organizations === null,
     organizationIds: scope.organizations ?? [],
-    personal: scope.personal,
+    personal: scope.organizations === null && scope.personal,
     allPermissions: scope.permissions === null,
     permissions: scope.permissions ?? [],
   }
@@ -115,7 +115,7 @@ export function draftOf(scope: ApiKeyScope): ScopeDraft {
 export function scopeOfDraft(draft: ScopeDraft): ApiKeyScope {
   return {
     organizations: organizationsOf(draft),
-    personal: draft.personal,
+    personal: personalOf(draft),
     permissions: permissionsOf(draft),
   }
 }
@@ -123,6 +123,14 @@ export function scopeOfDraft(draft: ScopeDraft): ApiKeyScope {
 function organizationsOf(draft: ScopeDraft): string[] | null {
   if (draft.allOrganizations) return null
   return draft.organizationIds
+}
+
+/**
+ * A key limited to some organizations acts as a member of them, so it has no
+ * personal resources: only a key of every organization can have them.
+ */
+function personalOf(draft: ScopeDraft): boolean {
+  return draft.allOrganizations && draft.personal
 }
 
 function permissionsOf(draft: ScopeDraft): KeyPermission[] | null {

@@ -69,6 +69,13 @@ function OrganizationsField({
   )
 }
 
+function personalNote(draft: ScopeDraft): string {
+  if (!draft.allOrganizations) {
+    return "Una clave limitada a organizaciones actúa solo con lo que ellas pueden"
+  }
+  return "Tus secretos, servidores, APIs y repositorios, aunque no los compartas con ninguna organización"
+}
+
 /** The kinds of action a key may take, by area. */
 function PermissionsField({
   draft,
@@ -141,8 +148,9 @@ export function ApiKeyScopeFields({
             <CheckboxRow
               id="scope-personal"
               label="Incluir mis recursos personales"
-              note="Tus secretos, servidores, APIs y repositorios que no compartes por una organización elegida"
-              checked={draft.personal}
+              note={personalNote(draft)}
+              disabled={!draft.allOrganizations}
+              checked={draft.allOrganizations && draft.personal}
               onCheckedChange={(checked) =>
                 onChange({ ...draft, personal: checked })
               }
