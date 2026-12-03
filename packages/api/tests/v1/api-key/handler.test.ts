@@ -101,6 +101,29 @@ describe("apiKey.create", () => {
 })
 
 describe("apiKey.create with a scope", () => {
+  test("a key limited to organizations is stored without personal resources", async () => {
+    fakeDb.queue("query.member.findMany", [membershipOf("org-a")])
+    createApiKey.mockResolvedValue({
+      ...listedApiKey({ metadata: { scope } }),
+      key: "sk_secret",
+    })
+
+    await apiKeyHandler.create({
+      context: userContext(),
+      input: {
+        name: "Agent",
+        expiresIn: null,
+        scope: { ...scope, personal: true },
+      },
+    })
+
+    expect(createApiKey).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ metadata: { scope } }),
+      })
+    )
+  })
+
   test("stores the scope in the key's metadata and returns it", async () => {
     fakeDb.queue("query.member.findMany", [membershipOf("org-a")])
     createApiKey.mockResolvedValue({

@@ -4,6 +4,7 @@ import type { Context } from "#context"
 import { errors } from "#errors"
 import {
   ADMIN_KEY_PERMISSIONS,
+  normalizedScope,
   type StoredScope,
   scopeFromMetadata,
 } from "#shared/api-keys/scope"
@@ -61,7 +62,11 @@ async function checkedScope(
       })
     }
   }
-  return { organizations, personal: scope.personal, permissions }
+  return normalizedScope({
+    organizations,
+    personal: scope.personal,
+    permissions,
+  })
 }
 
 function uniqueOrNull<T>(values: T[] | null): T[] | null {

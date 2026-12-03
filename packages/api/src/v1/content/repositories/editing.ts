@@ -6,10 +6,11 @@ import {
   member,
 } from "@nonete/db/schema"
 import { env } from "@nonete/env/server"
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Context } from "#context"
 import { errors } from "#errors"
+import { fullViewer, type Viewer } from "#shared/api-keys/request"
 import { usesApiKey } from "#shared/procedures/session"
 
 // Who may edit a repository's content through the platform. The procedures
@@ -46,6 +47,12 @@ export type EditingFacts = {
   locked: Locked[]
   /** The ids of the repositories shared with the user with edit permission. */
   sharedToEdit: ReadonlySet<string>
+  /**
+   * Whether the user edits their own repositories for being their owner. A key
+   * without personal resources doesn't: it edits them only through a share
+   * that allows it, as another member of that organization would.
+   */
+  ownerEdits: boolean
 }
 
 function parsedUrl(url: string): URL | undefined {
@@ -128,7 +135,7 @@ export function editingProblemOf(
     if (user.role === "admin") return undefined
     return "admins-only"
   }
-  if (repository.ownerId === user.id) return undefined
+  if (repository.ownerId === user.id && facts.ownerEdits) return undefined
   if (facts.sharedToEdit.has(repository.id)) return undefined
   return "read-only"
 }
@@ -136,10 +143,11 @@ export function editingProblemOf(
 const repositoryOwner = alias(member, "editing_owner")
 
 /**
- * The repositories `userId` may edit through a share: one with edit
- * permission on an organization where both they and the owner are members.
+ * The repositories `viewer` may edit through a share: one with edit
+ * permission on an organization where both they and the owner are members,
+ * within the organizations the viewer reaches.
  */
-async function sharedToEditBy(userId: string): Promise<ReadonlySet<string>> {
+async function sharedToEditBy(viewer: Viewer): Promise<ReadonlySet<string>> {
   const rows = await db
     .select({ repositoryId: contentRepositoryShare.repositoryId })
     .from(contentRepositoryShare)
@@ -147,7 +155,7 @@ async function sharedToEditBy(userId: string): Promise<ReadonlySet<string>> {
       member,
       and(
         eq(member.organizationId, contentRepositoryShare.organizationId),
-        eq(member.userId, userId)
+        eq(member.userId, viewer.userId)
       )
     )
     .innerJoin(
@@ -164,25 +172,47 @@ async function sharedToEditBy(userId: string): Promise<ReadonlySet<string>> {
         eq(repositoryOwner.userId, contentRepository.ownerId)
       )
     )
-    .where(eq(contentRepositoryShare.canEdit, true))
+    .where(
+      and(
+        eq(contentRepositoryShare.canEdit, true),
+        reachedOrganizations(viewer)
+      )
+    )
   return new Set(rows.map((row) => row.repositoryId))
 }
 
-/** What deciding for `userId` needs, read once for any number of repositories. */
-export async function editingFactsOf(userId: string): Promise<EditingFacts> {
+/** The condition keeping a share to the organizations `viewer` reaches. */
+function reachedOrganizations(viewer: Viewer) {
+  if (viewer.organizations === null) return undefined
+  return inArray(contentRepositoryShare.organizationId, viewer.organizations)
+}
+
+/**
+ * What deciding for `viewer` needs, read once for any number of repositories.
+ * A bare user id reads with no key limiting them.
+ */
+export async function editingFactsOf(
+  viewer: Viewer | string
+): Promise<EditingFacts> {
+  const reader = typeof viewer === "string" ? fullViewer(viewer) : viewer
   const locked = await db.query.contentRepository.findMany({
     where: { mcpEditing: false },
     columns: { url: true, ownerId: true },
   })
-  return { locked, sharedToEdit: await sharedToEditBy(userId) }
+  return {
+    locked,
+    sharedToEdit: await sharedToEditBy(reader),
+    ownerEdits: reader.personal,
+  }
 }
 
 /** `editingProblemOf` for one repository, reading what it needs. */
 export async function editingProblem(
   user: Editor,
-  repository: Editable
+  repository: Editable,
+  viewer: Viewer
 ): Promise<EditingProblem | undefined> {
-  return editingProblemOf(user, repository, await editingFactsOf(user.id))
+  return editingProblemOf(user, repository, await editingFactsOf(viewer))
 }
 
 export const LOCKED_SOURCE_MESSAGE =

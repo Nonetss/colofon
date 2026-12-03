@@ -104,7 +104,7 @@ async function editableRepository(
     sharedWith: sharedRepositoriesOf,
   })
   const row = assertFound(await findRow(slug, audience), NOT_FOUND_MESSAGE)
-  const problem = await editingProblem(user, row)
+  const problem = await editingProblem(user, row, viewerOf(context))
   if (problem !== undefined) {
     throw errors.FORBIDDEN({ message: EDITING_MESSAGES[problem] })
   }

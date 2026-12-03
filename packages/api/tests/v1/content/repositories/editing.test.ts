@@ -39,7 +39,12 @@ const locked = { ...apuntes, mcpEditing: false }
 const platform = contentRepositoryRow({ slug: "manual" })
 
 function facts(overrides: Partial<EditingFacts> = {}): EditingFacts {
-  return { locked: [], sharedToEdit: new Set(), ...overrides }
+  return {
+    locked: [],
+    sharedToEdit: new Set(),
+    ownerEdits: true,
+    ...overrides,
+  }
 }
 
 const owner = { id: "user-id", role: "user" }
@@ -104,6 +109,19 @@ describe("remote keys", () => {
 describe("who may edit", () => {
   test("the owner", () => {
     expect(editingProblemOf(owner, apuntes, facts())).toBeUndefined()
+  })
+
+  test("the owner of a key without personal resources, only through a share that allows it", () => {
+    const key = { ownerEdits: false }
+
+    expect(editingProblemOf(owner, apuntes, facts(key))).toBe("read-only")
+    expect(
+      editingProblemOf(
+        owner,
+        apuntes,
+        facts({ ...key, sharedToEdit: new Set(["repo-apuntes"]) })
+      )
+    ).toBeUndefined()
   })
 
   test("a member with edit permission, and not one without", () => {
@@ -178,6 +196,7 @@ describe("who may edit", () => {
 
     const read = await editingFactsOf("luis")
 
+    expect(read.ownerEdits).toBe(true)
     expect(read.locked).toEqual([locked])
     expect([...read.sharedToEdit]).toEqual(["repo-otro"])
     const [find] = fakeDb.calls("query.contentRepository.findMany")
@@ -188,6 +207,21 @@ describe("who may edit", () => {
     const [select] = fakeDb.calls("select")
     if (!select) throw new Error("no select recorded")
     expect(stepArgs(select, "where")).toHaveLength(1)
+  })
+})
+
+describe("the facts of a key", () => {
+  test("without personal resources the owner doesn't edit for being one", async () => {
+    fakeDb.queue("query.contentRepository.findMany", [])
+    fakeDb.queue("select", [])
+
+    const read = await editingFactsOf({
+      userId: "luis",
+      organizations: ["org-a"],
+      personal: false,
+    })
+
+    expect(read.ownerEdits).toBe(false)
   })
 })
 

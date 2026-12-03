@@ -40,7 +40,7 @@ export function createSharedMethods({ reader, sources }: ContentMethodsDeps) {
         where: { id: { in: [...shared.keys()] } },
         orderBy: { name: "asc" },
       })
-      const facts = await editingFactsOf(userId)
+      const facts = await editingFactsOf(viewer)
       const repositories: SharedRepositoryOutput[] = []
       for (const row of rows) {
         const organization = shared.get(row.id)
@@ -84,7 +84,7 @@ export function createSharedMethods({ reader, sources }: ContentMethodsDeps) {
         REPOSITORY_NOT_FOUND
       )
       if (input.path === row.contentPath) {
-        const facts = await editingFactsOf(userId)
+        const facts = await editingFactsOf(viewer)
         return toSharedRepository(row, organization, userId, facts)
       }
       // The folder is the owner's site and every member's: only one the clone
@@ -110,7 +110,7 @@ export function createSharedMethods({ reader, sources }: ContentMethodsDeps) {
           topics: ["repositories"],
         })
       }
-      const facts = await editingFactsOf(userId)
+      const facts = await editingFactsOf(viewer)
       return toSharedRepository(saved, organization, userId, facts)
     },
   }

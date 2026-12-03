@@ -43,6 +43,14 @@ describe("scopeFromMetadata", () => {
     expect(scopeFromMetadata({ scope: limited })).toEqual(limited)
   })
 
+  test("a key limited to organizations has no personal resources, whatever it stored", () => {
+    const stored = { ...limited, personal: true }
+    expect(scopeFromMetadata({ scope: stored })).toEqual(limited)
+    expect(
+      scopeFromMetadata({ scope: { ...stored, organizations: null } }).personal
+    ).toBe(true)
+  })
+
   test("a scope that can't be read closes the key instead of widening it", () => {
     expect(scopeFromMetadata("{not json")).toEqual(closed)
     expect(

@@ -66,6 +66,15 @@ function closedScope(): StoredScope {
   return { organizations: [], personal: false, permissions: [] }
 }
 
+/**
+ * `scope` with the one rule between its parts applied: a key limited to some
+ * organizations acts as a member of them, so it has no personal resources.
+ */
+export function normalizedScope(scope: StoredScope): StoredScope {
+  if (scope.organizations === null || !scope.personal) return scope
+  return { ...scope, personal: false }
+}
+
 /** Whether `scope` narrows anything its user reaches. */
 export function isLimited(scope: StoredScope): boolean {
   return (
@@ -118,5 +127,5 @@ export function scopeFromMetadata(metadata: unknown): StoredScope {
   if (parsed.data.scope === undefined) return unlimitedScope()
   const scope = storedScopeSchema.safeParse(parsed.data.scope)
   if (!scope.success) return closedScope()
-  return scope.data
+  return normalizedScope(scope.data)
 }
