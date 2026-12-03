@@ -118,27 +118,35 @@ export function storedRepository(
 /**
  * A git repository on disk, reached over `file://`, holding `files` on main:
  * syncs run the real git CLI and stay hermetic. `date` (ISO 8601) dates its
- * commit, now when left out.
+ * commit, now when left out. `push` commits more files on main.
  */
 export async function createContentRemote(
   files: Record<string, string> = CONTENT_SITE,
   date?: string
-): Promise<{ url: string; remove: () => Promise<void> }> {
+): Promise<{
+  url: string
+  push: (files: Record<string, string>) => Promise<void>
+  remove: () => Promise<void>
+}> {
   const base = await mkdtemp(path.join(tmpdir(), "api-content-remote-"))
   const bare = path.join(base, "remote.git")
   const work = path.join(base, "work")
   await git(base, ["init", "--quiet", "--bare", "--initial-branch=main", bare])
   await git(base, ["init", "--quiet", "--initial-branch=main", work])
-  for (const [file, text] of Object.entries(files)) {
-    const target = path.join(work, file)
-    await mkdir(path.dirname(target), { recursive: true })
-    await writeFile(target, text)
+  const commit = async (changed: Record<string, string>) => {
+    for (const [file, text] of Object.entries(changed)) {
+      const target = path.join(work, file)
+      await mkdir(path.dirname(target), { recursive: true })
+      await writeFile(target, text)
+    }
+    await git(work, ["add", "--all"])
+    await git(work, ["commit", "--quiet", "-m", "content"], dateEnv(date))
+    await git(work, ["push", "--quiet", bare, "main"])
   }
-  await git(work, ["add", "--all"])
-  await git(work, ["commit", "--quiet", "-m", "content"], dateEnv(date))
-  await git(work, ["push", "--quiet", bare, "main"])
+  await commit(files)
   return {
     url: `file://${bare}`,
+    push: commit,
     remove: () => rm(base, { recursive: true, force: true }),
   }
 }

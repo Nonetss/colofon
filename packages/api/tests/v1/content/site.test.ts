@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
-import { symlink } from "node:fs/promises"
+import { rename, symlink } from "node:fs/promises"
 import path from "node:path"
 import {
   CONTENT_SITE,
@@ -124,6 +124,102 @@ describe("contentReader.site", () => {
     )
     expect(pageWarnings).toHaveLength(1)
     expect(JSON.stringify(pageWarnings[0])).toContain("diagrams/red.json")
+  })
+})
+
+describe("contentReader.site after a sync", () => {
+  const NEW_PAGE = {
+    "docs/red/vpn.mdx": "---\ntitle: VPN\ndescription: Túnel\n---\n",
+  }
+
+  /** A reader that has synced a remote's repository and read its pages. */
+  async function syncedReader() {
+    const origin = await createContentRemote(CONTENT_SITE)
+    cleanups.push(origin.remove)
+    const repository = storedRepository({ url: origin.url })
+    const context = await readerWith([repository])
+    await context.reader.sync(repository)
+    const first = await context.reader.site("documentacion", "all")
+    return { ...context, origin, repository, first: first?.site }
+  }
+
+  test("the same commit keeps the pages", async () => {
+    const { reader, repository, first } = await syncedReader()
+    await reader.sync(repository)
+    const second = await reader.site("documentacion", "all")
+    expect(first).toBeDefined()
+    expect(second?.site).toBe(first)
+  })
+
+  test("a new commit builds them again", async () => {
+    const { reader, repository, origin } = await syncedReader()
+    await origin.push(NEW_PAGE)
+    await reader.sync(repository)
+    const second = await reader.site("documentacion", "all")
+    expect(second?.site?.pages.has("red/vpn")).toBe(true)
+  })
+
+  test("the first sync after a start drops the pages read from the disk", async () => {
+    const { root, store, repository } = await syncedReader()
+    const restarted = createContentReader({
+      cloneRoot: root.root,
+      repositories: store,
+      resolveSource: (stored) => gitSourceOf(stored, "/nonexistent/hosted"),
+      logger: fakeLogger(),
+    })
+    const before = await restarted.site("documentacion", "all")
+    await restarted.sync(repository)
+    const after = await restarted.site("documentacion", "all")
+    expect(after?.site).not.toBe(before?.site)
+  })
+
+  test("another ref at the same commit builds them again", async () => {
+    const { reader, repository, first } = await syncedReader()
+    await reader.sync({ ...repository, ref: "refs/heads/main" })
+    const second = await reader.site("documentacion", "all")
+    expect(second?.site).not.toBe(first)
+  })
+
+  test("pages left without dates are built again by the next sync", async () => {
+    const { reader, root, repository, origin } = await syncedReader()
+    await origin.push(NEW_PAGE)
+    await reader.sync(repository)
+    const head = path.join(root.root, repository.id, ".git", "HEAD")
+    await rename(head, `${head}.away`)
+    const undated = await reader.site("documentacion", "all")
+    await rename(`${head}.away`, head)
+    expect(undated?.site?.pages.get("red/dns")?.header.editado).toBeNull()
+
+    await reader.sync(repository)
+    const dated = await reader.site("documentacion", "all")
+    expect(dated?.site?.pages.get("red/dns")?.header.editado).not.toBeNull()
+  })
+
+  test("a changed slug gives the new routes", async () => {
+    const { reader, store, repository } = await syncedReader()
+    store.rows[0] = { ...repository, slug: "manual" }
+    const read = await reader.site("manual", "all")
+    const pages = JSON.stringify([...(read?.site?.pages.values() ?? [])])
+    expect(pages).toContain('"/manual/')
+    expect(pages).not.toContain('"/documentacion/')
+  })
+
+  test("a read that started before a sync does not keep its pages", async () => {
+    const { reader, store, repository, origin } = await syncedReader()
+    await origin.push(NEW_PAGE)
+    const find = store.find
+    const gate = Promise.withResolvers<void>()
+    store.find = async (slug, audience) => {
+      store.find = find
+      await gate.promise
+      return find(slug, audience)
+    }
+    const slow = reader.site("documentacion", "all")
+    await reader.sync(repository)
+    gate.resolve()
+    const early = await slow
+    const next = await reader.site("documentacion", "all")
+    expect(next?.site).not.toBe(early?.site)
   })
 })
 

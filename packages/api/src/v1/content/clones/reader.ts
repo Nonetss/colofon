@@ -25,7 +25,8 @@ import { checkUserRemoteWithTrusted } from "#v1/content/git/trusted-hosts"
 // Reads the content repositories' declarations for the content feature. Each
 // repository is a row (looked up through `repositories`, so tests need no
 // database) and a clone in its own folder under `cloneRoot`, which `sync`
-// refreshes. A clone is read in place on every request.
+// refreshes. A clone is read in place on every request; the pages built from
+// it are kept until a sync changes its checkout.
 
 /** What the reader needs from a stored content repository. */
 export type StoredRepository = {
@@ -176,8 +177,8 @@ export type ContentReader = {
   ) => Promise<RepositoryContent | undefined>
   /**
    * The repository with `slug`, its declarations and its pages, read once
-   * per checkout: a successful sync or a removal drops them. `undefined` for
-   * an unknown slug.
+   * per checkout and slug: a sync that changes the checkout (the first one
+   * counts) or a removal drops them. `undefined` for an unknown slug.
    */
   site: (
     slug: string,
@@ -207,6 +208,9 @@ export type ContentReader = {
 
 type RepoSync = { key: string; run: () => Promise<SyncResult> }
 
+/** The pages of a content folder, with the routes of `slug` in them. */
+type CachedSite = { slug: string; built: Promise<Site> }
+
 function keepAsIs(repository: StoredRepository): Promise<StoredRepository> {
   return Promise.resolve(repository)
 }
@@ -221,8 +225,13 @@ export function createContentReader(
   const reportedProblems = new Map<string, string>()
   // One sync per clone folder, replaced when the URL or ref changes.
   const repoSyncs = new Map<string, RepoSync>()
-  // The pages of each clone folder, built on first read after a sync.
-  const sites = new Map<string, Promise<Site>>()
+  // The pages of each content folder, built on first read.
+  const sites = new Map<string, CachedSite>()
+  // The source and commit the last sync left in each clone folder.
+  const checkouts = new Map<string, string>()
+  // A count of the drops of `sites`, and the last one of each clone folder.
+  let drops = 0
+  const droppedAt = new Map<string, number>()
 
   async function content(slug: string, audience: RepositoryAudience) {
     const repository = await repositories.find(slug, audience)
@@ -280,6 +289,8 @@ export function createContentReader(
   }
 
   async function site(slug: string, audience: RepositoryAudience) {
+    // Taken first: a drop from here on makes what this call reads too old.
+    const readFrom = drops
     const repository = await repositories.find(slug, audience)
     if (repository === undefined) return undefined
     const declarations = await declarationsOf(repository)
@@ -288,19 +299,24 @@ export function createContentReader(
     return {
       repository,
       declarations,
-      site: await siteOf(repository, declarations),
+      site: await siteOf(repository, declarations, readFrom),
     }
   }
 
   function siteOf(
     repository: StoredRepository,
-    declarations: ContentDeclarations
+    declarations: ContentDeclarations,
+    readFrom: number
   ): Promise<Site> {
     const key = keyOf(repository)
+    // A read that a drop overtook is answered, but never kept.
+    if (droppedSince(cloneFolder(cloneRoot, repository.id), readFrom)) {
+      return buildSite(repository, declarations, key)
+    }
     const cached = sites.get(key)
-    if (cached !== undefined) return cached
+    if (cached?.slug === repository.slug) return cached.built
     const built = buildSite(repository, declarations, key)
-    sites.set(key, built)
+    sites.set(key, { slug: repository.slug, built })
     // A failed build is not kept, so the next read tries again.
     built.catch(() => sites.delete(key))
     return built
@@ -365,6 +381,8 @@ export function createContentReader(
         },
         "Edit dates could not be read; pages have none"
       )
+      // So the next sync drops these pages even at the same commit.
+      checkouts.delete(cloneFolder(cloneRoot, repository.id))
       return new Map()
     }
   }
@@ -388,13 +406,38 @@ export function createContentReader(
   }
 
   function forgetSites(clone: string) {
+    drops += 1
+    droppedAt.set(clone, drops)
     forgetIn(sites, clone)
+  }
+
+  /** Whether the sites of `clone` were dropped after the drop `count`. */
+  function droppedSince(clone: string, count: number) {
+    const last = droppedAt.get(clone)
+    return last !== undefined && last > count
   }
 
   function forgetCaches(clone: string) {
     forgetIn(lastValid, clone)
     forgetIn(reportedProblems, clone)
-    forgetIn(sites, clone)
+    checkouts.delete(clone)
+    forgetSites(clone)
+  }
+
+  /**
+   * Drops the pages of `clone` unless the sync left it as the previous one
+   * did. After a failed sync, or before the first one, what the folder holds
+   * is unknown, so the next successful sync drops them.
+   */
+  function trackCheckout(clone: string, source: string, result: SyncResult) {
+    if (!result.ok) {
+      checkouts.delete(clone)
+      return
+    }
+    const checkout = JSON.stringify([source, result.commit])
+    if (checkouts.get(clone) === checkout) return
+    checkouts.set(clone, checkout)
+    forgetSites(clone)
   }
 
   /** Runs the sync, after vetting the remote of a user's repository. */
@@ -405,7 +448,10 @@ export function createContentReader(
       const checked = await checkRemote(accessible.repository.url)
       if (!checked.ok) return { ok: false, error: checked.error }
     }
-    return repoSyncFor(accessible.repository).run()
+    const repoSync = repoSyncFor(accessible.repository)
+    const result = await repoSync.run()
+    trackCheckout(cloneFolder(cloneRoot, repository.id), repoSync.key, result)
+    return result
   }
 
   /** `repository` ready to clone, or why its credential can't be used. */
@@ -425,7 +471,6 @@ export function createContentReader(
   async function sync(repository: StoredRepository) {
     const result = await runSync(repository)
     if (result.ok) {
-      forgetSites(cloneFolder(cloneRoot, repository.id))
       logger.info(
         { source: describeRepository(repository), commit: result.commit },
         "Content repository synced"
