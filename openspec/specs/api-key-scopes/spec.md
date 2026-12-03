@@ -9,7 +9,7 @@ Lets any user limit what an API key of theirs reaches: which of their organizati
 
 Every API key SHALL have a scope made of an organization part and a permission part:
 
-- **Organizations**: either `all` (every organization the user belongs to, now or later) or a list of organization ids; plus a `personal` flag saying whether the key reaches the user's own resources.
+- **Organizations**: either `all` (every organization the user belongs to, now or later) or a list of organization ids; plus a `personal` flag saying whether the key reaches the user's own resources. Only a key of `all` organizations MAY have `personal` on: a key limited to a list of organizations SHALL have it off, whatever was asked or stored.
 - **Permissions**: either `all` or a set of permissions from the catalog below.
 
 A key whose organizations are `all`, whose `personal` flag is on and whose permissions are `all` SHALL be an **unlimited** key and behave exactly as an API key did before this capability; any other key SHALL be a **limited** key. A key created before this capability SHALL be unlimited.
@@ -85,6 +85,30 @@ For a request authenticated with a key whose `personal` flag is off, the user's 
 
 - **WHEN** a key with `personal` off and no organizations lists the repositories
 - **THEN** the result SHALL include the site's repositories owned by no user
+
+### Requirement: A limited key acts as a member of its organizations
+
+A key whose organizations are a list SHALL act with what its organizations allow and no more: creating or changing such a key SHALL store `personal` off, and a stored key with a list and `personal` on SHALL be read with it off. A key without personal resources SHALL edit a repository of its user (`content:edit`) only through a share with edit permission to an organization the key reaches, as another member of that organization would, and not for being its owner. A share with edit permission to an organization the key does not reach SHALL NOT allow editing.
+
+#### Scenario: Asking for personal resources on a limited key
+
+- **WHEN** a user creates or updates a key limited to organization A with `personal` on
+- **THEN** the stored key SHALL have `personal` off
+
+#### Scenario: Owner's repository shared read-only
+
+- **WHEN** a key limited to organization A edits a repository its user owns and shares with A without edit permission
+- **THEN** the system SHALL refuse it as `FORBIDDEN`, as it does for a member of A who doesn't own it
+
+#### Scenario: Owner's repository shared with edit permission
+
+- **WHEN** that key edits a repository its user owns and shares with A with edit permission
+- **THEN** the system SHALL allow it
+
+#### Scenario: Edit share outside the scope
+
+- **WHEN** that key edits a repository shared read-only with A and with edit permission only with organization B
+- **THEN** the system SHALL refuse it as `FORBIDDEN`
 
 ### Requirement: Permissions on the documentation MCP
 
