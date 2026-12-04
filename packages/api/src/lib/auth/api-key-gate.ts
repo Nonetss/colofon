@@ -13,7 +13,7 @@ function refusesApiKey(request: Request): boolean {
 /**
  * Guards Better Auth's own routes (`/api/auth/*`). Its API key plugin turns a
  * key into a session those routes take for a sign-in, so an agent holding one
- * could create more keys or invite people into its owner's organizations,
+ * could create more keys or add people to its owner's organizations,
  * past what the procedures keep for the browser. A request with a key is
  * answered `403` unless it only reads its session, which the frontend does to
  * validate the key of an agent reading the documentation.

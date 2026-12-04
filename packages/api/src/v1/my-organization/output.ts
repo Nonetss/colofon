@@ -24,24 +24,11 @@ const memberItem = z.object({
   createdAt: z.string(),
 })
 
-const invitationItem = z.object({
-  id: z.string(),
+const candidate = z.object({
+  id: z.string().describe("The user id"),
+  name: z.string(),
   email: z.string(),
-  role,
-  expiresAt: z.string(),
-  createdAt: z.string(),
-})
-
-const receivedInvitation = z.object({
-  id: z.string(),
-  organization: z.object({
-    id: z.string(),
-    name: z.string(),
-    slug: z.string(),
-  }),
-  role,
-  inviterName: z.string(),
-  expiresAt: z.string(),
+  image: z.string().nullable(),
 })
 
 const done = z.object({ id: z.string(), success: z.boolean() })
@@ -50,26 +37,21 @@ export const myOrganizationOutput = {
   list: z.array(summary),
   get: summary.extend({
     members: z.array(memberItem),
-    canAddMembers: z
-      .boolean()
+    addableRoles: z
+      .array(role)
       .describe(
-        "Whether the caller, as a global admin, may add users directly through organization.addMember"
-      ),
-    invitations: z
-      .array(invitationItem)
-      .describe(
-        "Pending invitations; empty unless the caller is an owner or admin"
+        "The roles the caller may add someone with; empty when they can't add members"
       ),
   }),
   create: summary,
   update: summary,
   delete: done,
   leave: done,
-  invite: invitationItem,
-  cancelInvitation: done,
+  listCandidates: z.object({
+    users: z.array(candidate),
+    nextCursor: z.string().nullable(),
+  }),
+  addMember: memberItem,
   updateMemberRole: memberItem,
   removeMember: done,
-  listInvitations: z.array(receivedInvitation),
-  acceptInvitation: summary,
-  rejectInvitation: done,
 }

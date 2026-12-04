@@ -388,7 +388,7 @@ spacing, and the loading/error/empty cascade.
 - **Data Table (`DataTableView` + `useDataTable` + column definitions).**
   The row-rendering contract for every resource list: admin users,
   sessions, logs, API keys, plugins, organizations (and their member,
-  invitation, role and team sections) and teams. A page supplies TanStack Table column definitions (identity and
+  role and team sections) and teams. A page supplies TanStack Table column definitions (identity and
   status cells come from `DataTableIdentityCell` / `DataTableStatusCell`,
   row actions from `RowActionsMenu`), and the view owns the scroll box,
   sticky header, sorting, resizing, reordering, column visibility (saved
@@ -458,7 +458,7 @@ The typographic heading one level below `PageHero`, for a section inside a page,
 - **Shape:** a `Text` label (`h2` by default, `h3` inside an already-headed block) — no border, no icon, no badge.
 - **Count:** optional `(n)` after the title in sentence-case `tabular-nums`, same muted tone, regular weight — typeset, never badged.
 - **Action:** optional right-aligned control (one small `Button`), `justify-between` on the same row.
-- **Used by:** organization detail sections (miembros, invitaciones, roles, equipos), and the team members sheet.
+- **Used by:** organization detail sections (miembros, roles, equipos), and the team members sheet.
 
 ### Detail Layout (`Detail.astro`)
 

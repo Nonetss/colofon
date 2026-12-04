@@ -22,15 +22,12 @@ const invalidate = [
 export const useMyOrganizationsList = () =>
   useQuery(orpc.v1.myOrganization.list.queryOptions())
 
-export const useReceivedInvitationsList = () =>
-  useQuery(orpc.v1.myOrganization.listInvitations.queryOptions())
-
 function detailInput(id: string | null) {
   if (id === null) return skipToken
   return { id }
 }
 
-/** One organization's members and invitations, read once `id` is set. */
+/** One organization and its members, read once `id` is set. */
 export const useMyOrganization = (id: string | null) =>
   useQuery(orpc.v1.myOrganization.get.queryOptions({ input: detailInput(id) }))
 
@@ -70,24 +67,6 @@ export const useOrganizationLeave = () =>
     invalidate,
   })
 
-export const useOrganizationInvite = () =>
-  useOrpcMutation({
-    mutationFn: (input: MyOrganizationInput<"invite">) =>
-      orpc.v1.myOrganization.invite.call(input),
-    success: "Invitación creada",
-    error: "No se pudo crear la invitación",
-    invalidate,
-  })
-
-export const useInvitationCancel = () =>
-  useOrpcMutation({
-    mutationFn: (input: MyOrganizationInput<"cancelInvitation">) =>
-      orpc.v1.myOrganization.cancelInvitation.call(input),
-    success: "Invitación cancelada",
-    error: "No se pudo cancelar la invitación",
-    invalidate,
-  })
-
 export const useMemberRoleUpdate = () =>
   useOrpcMutation({
     mutationFn: (input: MyOrganizationInput<"updateMemberRole">) =>
@@ -106,31 +85,10 @@ export const useMemberRemove = () =>
     invalidate,
   })
 
-export const useInvitationAccept = () =>
-  useOrpcMutation({
-    mutationFn: (input: MyOrganizationInput<"acceptInvitation">) =>
-      orpc.v1.myOrganization.acceptInvitation.call(input),
-    success: "Te has unido a la organización",
-    error: "No se pudo aceptar la invitación",
-    invalidate,
-  })
-
-export const useInvitationReject = () =>
-  useOrpcMutation({
-    mutationFn: (input: MyOrganizationInput<"rejectInvitation">) =>
-      orpc.v1.myOrganization.rejectInvitation.call(input),
-    success: "Invitación rechazada",
-    error: "No se pudo rechazar la invitación",
-    invalidate,
-  })
-
-type AddMemberInput = Parameters<typeof orpc.v1.organization.addMember.call>[0]
-
-/** A global admin adds a user at once, without an invitation. */
 export const useMemberAdd = () =>
   useOrpcMutation({
-    mutationFn: (input: AddMemberInput) =>
-      orpc.v1.organization.addMember.call(input),
+    mutationFn: (input: MyOrganizationInput<"addMember">) =>
+      orpc.v1.myOrganization.addMember.call(input),
     success: "Miembro añadido",
     error: "No se pudo añadir al miembro",
     invalidate,
@@ -146,32 +104,32 @@ function candidateSearch(search: string): string | undefined {
 }
 
 /**
- * The users a global admin can add, by name and paged for infinite scroll;
- * a search of 2+ characters narrows them by name or email, and the members
- * in `excludeIds` are left out.
+ * The users who can be added to `organizationId`, by name and paged for
+ * infinite scroll; a search of 2+ characters narrows them by name or email.
+ * Nothing is read until `enabled`.
  */
 export function useMemberCandidates(
+  organizationId: string,
   search: string,
-  excludeIds: readonly string[]
+  enabled: boolean
 ) {
   const debouncedSearch = useDebouncedValue(search)
   const query = useInfiniteQuery({
-    ...orpc.v1.adminUser.list.infiniteOptions({
+    ...orpc.v1.myOrganization.listCandidates.infiniteOptions({
       input: (cursor: string | null) => ({
+        organizationId,
         search: candidateSearch(debouncedSearch),
-        sort: "name",
-        order: "asc",
         limit: CANDIDATES_PAGE_SIZE,
         cursor,
       }),
       initialPageParam: null,
       getNextPageParam: (lastPage) => lastPage.nextCursor,
     }),
+    enabled,
     placeholderData: keepPreviousData,
   })
-  const loaded = query.data?.pages.flatMap((page) => page.users) ?? []
   return {
-    users: loaded.filter((user) => !excludeIds.includes(user.id)),
+    users: query.data?.pages.flatMap((page) => page.users) ?? [],
     isPending: query.isPending,
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,

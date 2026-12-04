@@ -14,13 +14,11 @@ import {
   teamRow,
   userRow,
 } from "@nonete/db/testing"
-import { userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { expectErrorCode } from "#tests/fixtures/errors"
 import { organizationHandler } from "#v1/organization/handler"
 
 const ORG = "org-1"
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
 beforeEach(() => fakeDb.reset())
 
@@ -72,22 +70,6 @@ describe("organization roles", () => {
         input: { organizationId: ORG, userId: "user-1", role: "auditor" },
       }),
       "CONFLICT"
-    )
-  })
-
-  test("createInvitation rejects an unknown role", async () => {
-    fakeDb.queue("query.organizationRole.findFirst", undefined)
-
-    await expectErrorCode(
-      organizationHandler.createInvitation({
-        context: userContext(),
-        input: {
-          organizationId: ORG,
-          email: "new@example.com",
-          role: "wizard",
-        },
-      }),
-      "BAD_REQUEST"
     )
   })
 })
@@ -142,41 +124,6 @@ describe("organization lookups", () => {
       organizationHandler.updateTeam({ input: { id: "missing", name: "X" } }),
       "NOT_FOUND"
     )
-  })
-})
-
-describe("organization invitations", () => {
-  test("createInvitation records the inviter and a one-week expiry", async () => {
-    setSystemTime(NOW)
-    const expiresAt = new Date(NOW.getTime() + WEEK_MS)
-    fakeDb.queue("insert", [
-      {
-        id: "inv-1",
-        organizationId: ORG,
-        email: "new@example.com",
-        role: "member",
-        teamId: null,
-        status: "pending",
-        expiresAt,
-        createdAt: NOW,
-        inviterId: "user-id",
-      },
-    ])
-    fakeDb.queue("query.user.findFirst", undefined)
-
-    const invitation = await organizationHandler.createInvitation({
-      context: userContext(),
-      input: { organizationId: ORG, email: "new@example.com", role: "member" },
-    })
-
-    const [insert] = fakeDb.calls("insert")
-    expect(insert && stepArgs(insert, "values")[0]).toMatchObject({
-      inviterId: "user-id",
-      status: "pending",
-      teamId: null,
-      expiresAt,
-    })
-    expect(invitation.expiresAt).toBe(expiresAt.toISOString())
   })
 })
 

@@ -58,7 +58,7 @@ export function SharingField({
         <Text as="p" variant="meta" tone="muted">
           {emptyText}{" "}
           <AppLink href={organizationsPath} className={inlineLinkClass}>
-            Crea una o acepta una invitación
+            Crea una o pide que te añadan
           </AppLink>{" "}
           para compartirlo.
         </Text>

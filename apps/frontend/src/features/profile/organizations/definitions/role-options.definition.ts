@@ -8,6 +8,6 @@ export const ROLE_LABELS = {
 
 export const ROLE_DESCRIPTIONS = {
   owner: "Todo lo del administrador, y renombrar o borrar la organización.",
-  admin: "Invita a personas, cambia roles y quita miembros.",
+  admin: "Añade personas, cambia roles y quita miembros.",
   member: "Lee los repositorios compartidos con la organización.",
 } satisfies Record<OrganizationRole, string>

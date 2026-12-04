@@ -14,12 +14,6 @@ export type MyOrganizationDetail = Awaited<
 
 export type OrganizationMember = MyOrganizationDetail["members"][number]
 
-export type OrganizationInvitation = MyOrganizationDetail["invitations"][number]
-
-export type ReceivedInvitation = Awaited<
-  ReturnType<MyOrganizationClient["listInvitations"]>
->[number]
-
 /** The input of the `myOrganization` procedure `K`. */
 export type MyOrganizationInput<K extends keyof MyOrganizationClient> =
   Parameters<MyOrganizationClient[K]>[0]

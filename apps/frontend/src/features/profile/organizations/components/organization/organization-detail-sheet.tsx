@@ -14,13 +14,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { OrganizationInviteDialog } from "@/features/profile/organizations/components/organization/organization-invite-dialog"
 import { OrganizationMemberAddDialog } from "@/features/profile/organizations/components/organization/organization-member-add-dialog"
 import { RoleSelect } from "@/features/profile/organizations/components/organization/role-select"
 import {
-  invitationColumnLayout,
-  invitationColumns,
-  invitationSortValues,
   MEMBER_ROLE_COLUMN,
   memberColumnLayout,
   memberColumns,
@@ -28,7 +24,6 @@ import {
 } from "@/features/profile/organizations/definitions/organization-detail-columns.definition"
 import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options.definition"
 import {
-  useInvitationCancel,
   useMemberRemove,
   useMemberRoleUpdate,
   useMyOrganization,
@@ -36,11 +31,9 @@ import {
 import {
   assignableRoles,
   canEditMember,
-  canManageMembers,
 } from "@/features/profile/organizations/model/permissions"
 import type {
   MyOrganizationDetail,
-  OrganizationInvitation,
   OrganizationMember,
 } from "@/features/profile/organizations/model/types"
 import { useLocalDataTable } from "@/hooks/data-table/use-data-table"
@@ -76,8 +69,8 @@ function MembersSection({
         title="Miembros"
         count={organization.members.length}
         action={
-          organization.canAddMembers && (
-            <Button size="sm" variant="outline" onClick={onAdd}>
+          organization.addableRoles.length > 0 && (
+            <Button size="sm" onClick={onAdd}>
               <AddUserIcon className="size-4" />
               Añadir miembro
             </Button>
@@ -134,80 +127,18 @@ function MembersSection({
   )
 }
 
-function InvitationsSection({
-  organization,
-  onInvite,
-}: {
-  organization: MyOrganizationDetail
-  onInvite: () => void
-}) {
-  const cancel = useInvitationCancel()
-  const hasInvitations = organization.invitations.length > 0
-  const { table, preferences } = useLocalDataTable({
-    tableId: "profile-organization-invitations",
-    rows: organization.invitations,
-    columns: invitationColumns,
-    layout: invitationColumnLayout,
-    getRowId: (invitation) => invitation.id,
-    sortValues: invitationSortValues,
-  })
-
-  return (
-    <section className="space-y-3">
-      <SectionHeading
-        title="Invitaciones pendientes"
-        count={organization.invitations.length}
-        action={
-          <Button size="sm" onClick={onInvite}>
-            <AddUserIcon className="size-4" />
-            Invitar
-          </Button>
-        }
-      />
-      {!hasInvitations && (
-        <Text as="p" tone="muted">
-          No hay invitaciones pendientes.
-        </Text>
-      )}
-      {hasInvitations && (
-        <DataTableView
-          table={table}
-          label="Invitaciones pendientes"
-          idPrefix="profile-organization-invitations"
-          layout="table"
-          onResetColumns={preferences.reset}
-          renderControl={(invitation: OrganizationInvitation) => (
-            <Hint label="Cancelar invitación">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Cancelar la invitación a ${invitation.email}`}
-                disabled={cancel.isPending}
-                onClick={() => cancel.mutate({ id: invitation.id })}
-              >
-                <DeleteIcon className="size-4" />
-              </Button>
-            </Hint>
-          )}
-        />
-      )}
-    </section>
-  )
-}
-
 interface OrganizationDetailSheetProps {
   organizationId: string | null
   onOpenChange: (open: boolean) => void
 }
 
-/** An organization's members and, for its owners and admins, invitations. */
+/** An organization's members, and adding them for whoever may. */
 export function OrganizationDetailSheet({
   organizationId,
   onOpenChange,
 }: OrganizationDetailSheetProps) {
   const detail = useMyOrganization(organizationId)
   const removeMember = useMemberRemove()
-  const [inviteOpen, setInviteOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const removeDialog = useTargetConfirmDialog<OrganizationMember>({
     title: "Quitar de la organización",
@@ -226,7 +157,7 @@ export function OrganizationDetailSheet({
     ? "No se pudo cargar la organización"
     : "Cargando organización..."
 
-  /** Both bodies share one slot: the sections once the organization loads. */
+  /** Both bodies share one slot: the members once the organization loads. */
   function renderBody() {
     if (organization === undefined) {
       return (
@@ -242,12 +173,6 @@ export function OrganizationDetailSheet({
           onAdd={() => setAddOpen(true)}
           onRemove={removeDialog.open}
         />
-        {canManageMembers(organization.role) && (
-          <InvitationsSection
-            organization={organization}
-            onInvite={() => setInviteOpen(true)}
-          />
-        )}
       </div>
     )
   }
@@ -274,18 +199,11 @@ export function OrganizationDetailSheet({
       </Sheet>
 
       {organization !== undefined && (
-        <>
-          <OrganizationInviteDialog
-            organization={organization}
-            open={inviteOpen}
-            onOpenChange={setInviteOpen}
-          />
-          <OrganizationMemberAddDialog
-            organization={organization}
-            open={addOpen}
-            onOpenChange={setAddOpen}
-          />
-        </>
+        <OrganizationMemberAddDialog
+          organization={organization}
+          open={addOpen}
+          onOpenChange={setAddOpen}
+        />
       )}
       <ConfirmDialog {...removeDialog.confirmDialogProps} />
     </>

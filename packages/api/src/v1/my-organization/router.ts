@@ -6,7 +6,7 @@ import { myOrganizationOutput } from "#v1/my-organization/output"
 
 const tags = ["Organizations"]
 
-// Only from a browser session: joining, inviting and sharing widen who reads
+// Only from a browser session: adding members and sharing widen who reads
 // a user's documentation, which an agent holding an API key must not do.
 export const myOrganizationRouter = {
   list: sessionProcedure
@@ -27,7 +27,7 @@ export const myOrganizationRouter = {
       openapi({
         summary: "Get one of the caller's organizations",
         description:
-          "Gets an organization the caller belongs to, with its members and, for its owners and admins, its pending invitations. NOT_FOUND when the caller is not a member. Only from a browser session.",
+          "Gets an organization the caller belongs to, with its members and the roles the caller may add someone with. NOT_FOUND when the caller is not a member. Only from a browser session.",
         tags,
         method: "GET",
       })
@@ -76,7 +76,7 @@ export const myOrganizationRouter = {
       openapi({
         summary: "Delete an organization",
         description:
-          "Deletes an organization with its members, invitations and repository shares. Owners only. Only from a browser session.",
+          "Deletes an organization with its members and repository shares. Owners only. Only from a browser session.",
         tags,
         method: "DELETE",
       })
@@ -103,37 +103,37 @@ export const myOrganizationRouter = {
       myOrganizationHandler.leave({ context, input })
     ),
 
-  invite: sessionProcedure
+  listCandidates: sessionProcedure
     .meta(
       openapi({
-        summary: "Invite someone to an organization",
+        summary: "List who can be added to an organization",
         description:
-          "Stores a pending invitation for an email with a role, without sending anything. Owners and admins; only owners invite as owner. CONFLICT when that email is a member or already invited. Only from a browser session.",
+          "Cursor-paginated list, by name, of the users who aren't members of the organization, optionally filtered by a name-or-email search. Owners, admins and global admins. Only from a browser session.",
+        tags,
+        method: "GET",
+      })
+    )
+    .input(myOrganizationInput.listCandidates)
+    .output(myOrganizationOutput.listCandidates)
+    .handler(({ context, input }) =>
+      myOrganizationHandler.listCandidates({ context, input })
+    ),
+
+  addMember: sessionProcedure
+    .meta(
+      openapi({
+        summary: "Add a member",
+        description:
+          "Adds an existing user to an organization at once, with a role. Owners and admins; only owners and global admins add an owner. CONFLICT when they are already a member. Only from a browser session.",
         tags,
         method: "POST",
         successStatus: 201,
       })
     )
-    .input(myOrganizationInput.invite)
-    .output(myOrganizationOutput.invite)
+    .input(myOrganizationInput.addMember)
+    .output(myOrganizationOutput.addMember)
     .handler(({ context, input }) =>
-      myOrganizationHandler.invite({ context, input })
-    ),
-
-  cancelInvitation: sessionProcedure
-    .meta(
-      openapi({
-        summary: "Cancel an invitation",
-        description:
-          "Cancels a pending invitation of an organization the caller manages. Owners and admins. Only from a browser session.",
-        tags,
-        method: "POST",
-      })
-    )
-    .input(myOrganizationInput.cancelInvitation)
-    .output(myOrganizationOutput.cancelInvitation)
-    .handler(({ context, input }) =>
-      myOrganizationHandler.cancelInvitation({ context, input })
+      myOrganizationHandler.addMember({ context, input })
     ),
 
   updateMemberRole: sessionProcedure
@@ -166,52 +166,5 @@ export const myOrganizationRouter = {
     .output(myOrganizationOutput.removeMember)
     .handler(({ context, input }) =>
       myOrganizationHandler.removeMember({ context, input })
-    ),
-
-  listInvitations: sessionProcedure
-    .meta(
-      openapi({
-        summary: "List the caller's invitations",
-        description:
-          "Lists the pending, unexpired invitations addressed to the caller's email. Only from a browser session.",
-        tags,
-        method: "GET",
-      })
-    )
-    .output(myOrganizationOutput.listInvitations)
-    .handler(({ context }) =>
-      myOrganizationHandler.listInvitations({ context })
-    ),
-
-  acceptInvitation: sessionProcedure
-    .meta(
-      openapi({
-        summary: "Accept an invitation",
-        description:
-          "Joins the organization of an invitation addressed to the caller, with its role. NOT_FOUND when it is someone else's, expired or not pending. Only from a browser session.",
-        tags,
-        method: "POST",
-      })
-    )
-    .input(myOrganizationInput.acceptInvitation)
-    .output(myOrganizationOutput.acceptInvitation)
-    .handler(({ context, input }) =>
-      myOrganizationHandler.acceptInvitation({ context, input })
-    ),
-
-  rejectInvitation: sessionProcedure
-    .meta(
-      openapi({
-        summary: "Decline an invitation",
-        description:
-          "Declines an invitation addressed to the caller. NOT_FOUND when it is someone else's, expired or not pending. Only from a browser session.",
-        tags,
-        method: "POST",
-      })
-    )
-    .input(myOrganizationInput.rejectInvitation)
-    .output(myOrganizationOutput.rejectInvitation)
-    .handler(({ context, input }) =>
-      myOrganizationHandler.rejectInvitation({ context, input })
     ),
 }

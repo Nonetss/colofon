@@ -23,7 +23,7 @@ export const organizationRouter = {
       openapi({
         summary: "Get an organization",
         description:
-          "Gets an organization by id together with its members, teams, pending invitations, and custom roles.",
+          "Gets an organization by id together with its members, teams and custom roles.",
         tags: ["Admin - Organizations", "Admin"],
         method: "GET",
       })
@@ -66,7 +66,7 @@ export const organizationRouter = {
       openapi({
         summary: "Delete an organization",
         description:
-          "Permanently deletes the organization identified by id, along with its members, teams, invitations and custom roles.",
+          "Permanently deletes the organization identified by id, along with its members, teams and custom roles.",
         tags: ["Admin - Organizations", "Admin"],
         method: "DELETE",
       })
@@ -131,51 +131,6 @@ export const organizationRouter = {
     .input(organizationInput.removeMember)
     .output(organizationOutput.removeMember)
     .handler(({ input }) => organizationHandler.removeMember({ input })),
-
-  listInvitations: adminSessionProcedure
-    .meta(
-      openapi({
-        summary: "List invitations for an organization",
-        description:
-          "Returns every invitation (pending, accepted, rejected and canceled) recorded for the given organization, newest first.",
-        tags: ["Admin - Organizations", "Admin"],
-        method: "GET",
-      })
-    )
-    .input(organizationInput.listInvitations)
-    .output(organizationOutput.invitations)
-    .handler(({ input }) => organizationHandler.listInvitations({ input })),
-
-  createInvitation: adminSessionProcedure
-    .meta(
-      openapi({
-        summary: "Invite a user to an organization",
-        description:
-          "Creates a pending invitation for the given email with the given built-in or custom role, optionally scoped to a team. The invitation expires after 7 days and the calling user is recorded as the inviter. No email or other notification is sent — delivery is the admin's responsibility outside the system.",
-        tags: ["Admin - Organizations", "Admin"],
-        method: "POST",
-        successStatus: 201,
-      })
-    )
-    .input(organizationInput.createInvitation)
-    .output(organizationOutput.invitation)
-    .handler(({ context, input }) =>
-      organizationHandler.createInvitation({ context, input })
-    ),
-
-  cancelInvitation: adminSessionProcedure
-    .meta(
-      openapi({
-        summary: "Cancel a pending invitation",
-        description:
-          "Marks an existing pending invitation as `canceled` by id. The invitation row is preserved; only its status changes.",
-        tags: ["Admin - Organizations", "Admin"],
-        method: "DELETE",
-      })
-    )
-    .input(organizationInput.cancelInvitation)
-    .output(organizationOutput.cancelInvitation)
-    .handler(({ input }) => organizationHandler.cancelInvitation({ input })),
 
   listTeams: adminSessionProcedure
     .meta(

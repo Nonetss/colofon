@@ -1,28 +1,24 @@
 import { roles } from "@nonete/auth/permissions"
 import { db } from "@nonete/db"
 import {
-  invitation,
   member,
   organization,
   organizationRole,
   team,
   teamMember,
 } from "@nonete/db/schema/auth"
-import { logger } from "@nonete/logger"
 import { and, eq } from "drizzle-orm"
 import type { z } from "zod"
 
-import type { Context } from "#context"
 import { errors } from "#errors"
 import { likePattern } from "#shared/lists/search"
-import { INVITATION_TTL_MS } from "#shared/organizations/rules"
 import { toIso } from "#shared/procedures/dates"
 import { assertFound } from "#shared/procedures/not-found"
 import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
 import type { LiveTopic } from "#v1/live/output"
 import type { organizationInput } from "#v1/organization/input"
 
-/** What a change to an organization itself, its roles or invitations touches. */
+/** What a change to an organization itself or its roles touches. */
 const ORGANIZATION_TOPICS: LiveTopic[] = ["organizations"]
 
 /** A change of membership also changes what the members can use. */
@@ -37,23 +33,6 @@ const MEMBERSHIP_TOPICS: LiveTopic[] = [
 
 function organizationTarget(id: string): LiveTarget {
   return { kind: "organization", id }
-}
-
-/**
- * The account invited at `email`, told of the invitation too; none when it
- * has no account or the lookup fails, which must not fail the change.
- */
-async function inviteeIds(email: string): Promise<string[]> {
-  try {
-    const row = await db.query.user.findFirst({
-      where: { email: email.toLowerCase() },
-    })
-    if (row === undefined) return []
-    return [row.id]
-  } catch (error) {
-    logger.warn({ err: error }, "live invitee lookup failed")
-    return []
-  }
 }
 
 async function assertAssignableRole(organizationId: string, role: string) {
@@ -177,7 +156,6 @@ export const organizationHandler = {
         with: {
           members: { with: { user: true } },
           teams: { with: { teamMembers: true } },
-          invitations: true,
           roles: true,
         },
       })
@@ -208,16 +186,6 @@ export const organizationHandler = {
         organizationId: t.organizationId,
         memberCount: t.teamMembers.length,
         createdAt: toIso(t.createdAt),
-      })),
-      invitations: row.invitations.map((i) => ({
-        id: i.id,
-        email: i.email,
-        role: i.role,
-        status: i.status,
-        teamId: i.teamId,
-        expiresAt: toIso(i.expiresAt),
-        createdAt: toIso(i.createdAt),
-        inviterId: i.inviterId,
       })),
       roles: row.roles.map(toRoleItem),
     }
@@ -391,89 +359,6 @@ export const organizationHandler = {
       })
     }
     return { id: input.memberId, success: true }
-  },
-
-  listInvitations: async ({
-    input,
-  }: {
-    input: z.infer<typeof organizationInput.listInvitations>
-  }) => {
-    const rows = await db.query.invitation.findMany({
-      where: { organizationId: input.organizationId },
-      orderBy: { createdAt: "desc" },
-    })
-    return rows.map((i) => ({
-      id: i.id,
-      email: i.email,
-      role: i.role,
-      status: i.status,
-      teamId: i.teamId,
-      expiresAt: toIso(i.expiresAt),
-      createdAt: toIso(i.createdAt),
-      inviterId: i.inviterId,
-    }))
-  },
-
-  createInvitation: async ({
-    context,
-    input,
-  }: {
-    context: Context
-    input: z.infer<typeof organizationInput.createInvitation>
-  }) => {
-    if (!context.user) throw errors.UNAUTHORIZED()
-    await assertAssignableRole(input.organizationId, input.role)
-
-    const [row] = await db
-      .insert(invitation)
-      .values({
-        id: crypto.randomUUID(),
-        organizationId: input.organizationId,
-        email: input.email,
-        role: input.role,
-        teamId: input.teamId ?? null,
-        status: "pending",
-        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
-        inviterId: context.user.id,
-      })
-      .returning()
-    if (!row) throw errors.INTERNAL_SERVER_ERROR()
-    liveNotifier().publish({
-      users: await inviteeIds(row.email),
-      targets: [organizationTarget(row.organizationId)],
-      topics: ORGANIZATION_TOPICS,
-    })
-
-    return {
-      id: row.id,
-      email: row.email,
-      role: row.role,
-      status: row.status,
-      teamId: row.teamId,
-      expiresAt: toIso(row.expiresAt),
-      createdAt: toIso(row.createdAt),
-      inviterId: row.inviterId,
-    }
-  },
-
-  cancelInvitation: async ({
-    input,
-  }: {
-    input: z.infer<typeof organizationInput.cancelInvitation>
-  }) => {
-    const [row] = await db
-      .update(invitation)
-      .set({ status: "canceled" })
-      .where(eq(invitation.id, input.id))
-      .returning()
-    if (row) {
-      liveNotifier().publish({
-        users: await inviteeIds(row.email),
-        targets: [organizationTarget(row.organizationId)],
-        topics: ORGANIZATION_TOPICS,
-      })
-    }
-    return { id: input.id, success: true }
   },
 
   listTeams: async ({

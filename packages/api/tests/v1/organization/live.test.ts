@@ -1,12 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test"
-import {
-  invitationRow,
-  memberRow,
-  organizationRow,
-  stepArgs,
-  userRow,
-} from "@nonete/db/testing"
-import { userContext } from "#tests/fixtures/context"
+import { memberRow, organizationRow, userRow } from "@nonete/db/testing"
 import { fakeDb } from "#tests/fixtures/db"
 import { expectErrorCode } from "#tests/fixtures/errors"
 import { liveCalls, resetLive, setLiveAudience } from "#tests/fixtures/live"
@@ -150,67 +143,6 @@ describe("organization.removeMember", () => {
     expect(
       await organizationHandler.removeMember({ input: { memberId: "gone" } })
     ).toEqual({ id: "gone", success: true })
-    expect(liveCalls.published).toEqual([])
-  })
-})
-
-describe("organization invitations", () => {
-  const invitation = invitationRow({ email: "pepe@example.com" })
-
-  test("an invitation reaches the members and the invited account", async () => {
-    fakeDb.queue("insert", [invitation])
-    fakeDb.queue("query.user.findFirst", userRow({ id: "pepe" }))
-
-    await organizationHandler.createInvitation({
-      context: userContext(),
-      input: { organizationId: ORG, email: "pepe@example.com", role: "member" },
-    })
-
-    const [lookup] = fakeDb.calls("query.user.findFirst")
-    if (!lookup) throw new Error("no lookup recorded")
-    expect(stepArgs(lookup, "findFirst")[0]).toEqual({
-      where: { email: "pepe@example.com" },
-    })
-    expect(liveCalls.published).toEqual([
-      { users: ["pepe"], targets: [orgTarget], topics: ["organizations"] },
-    ])
-  })
-
-  test("a refused invitation publishes nothing", async () => {
-    fakeDb.queue("query.organizationRole.findFirst", undefined)
-
-    await expectErrorCode(
-      organizationHandler.createInvitation({
-        context: userContext(),
-        input: {
-          organizationId: ORG,
-          email: "pepe@example.com",
-          role: "wizard",
-        },
-      }),
-      "BAD_REQUEST"
-    )
-    expect(liveCalls.published).toEqual([])
-  })
-
-  test("a cancel reaches the members and the invited account", async () => {
-    fakeDb.queue("update", [{ ...invitation, status: "canceled" }])
-    fakeDb.queue("query.user.findFirst", undefined)
-
-    await organizationHandler.cancelInvitation({
-      input: { id: invitation.id },
-    })
-
-    expect(liveCalls.published).toEqual([
-      { users: [], targets: [orgTarget], topics: ["organizations"] },
-    ])
-  })
-
-  test("cancelling a missing invitation publishes nothing", async () => {
-    fakeDb.queue("update", [])
-
-    await organizationHandler.cancelInvitation({ input: { id: "missing" } })
-
     expect(liveCalls.published).toEqual([])
   })
 })

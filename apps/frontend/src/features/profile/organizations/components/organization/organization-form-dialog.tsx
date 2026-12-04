@@ -28,7 +28,7 @@ export function OrganizationFormDialog({
   const title = isEditing ? "Editar organización" : "Nueva organización"
   const description = isEditing
     ? "Cambia el nombre o el slug de la organización."
-    : "Serás su propietario. Después podrás invitar a otras personas y compartir con ella tus repositorios."
+    : "Serás su propietario. Después podrás añadir a otras personas y compartir con ella tus repositorios."
   const submitLabel = isEditing ? "Guardar" : "Crear organización"
 
   const [name, setName] = useState("")

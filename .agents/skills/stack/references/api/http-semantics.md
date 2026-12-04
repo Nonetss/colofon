@@ -24,7 +24,7 @@ Decide by what the handler does, not by its name:
 | Runs an action that is neither CRUD nor idempotent | `POST` | `cron.runNow` |
 | Sets the whole state of a target the caller identifies: full replacement, or an "ensure it exists" upsert keyed by a natural key | `PUT` | `entityIcon.set` |
 | Changes some fields and leaves the rest untouched | `PATCH` | `cron.update`, `cron.setEnabled`, `comment.update`, `organization.updateMemberRole` |
-| Removes something, including soft deletes, cancellations and membership removals | `DELETE` | `cron.remove` (soft), `organization.cancelInvitation` |
+| Removes something, including soft deletes, cancellations and membership removals | `DELETE` | `cron.remove` (soft), `organization.removeMember` |
 
 Rules behind the table:
 

@@ -35,17 +35,6 @@ const roleItem = z.object({
   createdAt: z.string().describe("When the role was created"),
 })
 
-const invitationItem = z.object({
-  id: z.string().describe("The invitation id"),
-  email: z.string().describe("The invited email"),
-  role: z.string().nullable().describe("The role to assign once accepted"),
-  status: z.string().describe("pending | accepted | rejected | canceled"),
-  teamId: z.string().nullable().describe("Optional team id"),
-  expiresAt: z.string().describe("When the invitation expires"),
-  createdAt: z.string().describe("When the invitation was created"),
-  inviterId: z.string().describe("The user id who sent the invitation"),
-})
-
 const organizationListItem = z.object({
   id: z.string().describe("The organization id"),
   name: z.string().describe("The organization name"),
@@ -73,7 +62,6 @@ const teamSearchItem = z.object({
 const organizationDetail = organizationListItem.extend({
   members: z.array(memberItem),
   teams: z.array(teamItem),
-  invitations: z.array(invitationItem),
   roles: z.array(roleItem),
 })
 
@@ -87,10 +75,6 @@ export const organizationOutput = {
 
   member: memberItem,
   removeMember: z.object({ id: z.string(), success: z.boolean() }),
-
-  invitation: invitationItem,
-  invitations: z.array(invitationItem),
-  cancelInvitation: z.object({ id: z.string(), success: z.boolean() }),
 
   team: teamItem,
   teams: z.array(teamItem),

@@ -252,7 +252,7 @@ const appSurfaceDefinitions: Partial<Record<SurfaceId, SurfaceDefinition>> = {
         title: "Mi perfil · Organizaciones",
         label: "Organizaciones",
         description:
-          "Crea organizaciones e invita a otras personas para compartir con ellas tus repositorios.",
+          "Crea organizaciones y añade a otras personas para compartir con ellas tus repositorios.",
         icon: iconRef("entities", "organization"),
       },
       "profile-notices": {

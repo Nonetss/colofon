@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test"
 import {
-  invitationRow,
   memberRow,
   organizationRow,
   stepArgs,
@@ -26,8 +25,6 @@ import { myOrganizationRouter } from "#v1/my-organization/router"
 const context = userContext()
 const USER_ID = "user-id"
 const ORG_ID = "org-1"
-const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000)
-const YESTERDAY = new Date(Date.now() - 24 * 60 * 60 * 1000)
 
 const ownMember = memberRow({ id: "member-own", userId: USER_ID })
 const ownAdmin = memberRow({ id: "member-own", userId: USER_ID, role: "admin" })
@@ -147,14 +144,9 @@ describe("myOrganization.get", () => {
       { ...ownMember, user: userRow({ id: USER_ID, name: "Yo" }) },
       { ...otherOwner, user: userRow({ id: "ana", name: "Ana" }) },
     ],
-    invitations: [
-      invitationRow({ id: "pending", expiresAt: TOMORROW }),
-      invitationRow({ id: "expired", expiresAt: YESTERDAY }),
-      invitationRow({ id: "done", status: "accepted", expiresAt: TOMORROW }),
-    ],
   }
 
-  test("a member sees the members and no invitations", async () => {
+  test("a member sees the members and can add no one", async () => {
     fakeDb.queue("query.member.findFirst", ownMember)
     fakeDb.queue("query.organization.findFirst", detail)
 
@@ -170,11 +162,10 @@ describe("myOrganization.get", () => {
       ["Ana", "owner", false],
       ["Yo", "member", true],
     ])
-    expect(answer.invitations).toEqual([])
-    expect(answer.canAddMembers).toBe(false)
+    expect(answer.addableRoles).toEqual([])
   })
 
-  test("a global admin may add users directly", async () => {
+  test("a global admin may add anyone with any role", async () => {
     fakeDb.queue("query.member.findFirst", { ...ownMember, userId: "admin-id" })
     fakeDb.queue("query.organization.findFirst", detail)
 
@@ -183,10 +174,10 @@ describe("myOrganization.get", () => {
       input: { id: ORG_ID },
     })
 
-    expect(answer.canAddMembers).toBe(true)
+    expect(answer.addableRoles).toEqual(["owner", "admin", "member"])
   })
 
-  test("an admin sees the pending invitations only", async () => {
+  test("an organization admin adds admins and members", async () => {
     fakeDb.queue("query.member.findFirst", ownAdmin)
     fakeDb.queue("query.organization.findFirst", detail)
 
@@ -195,7 +186,7 @@ describe("myOrganization.get", () => {
       input: { id: ORG_ID },
     })
 
-    expect(answer.invitations.map((each) => each.id)).toEqual(["pending"])
+    expect(answer.addableRoles).toEqual(["admin", "member"])
   })
 })
 
@@ -376,28 +367,29 @@ describe("myOrganization.leave", () => {
   })
 })
 
-describe("myOrganization.invite", () => {
+describe("myOrganization.addMember", () => {
   const input = {
     organizationId: ORG_ID,
-    email: "pablo@example.com",
+    userId: "pablo",
     role: "member" as const,
   }
+  const pablo = userRow({ id: "pablo", name: "Pablo" })
 
-  test("a member can't invite", async () => {
+  test("a member can't add anyone", async () => {
     fakeDb.queue("query.member.findFirst", ownMember)
 
     await expectErrorCode(
-      myOrganizationHandler.invite({ context, input }),
+      myOrganizationHandler.addMember({ context, input }),
       "FORBIDDEN"
     )
     noWrites()
   })
 
-  test("an admin can't invite an owner", async () => {
+  test("an organization admin can't add an owner", async () => {
     fakeDb.queue("query.member.findFirst", ownAdmin)
 
     await expectErrorCode(
-      myOrganizationHandler.invite({
+      myOrganizationHandler.addMember({
         context,
         input: { ...input, role: "owner" },
       }),
@@ -406,75 +398,129 @@ describe("myOrganization.invite", () => {
     noWrites()
   })
 
-  test("someone already in the organization is CONFLICT", async () => {
-    fakeDb.queue("query.member.findFirst", ownAdmin, otherMember)
-    fakeDb.queue("query.user.findFirst", userRow({ id: "luis" }))
+  test("an organization the caller doesn't belong to is NOT_FOUND", async () => {
+    fakeDb.queue("query.member.findFirst", undefined)
 
     await expectErrorCode(
-      myOrganizationHandler.invite({ context, input }),
+      myOrganizationHandler.addMember({ context: adminContext(), input }),
+      "NOT_FOUND"
+    )
+    noWrites()
+  })
+
+  test("an unknown user is NOT_FOUND", async () => {
+    fakeDb.queue("query.member.findFirst", ownAdmin)
+    fakeDb.queue("query.user.findFirst", undefined)
+
+    await expectErrorCode(
+      myOrganizationHandler.addMember({ context, input }),
+      "NOT_FOUND"
+    )
+    noWrites()
+  })
+
+  test("someone already in is CONFLICT", async () => {
+    fakeDb.queue("query.member.findFirst", ownAdmin, otherMember)
+    fakeDb.queue("query.user.findFirst", pablo)
+
+    await expectErrorCode(
+      myOrganizationHandler.addMember({ context, input }),
       "CONFLICT"
     )
     noWrites()
   })
 
-  test("an email with a pending invitation is CONFLICT; an expired one isn't in the way", async () => {
-    fakeDb.queue("query.member.findFirst", ownAdmin)
-    fakeDb.queue("query.user.findFirst", undefined)
-    fakeDb.queue("query.invitation.findMany", [
-      invitationRow({ expiresAt: TOMORROW }),
-    ])
-    await expectErrorCode(
-      myOrganizationHandler.invite({ context, input }),
-      "CONFLICT"
-    )
-    noWrites()
+  test("adds the user at once, with the role", async () => {
+    fakeDb.queue("query.member.findFirst", ownAdmin, undefined)
+    fakeDb.queue("query.user.findFirst", pablo)
+    fakeDb.queue("insert", [memberRow({ id: "member-pablo", userId: "pablo" })])
 
-    fakeDb.queue("query.member.findFirst", ownAdmin)
-    fakeDb.queue("query.user.findFirst", undefined)
-    fakeDb.queue("query.invitation.findMany", [
-      invitationRow({ expiresAt: YESTERDAY }),
-    ])
-    fakeDb.queue("insert", [invitationRow({ expiresAt: TOMORROW })])
-    await myOrganizationHandler.invite({ context, input })
+    const added = await myOrganizationHandler.addMember({ context, input })
+
     expect(firstArg("insert", "values")).toMatchObject({
       organizationId: ORG_ID,
-      email: "pablo@example.com",
+      userId: "pablo",
       role: "member",
-      status: "pending",
-      inviterId: USER_ID,
     })
+    expect([added.name, added.role, added.isCaller]).toEqual([
+      "Pablo",
+      "member",
+      false,
+    ])
   })
 
-  test("the email is stored lowercased", () => {
-    expect(
-      myOrganizationInput.invite.parse({ ...input, email: "Pablo@Example.com" })
-        .email
-    ).toBe("pablo@example.com")
+  test("a global admin who is only a member adds an owner", async () => {
+    fakeDb.queue(
+      "query.member.findFirst",
+      { ...ownMember, userId: "admin-id" },
+      undefined
+    )
+    fakeDb.queue("query.user.findFirst", pablo)
+    fakeDb.queue("insert", [memberRow({ userId: "pablo", role: "owner" })])
+
+    const added = await myOrganizationHandler.addMember({
+      context: adminContext(),
+      input: { ...input, role: "owner" },
+    })
+
+    expect(added.role).toBe("owner")
   })
 })
 
-describe("myOrganization.cancelInvitation", () => {
-  test("a member can't cancel, an admin can", async () => {
-    fakeDb.queue("query.invitation.findFirst", invitationRow())
+describe("myOrganization.listCandidates", () => {
+  const input = myOrganizationInput.listCandidates.parse({
+    organizationId: ORG_ID,
+    limit: 1,
+  })
+  const row = (id: string, name: string) => ({
+    user: userRow({ id, name, email: `${id}@example.com` }),
+    sortValue: name,
+  })
+
+  test("a member can't list who could be added", async () => {
     fakeDb.queue("query.member.findFirst", ownMember)
+
     await expectErrorCode(
-      myOrganizationHandler.cancelInvitation({
-        context,
-        input: { id: "invitation-1" },
-      }),
+      myOrganizationHandler.listCandidates({ context, input }),
       "FORBIDDEN"
     )
-    noWrites()
+    expect(fakeDb.calls("select")).toEqual([])
+  })
 
-    fakeDb.queue("query.invitation.findFirst", invitationRow())
+  test("answers a page by name with what identifies each user", async () => {
     fakeDb.queue("query.member.findFirst", ownAdmin)
-    fakeDb.queue("update", undefined)
-    fakeDb.queue("query.user.findFirst", undefined)
-    await myOrganizationHandler.cancelInvitation({
+    fakeDb.queue("select", [row("ana", "Ana"), row("luis", "Luis")])
+
+    const answer = await myOrganizationHandler.listCandidates({
       context,
-      input: { id: "invitation-1" },
+      input,
     })
-    expect(firstArg("update", "set")).toEqual({ status: "canceled" })
+
+    expect(answer.users).toEqual([
+      { id: "ana", name: "Ana", email: "ana@example.com", image: null },
+    ])
+    expect(answer.nextCursor).not.toBeNull()
+  })
+
+  test("the last page has no cursor", async () => {
+    fakeDb.queue("query.member.findFirst", ownOwner)
+    fakeDb.queue("select", [row("ana", "Ana")])
+
+    const answer = await myOrganizationHandler.listCandidates({
+      context,
+      input,
+    })
+
+    expect(answer.nextCursor).toBeNull()
+  })
+
+  test("a search of one character is refused", () => {
+    expect(
+      myOrganizationInput.listCandidates.safeParse({
+        organizationId: ORG_ID,
+        search: "a",
+      }).success
+    ).toBe(false)
   })
 })
 
@@ -579,114 +625,5 @@ describe("myOrganization.removeMember", () => {
 
     expect(fakeDb.calls("transaction")).toHaveLength(1)
     expect(fakeDb.calls("delete")).toHaveLength(7)
-  })
-})
-
-describe("invitations addressed to the caller", () => {
-  test("lists the pending, unexpired ones", async () => {
-    fakeDb.queue("query.invitation.findMany", [
-      {
-        ...invitationRow({ id: "fresh", expiresAt: TOMORROW }),
-        organization: organizationRow({ name: "Equipo docs" }),
-        inviter: userRow({ name: "Ana" }),
-      },
-      {
-        ...invitationRow({ id: "old", expiresAt: YESTERDAY }),
-        organization: organizationRow(),
-        inviter: userRow(),
-      },
-    ])
-
-    const list = await myOrganizationHandler.listInvitations({ context })
-
-    expect(list).toEqual([
-      {
-        id: "fresh",
-        organization: { id: ORG_ID, name: "Equipo docs", slug: "acme" },
-        role: "member",
-        inviterName: "Ana",
-        expiresAt: TOMORROW.toISOString(),
-      },
-    ])
-    const [find] = fakeDb.calls("query.invitation.findMany")
-    if (!find) throw new Error("no query recorded")
-    expect(stepArgs(find, "findMany")[0]).toMatchObject({
-      where: { email: "user@example.com", status: "pending" },
-    })
-  })
-
-  test("someone else's, expired or answered invitation is NOT_FOUND", async () => {
-    for (const row of [
-      invitationRow({ email: "pablo@example.com", expiresAt: TOMORROW }),
-      invitationRow({ email: "user@example.com", expiresAt: YESTERDAY }),
-      invitationRow({
-        email: "user@example.com",
-        status: "canceled",
-        expiresAt: TOMORROW,
-      }),
-    ]) {
-      fakeDb.queue("query.invitation.findFirst", row)
-      await expectErrorCode(
-        myOrganizationHandler.acceptInvitation({
-          context,
-          input: { id: row.id },
-        }),
-        "NOT_FOUND"
-      )
-    }
-    fakeDb.queue("query.invitation.findFirst", undefined)
-    await expectErrorCode(
-      myOrganizationHandler.rejectInvitation({
-        context,
-        input: { id: "nada" },
-      }),
-      "NOT_FOUND"
-    )
-    noWrites()
-  })
-
-  test("accepting joins with the invitation's role and marks it accepted", async () => {
-    const mine = invitationRow({
-      email: "USER@example.com",
-      role: "admin",
-      expiresAt: TOMORROW,
-    })
-    fakeDb.queue("query.invitation.findFirst", mine)
-    fakeDb.queue("query.member.findFirst", undefined)
-    fakeDb.queue("insert", undefined)
-    fakeDb.queue("update", undefined)
-    fakeDb.queue("query.organization.findFirst", {
-      ...organizationRow(),
-      members: [otherOwner, ownAdmin],
-    })
-
-    const joined = await myOrganizationHandler.acceptInvitation({
-      context,
-      input: { id: mine.id },
-    })
-
-    expect(firstArg("insert", "values")).toMatchObject({
-      organizationId: ORG_ID,
-      userId: USER_ID,
-      role: "admin",
-    })
-    expect(firstArg("update", "set")).toEqual({ status: "accepted" })
-    expect(joined).toMatchObject({ id: ORG_ID, role: "admin", memberCount: 2 })
-  })
-
-  test("declining marks it rejected", async () => {
-    const mine = invitationRow({
-      email: "user@example.com",
-      expiresAt: TOMORROW,
-    })
-    fakeDb.queue("query.invitation.findFirst", mine)
-    fakeDb.queue("update", undefined)
-
-    await myOrganizationHandler.rejectInvitation({
-      context,
-      input: { id: mine.id },
-    })
-
-    expect(firstArg("update", "set")).toEqual({ status: "rejected" })
   })
 })

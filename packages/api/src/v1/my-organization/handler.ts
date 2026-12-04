@@ -2,8 +2,6 @@ import { db } from "@nonete/db"
 import {
   contentRepository,
   contentRepositoryShare,
-  type Invitation,
-  invitation,
   type Member,
   mcpServer,
   mcpServerShare,
@@ -17,14 +15,17 @@ import {
   sshCredentialShare,
   sshServerGroup,
   sshServerGroupShare,
+  user,
 } from "@nonete/db/schema"
-import { logger } from "@nonete/logger"
-import { and, eq, inArray } from "drizzle-orm"
+import { and, eq, ilike, inArray, notInArray, or, type SQL } from "drizzle-orm"
 import type { z } from "zod"
 
 import type { Context } from "#context"
 import { errors } from "#errors"
-import { INVITATION_TTL_MS, ROLE_NAMES } from "#shared/organizations/rules"
+import { paginate, sortedCursor } from "#shared/lists/pagination"
+import { likePattern } from "#shared/lists/search"
+import { cursorFor, sortedKeyset } from "#shared/lists/sorted-keyset"
+import { ROLE_NAMES } from "#shared/organizations/rules"
 import { toIso } from "#shared/procedures/dates"
 import { assertFound } from "#shared/procedures/not-found"
 import { type LiveTarget, liveNotifier } from "#v1/live/notifier/notifier"
@@ -35,24 +36,24 @@ import type { myOrganizationOutput } from "#v1/my-organization/output"
 // The organizations a signed-in user belongs to, as they run them from
 // their profile. Every procedure acts only where the caller is a member;
 // any other organization is NOT_FOUND, for admins too (they have the admin
-// feature). Owners and admins manage members and invitations; only owners
-// change the organization itself, grant or revoke `owner` and remove an
-// owner, and an organization always keeps one owner.
+// feature). Owners and admins add existing users at once and manage members;
+// only owners change the organization itself, grant or revoke `owner` and
+// remove an owner, and an organization always keeps one owner. A global admin
+// adds members, with any role, to any organization they belong to.
 
 const NOT_FOUND_MESSAGE = "Organización no encontrada"
 const MEMBER_NOT_FOUND = "Miembro no encontrado"
-const INVITATION_NOT_FOUND = "Invitación no encontrada"
+const USER_NOT_FOUND = "Usuario no encontrado"
 const FORBIDDEN_MESSAGE = "Tu rol en la organización no permite hacerlo"
 
 export type OrganizationRole = (typeof ROLE_NAMES)[number]
 
 type Summary = z.infer<typeof myOrganizationOutput.create>
 type MemberItem = z.infer<typeof myOrganizationOutput.updateMemberRole>
-type InvitationItem = z.infer<typeof myOrganizationOutput.invite>
 
 type User = NonNullable<Context["user"]>
 
-/** What a change to an organization itself, its roles or invitations touches. */
+/** What a change to an organization itself or its roles touches. */
 const ORGANIZATION_TOPICS: LiveTopic[] = ["organizations"]
 
 /** A change of membership also changes what the members can use. */
@@ -70,23 +71,6 @@ function organizationTarget(id: string): LiveTarget {
 }
 
 /**
- * The account invited at `email`, told of the invitation too; none when it
- * has no account or the lookup fails, which must not fail the change.
- */
-async function inviteeIds(email: string): Promise<string[]> {
-  try {
-    const row = await db.query.user.findFirst({
-      where: { email: email.toLowerCase() },
-    })
-    if (row === undefined) return []
-    return [row.id]
-  } catch (error) {
-    logger.warn({ err: error }, "live invitee lookup failed")
-    return []
-  }
-}
-
-/**
  * The most powerful built-in role in a stored role, which may hold several
  * separated by commas; a custom role counts as `member`.
  */
@@ -99,7 +83,7 @@ export function roleOf(stored: string | null): OrganizationRole {
   return "member"
 }
 
-/** Whether `role` invites, cancels invitations, changes roles and removes. */
+/** Whether `role` adds members, changes their roles and removes them. */
 export function canManageMembers(role: OrganizationRole): boolean {
   return role === "owner" || role === "admin"
 }
@@ -130,6 +114,26 @@ function requireManager(own: Member) {
 
 function requireOwner(own: Member) {
   if (roleOf(own.role) !== "owner") throw forbidden()
+}
+
+/**
+ * The roles `caller`, whose membership is `own`, may add someone with: every
+ * one for an owner or a global admin, all but `owner` for an organization
+ * admin, none for anyone else.
+ */
+function addableRoles(caller: User, own: Member): OrganizationRole[] {
+  if (caller.role === "admin") return [...ROLE_NAMES]
+  const role = roleOf(own.role)
+  if (role === "owner") return [...ROLE_NAMES]
+  if (role === "admin") return ["admin", "member"]
+  return []
+}
+
+/** Name or email containing the term, ignoring case. */
+function userSearch(search: string | undefined): SQL | undefined {
+  if (search === undefined) return undefined
+  const pattern = likePattern(search)
+  return or(ilike(user.name, pattern), ilike(user.email, pattern))
 }
 
 /** CONFLICT when removing or demoting `target` would leave no owner. */
@@ -264,20 +268,6 @@ async function removeMembership(target: Member) {
   })
 }
 
-function isPending(row: Invitation, now: Date): boolean {
-  return row.status === "pending" && row.expiresAt > now
-}
-
-function toInvitationItem(row: Invitation): InvitationItem {
-  return {
-    id: row.id,
-    email: row.email,
-    role: roleOf(row.role),
-    expiresAt: toIso(row.expiresAt),
-    createdAt: toIso(row.createdAt),
-  }
-}
-
 type MemberUser = { name: string; email: string; image: string | null }
 
 function toMemberItem(
@@ -318,21 +308,17 @@ async function summaryOf(
   }
 }
 
-/** A pending invitation addressed to `user`; NOT_FOUND otherwise. */
-async function invitationFor(id: string, user: User): Promise<Invitation> {
-  const row = await db.query.invitation.findFirst({ where: { id } })
-  if (
-    row === undefined ||
-    row.email.toLowerCase() !== user.email.toLowerCase() ||
-    !isPending(row, new Date())
-  )
-    throw errors.NOT_FOUND({ message: INVITATION_NOT_FOUND })
-  return row
-}
-
-function inviterNameOf(inviter: { name: string } | null): string {
-  if (inviter === null) return ""
-  return inviter.name
+function nextCandidatesCursor(
+  hasMore: boolean,
+  lastRow: { user: { id: string }; sortValue: string | null } | undefined
+): string | null {
+  if (!hasMore || !lastRow) return null
+  return sortedCursor.encode({
+    k: "name",
+    o: "asc",
+    p: lastRow.sortValue,
+    t: [lastRow.user.id],
+  })
 }
 
 export const myOrganizationHandler = {
@@ -374,22 +360,15 @@ export const myOrganizationHandler = {
     const row = assertFound(
       await db.query.organization.findFirst({
         where: { id: input.id },
-        with: { members: { with: { user: true } }, invitations: true },
+        with: { members: { with: { user: true } } },
       }),
       NOT_FOUND_MESSAGE
     )
     const role = roleOf(own.role)
-    const now = new Date()
     const members: MemberItem[] = []
     for (const each of row.members) {
       if (each.user !== null)
         members.push(toMemberItem(each, each.user, callerId))
-    }
-    const invitations: InvitationItem[] = []
-    if (canManageMembers(role)) {
-      for (const each of row.invitations) {
-        if (isPending(each, now)) invitations.push(toInvitationItem(each))
-      }
     }
     return {
       id: row.id,
@@ -399,9 +378,7 @@ export const myOrganizationHandler = {
       memberCount: row.members.length,
       createdAt: toIso(row.createdAt),
       members: members.toSorted((a, b) => a.name.localeCompare(b.name, "es")),
-      // Global admins skip invitations: the admin feature adds users at once.
-      canAddMembers: caller.role === "admin",
-      invitations,
+      addableRoles: addableRoles(caller, own),
     }
   },
 
@@ -505,86 +482,89 @@ export const myOrganizationHandler = {
     return { id: input.id, success: true }
   },
 
-  async invite({
+  async listCandidates({
     context,
     input,
   }: {
     context: Context
-    input: z.infer<typeof myOrganizationInput.invite>
-  }): Promise<z.infer<typeof myOrganizationOutput.invite>> {
+    input: z.infer<typeof myOrganizationInput.listCandidates>
+  }): Promise<z.infer<typeof myOrganizationOutput.listCandidates>> {
     const caller = callerOf(context)
     const own = await membershipOf(input.organizationId, caller.id)
-    requireManager(own)
-    if (input.role === "owner") requireOwner(own)
-    const invitee = await db.query.user.findFirst({
-      where: { email: input.email },
+    if (addableRoles(caller, own).length === 0) throw forbidden()
+    const cursor = cursorFor(input.cursor, "name", "asc", 1)
+    const keyset = sortedKeyset({
+      primary: user.name,
+      order: "asc",
+      tiebreak: [user.id],
     })
-    if (invitee !== undefined) {
-      const already = await db.query.member.findFirst({
-        where: { organizationId: input.organizationId, userId: invitee.id },
-      })
-      if (already !== undefined)
-        throw errors.CONFLICT({
-          message: "Esa persona ya es miembro de la organización",
-        })
+    const members = db
+      .select({ userId: member.userId })
+      .from(member)
+      .where(eq(member.organizationId, input.organizationId))
+    const rows = await db
+      .select({ user, sortValue: keyset.sortValue })
+      .from(user)
+      .where(
+        and(
+          notInArray(user.id, members),
+          userSearch(input.search),
+          keyset.after(cursor)
+        )
+      )
+      .orderBy(...keyset.orderBy)
+      .limit(input.limit + 1)
+    const { page, hasMore, lastRow } = paginate(rows, input.limit)
+    return {
+      users: page.map(({ user: row }) => ({
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        image: row.image,
+      })),
+      nextCursor: nextCandidatesCursor(hasMore, lastRow),
     }
-    const now = new Date()
-    const sent = await db.query.invitation.findMany({
-      where: { organizationId: input.organizationId, email: input.email },
+  },
+
+  async addMember({
+    context,
+    input,
+  }: {
+    context: Context
+    input: z.infer<typeof myOrganizationInput.addMember>
+  }): Promise<z.infer<typeof myOrganizationOutput.addMember>> {
+    const caller = callerOf(context)
+    const own = await membershipOf(input.organizationId, caller.id)
+    if (!addableRoles(caller, own).includes(input.role)) throw forbidden()
+    const person = assertFound(
+      await db.query.user.findFirst({ where: { id: input.userId } }),
+      USER_NOT_FOUND
+    )
+    const already = await db.query.member.findFirst({
+      where: { organizationId: input.organizationId, userId: person.id },
     })
-    if (sent.some((row) => isPending(row, now)))
+    if (already !== undefined)
       throw errors.CONFLICT({
-        message: "Ya hay una invitación pendiente para ese email",
+        message: "Esa persona ya es miembro de la organización",
       })
     const [row] = await db
-      .insert(invitation)
+      .insert(member)
       .values({
         id: crypto.randomUUID(),
         organizationId: input.organizationId,
-        email: input.email,
+        userId: person.id,
         role: input.role,
-        status: "pending",
-        expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
-        createdAt: now,
-        inviterId: caller.id,
+        createdAt: new Date(),
       })
       .returning()
     if (!row) throw errors.INTERNAL_SERVER_ERROR()
-    const invited: string[] = []
-    if (invitee !== undefined) invited.push(invitee.id)
+    // The new member hears of it too: it changes what they can use.
     liveNotifier().publish({
-      users: invited,
+      users: [person.id],
       targets: [organizationTarget(input.organizationId)],
-      topics: ORGANIZATION_TOPICS,
+      topics: MEMBERSHIP_TOPICS,
     })
-    return toInvitationItem(row)
-  },
-
-  async cancelInvitation({
-    context,
-    input,
-  }: {
-    context: Context
-    input: z.infer<typeof myOrganizationInput.cancelInvitation>
-  }): Promise<z.infer<typeof myOrganizationOutput.cancelInvitation>> {
-    const row = assertFound(
-      await db.query.invitation.findFirst({ where: { id: input.id } }),
-      INVITATION_NOT_FOUND
-    )
-    const own = await membershipOf(row.organizationId, callerOf(context).id)
-    requireManager(own)
-    if (row.status !== "pending")
-      throw errors.NOT_FOUND({ message: INVITATION_NOT_FOUND })
-    await db
-      .update(invitation)
-      .set({ status: "canceled" })
-      .where(eq(invitation.id, row.id))
-    liveNotifier().publish({
-      users: await inviteeIds(row.email),
-      targets: [organizationTarget(row.organizationId)],
-      topics: ORGANIZATION_TOPICS,
-    })
-    return { id: row.id, success: true }
+    return toMemberItem(row, person, caller.id)
   },
 
   async updateMemberRole({
@@ -644,98 +624,5 @@ export const myOrganizationHandler = {
       topics: MEMBERSHIP_TOPICS,
     })
     return { id: target.id, success: true }
-  },
-
-  async listInvitations({
-    context,
-  }: {
-    context: Context
-  }): Promise<z.infer<typeof myOrganizationOutput.listInvitations>> {
-    const caller = callerOf(context)
-    const rows = await db.query.invitation.findMany({
-      where: { email: caller.email.toLowerCase(), status: "pending" },
-      with: { organization: true, inviter: true },
-      orderBy: { createdAt: "desc" },
-    })
-    const now = new Date()
-    const answer: z.infer<typeof myOrganizationOutput.listInvitations> = []
-    for (const row of rows) {
-      if (!isPending(row, now) || row.organization === null) continue
-      answer.push({
-        id: row.id,
-        organization: {
-          id: row.organization.id,
-          name: row.organization.name,
-          slug: row.organization.slug,
-        },
-        role: roleOf(row.role),
-        inviterName: inviterNameOf(row.inviter),
-        expiresAt: toIso(row.expiresAt),
-      })
-    }
-    return answer
-  },
-
-  async acceptInvitation({
-    context,
-    input,
-  }: {
-    context: Context
-    input: z.infer<typeof myOrganizationInput.acceptInvitation>
-  }): Promise<z.infer<typeof myOrganizationOutput.acceptInvitation>> {
-    const caller = callerOf(context)
-    const row = await invitationFor(input.id, caller)
-    const existing = await db.query.member.findFirst({
-      where: { organizationId: row.organizationId, userId: caller.id },
-    })
-    const role = roleOf(row.role)
-    await db.transaction(async (tx) => {
-      if (existing === undefined) {
-        await tx.insert(member).values({
-          id: crypto.randomUUID(),
-          organizationId: row.organizationId,
-          userId: caller.id,
-          role,
-          createdAt: new Date(),
-        })
-      }
-      await tx
-        .update(invitation)
-        .set({ status: "accepted" })
-        .where(eq(invitation.id, row.id))
-    })
-    // Joining changes what the caller can use; an existing member only
-    // answers the invitation.
-    const topics =
-      existing === undefined ? MEMBERSHIP_TOPICS : ORGANIZATION_TOPICS
-    liveNotifier().publish({
-      users: [caller.id],
-      targets: [organizationTarget(row.organizationId)],
-      topics,
-    })
-    if (existing !== undefined)
-      return summaryOf(row.organizationId, roleOf(existing.role))
-    return summaryOf(row.organizationId, role)
-  },
-
-  async rejectInvitation({
-    context,
-    input,
-  }: {
-    context: Context
-    input: z.infer<typeof myOrganizationInput.rejectInvitation>
-  }): Promise<z.infer<typeof myOrganizationOutput.rejectInvitation>> {
-    const caller = callerOf(context)
-    const row = await invitationFor(input.id, caller)
-    await db
-      .update(invitation)
-      .set({ status: "rejected" })
-      .where(eq(invitation.id, row.id))
-    liveNotifier().publish({
-      users: [caller.id],
-      targets: [organizationTarget(row.organizationId)],
-      topics: ORGANIZATION_TOPICS,
-    })
-    return { id: row.id, success: true }
   },
 }

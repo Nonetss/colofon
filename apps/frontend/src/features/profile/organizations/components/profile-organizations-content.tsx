@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { OrganizationDetailSheet } from "@/features/profile/organizations/components/organization/organization-detail-sheet"
 import { OrganizationFormDialog } from "@/features/profile/organizations/components/organization/organization-form-dialog"
-import { ReceivedInvitations } from "@/features/profile/organizations/components/received-invitations"
 import {
   type MyOrganizationsRowContext,
   ORGANIZATION_DEFAULT_SORT,
@@ -58,7 +57,7 @@ export function ProfileOrganizationsContent() {
   const deleteDialog = useTargetConfirmDialog<MyOrganization>({
     title: "Eliminar organización",
     description: (organization) =>
-      `Se elimina "${organization.name}" con sus miembros e invitaciones, y sus miembros dejan de leer los repositorios compartidos con ella. No se puede deshacer.`,
+      `Se elimina "${organization.name}" con sus miembros, y sus miembros dejan de leer los repositorios compartidos con ella. No se puede deshacer.`,
     confirmLabel: "Eliminar",
     onConfirm: (organization) =>
       deleteOrganization.mutateAsync({ id: organization.id }),
@@ -122,20 +121,17 @@ export function ProfileOrganizationsContent() {
           </Button>
         }
         heroChildren={
-          <div className="space-y-6">
-            <Text
-              as="p"
-              variant="compact"
-              tone="muted"
-              className="border-y py-3 leading-relaxed"
-            >
-              Los miembros de una organización leen los repositorios que sus
-              miembros comparten con ella, desde la página de cada repositorio.
-              Los propietarios y administradores invitan a otras personas, que
-              aceptan la invitación aquí.
-            </Text>
-            <ReceivedInvitations />
-          </div>
+          <Text
+            as="p"
+            variant="compact"
+            tone="muted"
+            className="border-y py-3 leading-relaxed"
+          >
+            Los miembros de una organización leen los repositorios que sus
+            miembros comparten con ella, desde la página de cada repositorio.
+            Los propietarios y administradores añaden a otras personas, que
+            entran directamente.
+          </Text>
         }
         query={{
           data: list.data,
@@ -155,7 +151,7 @@ export function ProfileOrganizationsContent() {
           icon: <OrganizationIcon className="size-6" />,
           title: "Aún no perteneces a ninguna",
           description:
-            "Crea una organización e invita a otras personas para compartir con ellas tus repositorios.",
+            "Crea una organización y añade a otras personas para compartir con ellas tus repositorios.",
           action: (
             <Button onClick={editDialog.openCreate}>Nueva organización</Button>
           ),

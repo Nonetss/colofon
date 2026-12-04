@@ -25,8 +25,6 @@ import { cn } from "@/lib/utils"
 
 const CheckIcon = getIcon("controls", "check")
 
-const ALL_ROLES: OrganizationRole[] = ["owner", "admin", "member"]
-
 interface OrganizationMemberAddDialogProps {
   organization: MyOrganizationDetail
   open: boolean
@@ -38,10 +36,7 @@ function emptyLabelOf(search: string): string {
   return "Ningún usuario coincide"
 }
 
-/**
- * A global admin's shortcut: adds an existing user to the organization at
- * once, with a role, instead of inviting them.
- */
+/** Adds an existing user to the organization at once, with a role. */
 export function OrganizationMemberAddDialog({
   organization,
   open,
@@ -59,10 +54,7 @@ export function OrganizationMemberAddDialog({
     setRole("member")
   }, [open])
 
-  const candidates = useMemberCandidates(
-    search,
-    organization.members.map((member) => member.userId)
-  )
+  const candidates = useMemberCandidates(organization.id, search, open)
   const [listRoot, setListRoot] = useState<HTMLDivElement | null>(null)
   const sentinelRef = useInfiniteScroll(
     listRoot,
@@ -87,7 +79,7 @@ export function OrganizationMemberAddDialog({
       open={open}
       onOpenChange={handleOpenChange}
       title={`Añadir a ${organization.name}`}
-      description="Como administrador de la plataforma, añades a la persona directamente, sin invitación: desde ya lee los repositorios compartidos con la organización."
+      description="La persona entra directamente: desde ya lee los repositorios compartidos con la organización."
       onSubmit={handleSubmit}
       isPending={add.isPending}
       submitDisabled={userId === ""}
@@ -154,7 +146,7 @@ export function OrganizationMemberAddDialog({
           id="add-member-role"
           className="w-full"
           value={role}
-          roles={ALL_ROLES}
+          roles={organization.addableRoles}
           onValueChange={setRole}
         />
       </FormField>

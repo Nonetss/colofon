@@ -60,21 +60,6 @@ export const organizationInput = {
     memberId: z.string().describe("The member id to remove"),
   }),
 
-  listInvitations: z.object({
-    organizationId: z.string().describe("The organization id"),
-  }),
-  createInvitation: z.object({
-    organizationId: z.string().describe("The organization id"),
-    email: z.string().email().describe("The email to invite"),
-    role: assignableRole.describe(
-      "The role to assign once accepted (built-in or custom)"
-    ),
-    teamId: z.string().optional().describe("Optional team id to invite into"),
-  }),
-  cancelInvitation: z.object({
-    id: z.string().describe("The invitation id to cancel"),
-  }),
-
   listTeams: z.object({
     organizationId: z
       .string()

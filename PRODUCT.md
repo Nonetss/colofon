@@ -23,7 +23,7 @@ doc se opera como **consola técnica** corriendo en local o en un servidor propi
 Capacidades confirmadas (todas con spec en `openspec/specs/`):
 
 - **Autenticación** con email/password (y OIDC opcional) vía Better Auth, sesiones, roles (admin) y protección por rol en `/admin`.
-- **Organizaciones, equipos, miembros e invitaciones** vía el plugin `organization` de Better Auth, con control de acceso dinámico.
+- **Organizaciones, equipos y miembros** vía el plugin `organization` de Better Auth, con control de acceso dinámico.
 - **API keys** como método de autenticación machine-to-machine (`@better-auth/api-key`).
 - **Lector de documentación** (`/`, `/<slug>`, `/<slug>/<ruta>`): las fichas MDX de los repositorios de contenido renderizadas en el servidor sin ejecutar nada, con sidebar de secciones, selector de repositorio ("Todos" o uno) e índice "En esta página"; los problemas de cada ficha solo los ven los admins.
 - **Cron scheduling** con un scheduler en el propio backend que ejecuta procedimientos de la API marcados como elegibles; los jobs se gestionan por la API (`/scalar` para admins), sin interfaz web.

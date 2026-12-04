@@ -1,6 +1,6 @@
 # Data tables
 
-Every resource list is a data table on TanStack Table v9 (`@tanstack/react-table`): the `/admin` pages (API keys, users), `/me/organizations` and its organization sheet (members, invitations). `EntityList` stays as the template's non-tabular list and has no production consumer.
+Every resource list is a data table on TanStack Table v9 (`@tanstack/react-table`): the `/admin` pages (API keys, users), `/me/organizations` and its organization sheet (members). `EntityList` stays as the template's non-tabular list and has no production consumer.
 
 ## Pieces
 

@@ -13,7 +13,7 @@ const liveTopic = z
     "organizations",
   ])
   .describe(
-    "`notices`: sent and received notices; `ssh`: SSH servers, groups and credentials; `apis`: registered APIs; `secrets`; `repositories`: the user's and the shared repositories; `mcp-servers`: hosted MCP servers; `organizations`: the user's organizations, members and invitations"
+    "`notices`: sent and received notices; `ssh`: SSH servers, groups and credentials; `apis`: registered APIs; `secrets`; `repositories`: the user's and the shared repositories; `mcp-servers`: hosted MCP servers; `organizations`: the user's organizations and members"
   )
 
 /** One event of `watch`. */

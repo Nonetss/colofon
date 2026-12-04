@@ -3,10 +3,7 @@ import { Text } from "@/components/shared/brand/typography"
 import { DataTableIdentityCell } from "@/components/shared/data-display/data-table/data-table-cell-content"
 import { UserAvatar } from "@/components/shared/user/user-avatar"
 import { ROLE_LABELS } from "@/features/profile/organizations/definitions/role-options.definition"
-import type {
-  OrganizationInvitation,
-  OrganizationMember,
-} from "@/features/profile/organizations/model/types"
+import type { OrganizationMember } from "@/features/profile/organizations/model/types"
 import {
   columnLayoutOf,
   type DataTableFeatures,
@@ -15,10 +12,10 @@ import type { SortValue } from "@/lib/data-table/sort-rows"
 import { formatDate } from "@/lib/format/date-time"
 
 /**
- * The tables of an organization's sheet: its members and its pending
- * invitations, as tables at every width with a local sort. The role select
- * and the row controls depend on the viewer's role, so the sheet renders
- * them (`rowRendered` and display columns).
+ * The table of an organization's sheet: its members, as a table at every
+ * width with a local sort. The role select and the row controls depend on the
+ * viewer's role, so the sheet renders them (`rowRendered` and display
+ * columns).
  */
 
 export const MEMBER_ROLE_COLUMN = "role"
@@ -98,57 +95,4 @@ export const memberSortValues: Partial<
   member: (row) => row.name,
   [MEMBER_ROLE_COLUMN]: (row) => ROLE_LABELS[row.role],
   createdAt: (row) => new Date(row.createdAt).getTime(),
-}
-
-const invitation = createColumnHelper<
-  DataTableFeatures,
-  OrganizationInvitation
->()
-
-export const invitationColumns = invitation.columns([
-  invitation.accessor((row) => row.email, {
-    id: "email",
-    header: "Email",
-    size: 240,
-    minSize: 160,
-    enableSorting: true,
-    meta: { label: "Email", reorderable: false },
-    cell: (info) => <DataTableIdentityCell primary={info.getValue()} />,
-  }),
-  invitation.accessor((row) => ROLE_LABELS[row.role], {
-    id: "role",
-    header: "Rol",
-    size: 140,
-    enableSorting: true,
-    meta: { label: "Rol", reorderable: true },
-  }),
-  invitation.accessor((row) => row.expiresAt, {
-    id: "expiresAt",
-    header: "Caduca",
-    size: 120,
-    enableSorting: true,
-    meta: { label: "Caduca", reorderable: true },
-    cell: (info) => (
-      <Text tone="muted" className="tabular-nums">
-        {formatDate(info.row.original.expiresAt)}
-      </Text>
-    ),
-  }),
-  invitation.display({
-    id: DETAIL_ACTIONS_COLUMN,
-    header: hiddenHeader("Acciones"),
-    size: ACTIONS_COLUMN_SIZE,
-    enableResizing: false,
-    meta: actionsColumnMeta,
-  }),
-])
-
-export const invitationColumnLayout = columnLayoutOf(invitationColumns)
-
-export const invitationSortValues: Partial<
-  Record<string, SortValue<OrganizationInvitation>>
-> = {
-  email: (row) => row.email,
-  role: (row) => ROLE_LABELS[row.role],
-  expiresAt: (row) => new Date(row.expiresAt).getTime(),
 }

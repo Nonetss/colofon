@@ -7,13 +7,7 @@ import {
   spyOn,
   test,
 } from "bun:test"
-import {
-  invitationRow,
-  memberRow,
-  organizationRow,
-  userRow,
-} from "@nonete/db/testing"
-import { logger } from "@nonete/logger"
+import { memberRow, organizationRow, userRow } from "@nonete/db/testing"
 import { userContext } from "#tests/fixtures/context"
 import { fakeDb } from "#tests/fixtures/db"
 import { expectErrorCode } from "#tests/fixtures/errors"
@@ -30,7 +24,6 @@ import { myOrganizationHandler } from "#v1/my-organization/handler"
 const context = userContext()
 const USER_ID = "user-id"
 const ORG_ID = "org-1"
-const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000)
 const orgTarget: LiveTarget = { kind: "organization", id: ORG_ID }
 const MEMBERSHIP: LiveTopic[] = [
   "organizations",
@@ -192,95 +185,30 @@ describe("myOrganization.leave", () => {
   })
 })
 
-describe("myOrganization.invite", () => {
+describe("myOrganization.addMember", () => {
   const input = {
     organizationId: ORG_ID,
-    email: "pablo@example.com",
+    userId: "pablo",
     role: "member" as const,
   }
 
-  test("the members and the invited account hear of it", async () => {
+  test("the members and the new one hear of it, with what they can use", async () => {
     fakeDb.queue("query.member.findFirst", ownAdmin, undefined)
     fakeDb.queue("query.user.findFirst", userRow({ id: "pablo" }))
-    fakeDb.queue("query.invitation.findMany", [])
-    fakeDb.queue("insert", [invitationRow({ expiresAt: TOMORROW })])
+    fakeDb.queue("insert", [memberRow({ id: "member-pablo", userId: "pablo" })])
 
-    await myOrganizationHandler.invite({ context, input })
+    await myOrganizationHandler.addMember({ context, input })
 
     expect(liveCalls.published).toEqual([
-      { users: ["pablo"], targets: [orgTarget], topics: ["organizations"] },
+      { users: ["pablo"], targets: [orgTarget], topics: MEMBERSHIP },
     ])
   })
 
-  test("an email without an account reaches only the members", async () => {
-    fakeDb.queue("query.member.findFirst", ownAdmin)
-    fakeDb.queue("query.user.findFirst", undefined)
-    fakeDb.queue("query.invitation.findMany", [])
-    fakeDb.queue("insert", [invitationRow({ expiresAt: TOMORROW })])
-
-    await myOrganizationHandler.invite({ context, input })
-
-    expect(liveCalls.published).toEqual([
-      { users: [], targets: [orgTarget], topics: ["organizations"] },
-    ])
-  })
-
-  test("a refused invitation publishes nothing", async () => {
+  test("a refused addition publishes nothing", async () => {
     fakeDb.queue("query.member.findFirst", ownMember)
 
     await expectErrorCode(
-      myOrganizationHandler.invite({ context, input }),
-      "FORBIDDEN"
-    )
-    expect(liveCalls.published).toEqual([])
-  })
-})
-
-describe("myOrganization.cancelInvitation", () => {
-  test("the members and the invited account, found by email, hear of it", async () => {
-    fakeDb.queue("query.invitation.findFirst", invitationRow())
-    fakeDb.queue("query.member.findFirst", ownAdmin)
-    fakeDb.queue("update", undefined)
-    fakeDb.queue("query.user.findFirst", userRow({ id: "pablo" }))
-
-    await myOrganizationHandler.cancelInvitation({
-      context,
-      input: { id: "invitation-1" },
-    })
-
-    expect(liveCalls.published).toEqual([
-      { users: ["pablo"], targets: [orgTarget], topics: ["organizations"] },
-    ])
-  })
-
-  test("a failed invitee lookup doesn't fail the cancel", async () => {
-    fakeDb.queue("query.invitation.findFirst", invitationRow())
-    fakeDb.queue("query.member.findFirst", ownAdmin)
-    fakeDb.queue("update", undefined)
-    fakeDb.queueError("query.user.findFirst", new Error("connection lost"))
-    const warn = spyOn(logger, "warn").mockImplementation(() => {})
-
-    expect(
-      await myOrganizationHandler.cancelInvitation({
-        context,
-        input: { id: "invitation-1" },
-      })
-    ).toEqual({ id: "invitation-1", success: true })
-    expect(liveCalls.published).toEqual([
-      { users: [], targets: [orgTarget], topics: ["organizations"] },
-    ])
-    expect(warn).toHaveBeenCalledTimes(1)
-  })
-
-  test("a refused cancel publishes nothing", async () => {
-    fakeDb.queue("query.invitation.findFirst", invitationRow())
-    fakeDb.queue("query.member.findFirst", ownMember)
-
-    await expectErrorCode(
-      myOrganizationHandler.cancelInvitation({
-        context,
-        input: { id: "invitation-1" },
-      }),
+      myOrganizationHandler.addMember({ context, input }),
       "FORBIDDEN"
     )
     expect(liveCalls.published).toEqual([])
@@ -362,87 +290,6 @@ describe("myOrganization.removeMember", () => {
         input: { memberId: "member-ana" },
       }),
       "FORBIDDEN"
-    )
-    expect(liveCalls.published).toEqual([])
-  })
-})
-
-describe("invitations addressed to the caller", () => {
-  const mine = invitationRow({
-    email: "user@example.com",
-    expiresAt: TOMORROW,
-  })
-
-  test("joining reaches the caller and the members with what they can use", async () => {
-    fakeDb.queue("query.invitation.findFirst", mine)
-    fakeDb.queue("query.member.findFirst", undefined)
-    fakeDb.queue("insert", undefined)
-    fakeDb.queue("update", undefined)
-    fakeDb.queue("query.organization.findFirst", {
-      ...organizationRow(),
-      members: [otherOwner, ownMember],
-    })
-
-    await myOrganizationHandler.acceptInvitation({
-      context,
-      input: { id: mine.id },
-    })
-
-    expect(liveCalls.published).toEqual([
-      { users: [USER_ID], targets: [orgTarget], topics: MEMBERSHIP },
-    ])
-  })
-
-  test("accepting as an existing member changes only the organizations", async () => {
-    fakeDb.queue("query.invitation.findFirst", mine)
-    fakeDb.queue("query.member.findFirst", ownMember)
-    fakeDb.queue("update", undefined)
-    fakeDb.queue("query.organization.findFirst", {
-      ...organizationRow(),
-      members: [otherOwner, ownMember],
-    })
-
-    await myOrganizationHandler.acceptInvitation({
-      context,
-      input: { id: mine.id },
-    })
-
-    expect(liveCalls.published).toEqual([
-      { users: [USER_ID], targets: [orgTarget], topics: ["organizations"] },
-    ])
-  })
-
-  test("declining reaches the caller and the members", async () => {
-    fakeDb.queue("query.invitation.findFirst", mine)
-    fakeDb.queue("update", undefined)
-
-    await myOrganizationHandler.rejectInvitation({
-      context,
-      input: { id: mine.id },
-    })
-
-    expect(liveCalls.published).toEqual([
-      { users: [USER_ID], targets: [orgTarget], topics: ["organizations"] },
-    ])
-  })
-
-  test("an invitation that isn't the caller's publishes nothing", async () => {
-    fakeDb.queue("query.invitation.findFirst", undefined)
-
-    await expectErrorCode(
-      myOrganizationHandler.acceptInvitation({
-        context,
-        input: { id: "nada" },
-      }),
-      "NOT_FOUND"
-    )
-    fakeDb.queue("query.invitation.findFirst", undefined)
-    await expectErrorCode(
-      myOrganizationHandler.rejectInvitation({
-        context,
-        input: { id: "nada" },
-      }),
-      "NOT_FOUND"
     )
     expect(liveCalls.published).toEqual([])
   })
