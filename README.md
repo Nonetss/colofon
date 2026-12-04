@@ -1,6 +1,6 @@
 # Colofon
 
-> What this project is for, the decisions behind it and what comes next (documentation site, diagrams, skills, MCP and the secrets broker): [VISION.md](VISION.md), in Spanish.
+> Website and user docs (English and Spanish): [nonetss.github.io/colofon](https://nonetss.github.io/colofon/).
 
 **A platform to document systems** (work infrastructure, a personal project or
 anything else) that serves **people** and **AI agents** alike.
@@ -31,30 +31,26 @@ structure and **without the AI ever seeing a secret**.
   the source of truth, with its history, diffs and review.
 - **The backend reads the content live.** Changing the documentation doesn't
   rebuild the site: the backend syncs the repository and serves it. The site,
-  the editor and (later) the MCP read the same copy.
+  the editor and the MCP read the same copy.
 - **MDX executes no code.** Only Markdown and the platform's components, with
   no `import`, `export` or expressions: the server that reads the content is
-  the same one that will hold the secrets.
+  the same one that holds the secrets.
 - **Secrets never leave the vault.** Not in the chat, not in a file the AI can
   read, not in the responses it gets.
 
-### Where it stands
+### What it does
 
-| Piece | What it is | State |
-| --- | --- | --- |
-| Content repository | MDX pages, a YAML catalog with schemas, diagrams and skills, in its own repo | ✅ Contract and validation |
-| Catalog with schemas | Data types declared by the content, validated with Spanish errors | ✅ |
-| Editor autocompletion | A schema catalog per repository served by the backend | ✅ |
-| Repositories on the platform | External or hosted on the platform, synced and managed at `/admin/content` | ✅ |
-| Documentation site | Rendered pages, `menu.yaml`, catalog pages, interactive tables, `llms.txt` | 🟡 Missing full-text search (the navbar finds pages by title, description and section) |
-| Diagrams | Drawn by hand, typed forms the platform lays out from data, or SVG illustrations; drawn on the server, interactive | ✅ Diagrams derived from the catalog still to come |
-| Skills | Agent instructions served by the site | ⏳ |
-| Knowledge MCP | Search, read and query the catalog from any agent | ⏳ |
-| Secrets vault and broker | The AI calls APIs without seeing the credentials | ⏳ |
-| Importers | The catalog filled from the APIs, without going through the model | ⏳ |
+| Piece | What it is |
+| --- | --- |
+| Content repositories | MDX pages, a YAML catalog with schemas, diagrams, styles and skills, each in its own git repository, external or hosted on the platform |
+| Documentation site | Rendered pages, `menu.yaml`, catalog pages, interactive tables, diagrams and full-text search |
+| For AI agents | `llms.txt`, a documentation MCP (read, search and edit) and Agent Skills served by the site |
+| Acting without seeing secrets | Personal secrets, registered OpenAPI APIs, SSH servers and hosted MCP servers, used through the same MCP |
+| Teams | Organizations to share repositories, secrets, APIs, SSH server groups and MCP servers, and notices between colleagues' agents |
 
-The design of each piece, including the ones still to build, is in
-[VISION.md](VISION.md).
+Still to come: importers (the catalog filled from the APIs, without going
+through the model), diagrams derived from the catalog and read-only database
+connectors.
 
 ### The stack
 
@@ -65,21 +61,23 @@ visual system, so code can move between both repos unchanged. What the
 product didn't need was removed: Loki, Tempo and OpenTelemetry (with the
 activity log and the trace viewer), and the admin screens for plugins,
 sessions, organizations and teams (their API procedures and Better Auth
-plugins stay). The rest of the base (auth, admin panel, typed API, cron
-scheduler, comments, entity icons, Docker, OpenSpec) is still available.
+plugins stay; users manage their own organizations at `/me/organizations`).
+The rest of the base (auth, admin panel, typed API, cron scheduler, comments,
+entity icons, Docker, OpenSpec) is still available.
 
 The code is in English; the UI copy and the API error messages users see are
 in Spanish.
 
 ## How it fits together
 
-![The browser only talks to the gateway, which sends the API paths to the backend and everything else to the frontend](docs/img/architecture.svg)
+![The browser only talks to the gateway, which sends the API, git and MCP paths to the backend and everything else to the frontend; the backend uses PostgreSQL and the internal MCP runner](docs/img/architecture.svg)
 
 - **One origin.** The gateway serves the site, the API and the hosted git
   repositories from the same host, so the browser never makes cross-origin
   calls and session cookies just work. It is the only place that maps paths to
-  apps (`/rpc/*`, `/api/*`, `/git/*`, `/scalar` and `/openapi.json` go to the
-  backend, everything else to the frontend); a new public route goes in
+  apps (`/rpc/*`, `/api/*`, `/git/*`, `/mcp`, `/mcp/upload`, `/mcp/notices`,
+  `/scalar` and `/openapi.json` go to the backend, everything else to the
+  frontend); a new public route goes in
   `apps/gateway/routes.caddy` (shared by the production `Caddyfile` and the
   dev `Caddyfile.dev`), never as a published port on another service.
 - **In dev, the gateway serves `https://localhost:4321`** over HTTP/2 with a
@@ -88,21 +86,28 @@ in Spanish.
 - **The backend owns the database and the content.** On startup it applies
   the committed migrations, seeds the admin user, starts the cron scheduler
   and syncs every content repository.
+- **Hosted MCP servers run apart.** `apps/mcp-runner` runs them as child
+  processes; only the backend reaches it, and it gets neither the database nor
+  `.env`.
 - **Shared packages are raw TypeScript.** `packages/*` have no build step;
   apps import their source directly.
 
 ## Features
 
+### Documentation
+
 - **Content repositories** (`packages/content`): the content contract
-  (`doc.config.yaml`, MDX pages, a YAML catalog with per-type schemas), validated with
-  Spanish errors per file, line and field; several repositories per platform,
-  stored in the database and managed at `/admin/content`
-- **Documentation reader**: every signed-in user reads the repositories'
-  pages at `/<slug>/<path>`, rendered on the server from the MDX without
-  executing anything, with a sidebar of sections and pages (from the folders
-  or `menu.yaml`), a repository select ("Todos" or one repository), an "En
-  esta página" table of contents and sortable, filterable tables; pages can
-  use `<Callout>`, `<Entities>` and `<Diagram>`
+  (`doc.config.yaml`, MDX pages, a YAML catalog with per-type schemas),
+  validated with Spanish errors per file, line and field. Admins register the
+  ones everyone reads; each user adds their own and shares them with their
+  organizations
+- **Documentation reader**: pages at `/<slug>/<path>`, rendered on the server
+  from the MDX without executing anything, with a sidebar of sections and
+  pages (from the folders or `menu.yaml`), a repository select ("Todos" or one
+  repository), an "En esta página" table of contents and sortable, filterable
+  tables; pages can use `<Callout>`, `<Entities>` and `<Diagram>`, and each
+  repository can restyle its pages from `styles/`
+- **Full-text search** over the pages, from the navbar and from the MCP
 - **Catalog pages**: generated without any MDX at `/<slug>/catalog`, one
   table per type and one page per entity with its fields, the pages that cite
   it, the entities pointing at it and the diagrams it appears in
@@ -114,15 +119,41 @@ in Spanish.
   highlighting, paths, "what falls with it" and a card per box; boxes and typed
   items can be catalog entities. A `diagrams/<id>.svg` is a hand-drawn
   illustration, read through a whitelist
-- **For AI agents**: every page also as Markdown at `<page>/llm.txt`, and the
-  `/llms.txt` and `/<slug>/llms.txt` indexes ([llmstxt.org](https://llmstxt.org)),
-  read with the user's own API key in `x-api-key`
 - **Git hosting**: a content repository can live on the platform itself, at
-  `/git/<slug>.git`, with a read-only browser at `/admin/git`
-- **Editor autocompletion**: a JSON schema catalog per repository at
+  `/git/<slug>.git`; admins browse the hosted ones at `/admin/git`
+- **Editor autocompletion**: a JSON schema catalog per platform repository at
   `/api/v1/content/schemas/<slug>` for the YAML extension of VS Code / Cursor,
   plus the diagrams' schema at `/api/v1/content/schemas/<slug>/diagram` for
   the editor's own JSON support
+
+### For AI agents
+
+Everything runs as the owner of the user's API key, which can be limited to
+some organizations, to their personal resources or to certain kinds of action.
+
+- **Markdown**: every page at `<page>/llm.txt`, and the `/llms.txt` and
+  `/<slug>/llms.txt` indexes ([llmstxt.org](https://llmstxt.org))
+- **MCP** at `/mcp`: list, search and read the documentation and its catalog,
+  manage one's own repositories, and edit and publish documentation with a
+  commit, without cloning anything
+- **Agent Skills** at `/.well-known/agent-skills/`: the platform's (how to use
+  a site and how to write documentation) and each repository's `skills/`
+- **Secrets**: the agent writes a request with placeholders; the platform
+  fills them in, sends it and masks the response
+- **APIs**: HTTP APIs registered from their OpenAPI documents, called by
+  operation with the credential kept on the platform
+- **SSH**: run commands on registered servers without seeing the password or
+  key
+- **Hosted MCP servers**: admins install stdio MCP servers on the platform and
+  agents use them through Colofon's MCP
+- **Team notices**: a user warns their colleagues' agents before touching
+  something shared
+
+Secrets, APIs and SSH need `SECRETS_ENCRYPTION_KEY`; hosted MCP servers need
+the MCP runner configured. Without them those features are off.
+
+### The base
+
 - **Astro + TailwindCSS**: SSR frontend with React islands and shadcn/ui (`base-nova` on Base UI), light/dark/system theme
 - **Hono + oRPC**: type-safe RPC and OpenAPI endpoints (`/rpc/v1`, `/api/v1`), versioned routing, CSRF protection, admin-only API docs at `/scalar`
 - **Better Auth**: email/password (plus optional OIDC), sessions, global admin role, organizations and teams with access control, API keys
@@ -134,31 +165,30 @@ in Spanish.
 - **Biome**: linting and formatting
 - **OpenSpec** (`openspec/`): spec-driven documentation of every capability
 
-Still to come (see [VISION.md](VISION.md)): full-text search, diagrams
-derived from the catalog, skills served to agents, the knowledge MCP, the
-secrets vault and broker (generic HTTP connections whose secrets are written
-once and never read back), and importers.
-
 ## What's in the app
 
 Every page except login and signup requires a session.
 
 | Route | What it is |
 |---|---|
-| `/` | The "Todos" home: every content repository with its description and top-level sections; redirects to `/<slug>` when the selected scope is one repository or there is only one |
+| `/` | The "Todos" home: every content repository the user can read, with its description and top-level sections; redirects to `/<slug>` when the selected scope is one repository or there is only one |
 | `/<slug>` | A repository's home (its `docs/index.mdx`) |
 | `/<slug>/<path>` | A documentation page, with breadcrumbs, previous/next and its table of contents; admins also see the page's problems |
 | `/<slug>/catalog`, `/<slug>/catalog/<type>`, `/<slug>/catalog/<type>/<id>` | The generated catalog pages: every type, a type's table and an entity's page |
-| `/llms.txt`, `/<slug>/llms.txt`, `<page>/llm.txt` | The indexes and the Markdown of every page, for AI agents (session or API key) |
+| `/llms.txt`, `/<slug>/llms.txt`, `<page>/llm.txt` | The indexes and the Markdown of every page, for AI agents (session or API key). Without a credential, `/llms.txt` only explains how to connect |
 | `/login`, `/signup` | Sign in and create an account (email/password, plus OIDC when configured) |
-| `/me` | The signed-in user's account: name, email, role, changing the name and password, and their own API keys (to hand to an AI that reads `/llms.txt`) |
+| `/me`, `/me/api-keys` | The account (name and password) and the user's API keys, with their limits |
+| `/me/repositories`, `/me/organizations` | The user's own repositories and git credentials, and their organizations, members and invitations |
+| `/me/secrets`, `/me/apis`, `/me/ssh` | The secrets, APIs, SSH credentials and servers their agent may use |
+| `/me/mcp` | Admin only: the hosted MCP servers |
+| `/me/avisos`, `/me/skills` | Notices sent and received, and the text that installs the skills in an AI |
 | `/admin/users`, `/admin/api-keys` | Admin only: users, and the admin's own API keys as a table |
-| `/admin/content` | Admin only: content repositories as cards, with their sync state, sync button and editor catalog URL |
+| `/admin/content` | Admin only: the platform's repositories as cards, with their sync state, sync button and editor catalog URL |
 | `/admin/git`, `/admin/git/[repo]` | Admin only: the hosted repositories, and a code screen to browse each one's branches, folders and files |
-| `/scalar` | Interactive API docs (admin session) |
+| `/scalar` | Interactive API docs (admin) |
 
-The navbar search (`⌘K` / `Ctrl+K`) jumps to any page and, once you type, to
-the documentation pages of the selected repository (of every one under
+The navbar search (`⌘K` / `Ctrl+K`) jumps to any page and, once you type,
+searches the documentation of the selected repository (of every one under
 "Todos"). Admins reach `/admin` from "Administración" in the account menu.
 
 ## Content
@@ -176,17 +206,22 @@ documentacion/
 │       ├── _type.yaml     # the type's schema
 │       └── nas.yaml       # one entity per file; the file name is its id
 ├── diagrams/              # optional: <id>.json diagrams or <id>.svg illustrations, shown with <Diagram id="…" />
+├── styles/                # optional: CSS applied over the platform's on this repository's pages
 ├── skills/                # this site's own agent skills
 ├── .vscode/settings.json  # optional: editor autocompletion from the platform (below)
 └── AGENTS.md, .agents/    # optional: instructions for the agents that write it; the platform never reads them
 ```
 
-Each repository registered at `/admin/content` has a name, a slug (its name in
-URLs, fixed once created), a source and a ref:
+Admins register repositories for everyone at `/admin/content`; any user adds
+their own at `/me/repositories`. Each one has a name, a slug (its name in URLs,
+fixed once created), a source, a ref and optionally a content folder, so a
+project can keep its documentation in a subfolder such as `docs/`:
 
-- **External URL**: an `https://` git URL (GitHub, Gitea…); a private one
-  carries its credentials in the URL, which the platform never shows or logs.
-  The form lists the remote's branches to pick the ref.
+- **External URL**: a git URL (GitHub, Gitea…); a private one clones with a
+  saved git credential, or with a token in the URL, which the platform never
+  shows or logs. The form lists the remote's branches and content folders. A
+  user's repository must use `https://` and a public host, unless the host is
+  in `TRUSTED_GIT_HOSTS`.
 - **Hosted on the platform**: the platform is the git server. Clone and push
   to `<origin>/git/<slug>.git`; each push to the ref's branch syncs it at
   once. **There are no credentials**: anyone who reaches the platform can
@@ -228,7 +263,8 @@ extension doesn't trust the local CA of `https://localhost:4321`: set
 `"http.proxyStrictSSL": false` in the editor's **user** settings (it is
 ignored in `.vscode/`) and remove it once the catalog comes from production.
 
-The full guide (in Spanish) is [`docs/human/contenido.md`](docs/human/contenido.md).
+More in the [content guide](https://nonetss.github.io/colofon/docs/content/) and, in
+Spanish, in [`docs/docs/contenido/`](docs/docs/contenido/index.mdx).
 
 ## The API
 
@@ -242,18 +278,18 @@ The full guide (in Spanish) is [`docs/human/contenido.md`](docs/human/contenido.
   `/scalar`. The reader's images are served from
   `/api/v1/docs/<slug>/files/<path>` (a path under the repository's `docs/`).
 
-Each feature lives in `packages/api/src/v1/<feature>/` split into `input.ts`,
-`output.ts`, `handler.ts` and `router.ts`. The v1 features are `health`,
-`private`, `authConfig`, `apiKey`, `organization`, `plugins`,
-`sessionHistory`, `adminUser`, `cron`, `comment`, `entityIcon`, `content` and
-`docs`.
+Each feature lives in `packages/api/src/v1/<feature>/`, built around
+`input.ts`, `output.ts`, `handler.ts` and `router.ts`;
+`packages/api/src/v1/router.ts` lists them all. The MCP server lives next to
+them, in `packages/api/src/v1/mcp/`.
 
-Every procedure is built from one of five builders, which decide who may call
-it: `publicProcedure`, `protectedProcedure` (any signed-in user),
-`adminProcedure` (global `admin` role), `permissionProcedure` (an
-organization permission) and `cronProcedure` (only the scheduler, never over
-HTTP). Callers authenticate with the session cookie, a Bearer token or an
-`x-api-key` header.
+Every procedure is built from a builder, which decides who may call it:
+`publicProcedure`, `protectedProcedure` (any signed-in user),
+`sessionProcedure` (signed in from the browser, never with an API key),
+`adminProcedure` (global `admin` role), `adminSessionProcedure` (an admin from
+the browser), `permissionProcedure` (an organization permission) and
+`cronProcedure` (only the scheduler, never over HTTP). Callers authenticate
+with the session cookie, a Bearer token or an `x-api-key` header.
 
 ## Auth and access
 
@@ -265,8 +301,11 @@ HTTP). Callers authenticate with the session cookie, a Bearer token or an
   The first admin is created on backend startup from `ADMIN_EMAIL` /
   `ADMIN_PASSWORD` (idempotent by email).
 - **Organizations** carry their own roles and permissions, checked by
-  `permissionProcedure`. They have no admin screens; they are managed through
-  the API.
+  `permissionProcedure`. Any user creates them and invites people at
+  `/me/organizations`.
+- **API keys** act as their owner unless limited. Whoever holds one can do
+  with it whatever it allows, including running SSH commands, so limit the
+  ones you hand to agents.
 
 ## Cron jobs
 
@@ -300,7 +339,9 @@ tracing or observability UI.
 colofon/
 ├── apps/
 │   ├── frontend/       # Astro app (TypeScript, Bun)
-│   ├── backend/        # Hono + oRPC API, cron scheduler and git server (TypeScript, Bun)
+│   ├── backend/        # Hono + oRPC API, MCP, cron scheduler and git server (TypeScript, Bun)
+│   ├── mcp-runner/     # Internal service that runs the hosted MCP servers
+│   ├── site/           # Static project website, published to GitHub Pages
 │   └── gateway/        # Caddy: public HTTP entry point (not a workspace)
 ├── packages/           # Shared TypeScript libraries (bun workspaces, @nonete/*)
 │   ├── api/            # oRPC contract + handlers, versioned per-feature
@@ -311,11 +352,12 @@ colofon/
 │   ├── env/            # @t3-oss/env-core validated env access
 │   ├── logger/         # Shared pino logger
 │   └── config/         # Shared tsconfig base
-├── docs/               # human/ guides (Spanish), diagrams/ HTML sources, img/ exported SVGs
+├── docs/               # This project's documentation, as a colofon content repository (Spanish)
 ├── openspec/           # Capability specs (openspec/specs) and change proposals
 └── scripts/
     ├── setup-dev.sh    # Generates the local root .env with real secrets
-    └── bootstrap.sh    # Interactive installer: .env + docker compose (prod)
+    ├── bootstrap.sh    # Interactive installer: .env + docker compose (prod)
+    └── set-version.sh  # Sets the app version before tagging a release
 ```
 
 The frontend groups code by domain under `apps/frontend/src/features/<domain>/`
@@ -359,9 +401,12 @@ that matter most:
 | `BACKEND_URL` | Where the frontend reaches the backend |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The admin seeded on startup |
 | `OIDC_*` | Optional OIDC sign-in |
+| `SECRETS_ENCRYPTION_KEY` | Encrypts secrets and credentials; losing it makes them unreadable |
+| `MCP_RUNNER_URL`, `MCP_RUNNER_TOKEN` | Where the backend reaches the MCP runner, and the token it sends |
+| `TRUSTED_GIT_HOSTS` | Internal git hosts users may add repositories from |
 
 Content repositories are not configured in `.env`: they are database rows
-managed at `/admin/content`. `setup:dev` leaves an existing `.env` untouched
+managed in the web. `setup:dev` leaves an existing `.env` untouched
 unless you pass `--force`, and prints the admin credentials it generated.
 
 ### Database
@@ -385,7 +430,7 @@ bun run dev:local  # the same apps natively through Turbo; also run `bun run gat
                    # plus `bun run postgres:start`
 ```
 
-- App: [https://localhost:4321](https://localhost:4321), the dev gateway (HTTPS + HTTP/2) and the only port dev exposes. It routes `/rpc`, `/api`, `/git`, `/scalar` and `/openapi.json` to the backend and everything else to `astro dev`, exactly like production.
+- App: [https://localhost:4321](https://localhost:4321), the dev gateway (HTTPS + HTTP/2) and the only port dev exposes. It routes `/rpc`, `/api`, `/git`, `/mcp`, `/scalar` and `/openapi.json` to the backend and everything else to `astro dev`, exactly like production.
 - API docs: [https://localhost:4321/scalar](https://localhost:4321/scalar) (admin session)
 - Behind the gateway: the backend on `:3000` and `astro dev` on `:4320`. In the Docker dev stack they are only on its private network. In native dev they are host processes on those ports, but sign-in only works through `:4321`.
 
@@ -414,7 +459,7 @@ bun run dev:down   # remove the dev containers
 ```
 
 `compose.dev.yml` runs the frontend (`astro dev` on `:4320`) and the backend
-(`bun --hot`) from `apps/*/Dockerfile.dev`, the gateway with
+(`bun --hot`) from `apps/*/Dockerfile.dev`, the MCP runner, the gateway with
 `apps/gateway/Caddyfile.dev` and `db` (PostgreSQL). As in production, **only the gateway publishes a port**
 (`https://localhost:4321`). The apps and PostgreSQL stay on the stack's private
 network and reach each other by service name: compose overrides `BACKEND_URL` and
@@ -436,7 +481,7 @@ network and reach each other by service name: compose overrides `BACKEND_URL` an
 
 ### Docker Compose (local, builds from source)
 
-- Config: `compose.yml` builds `frontend`, `backend` and `gateway` from their own `apps/*/Dockerfile`, and runs `db` (PostgreSQL). Only the gateway publishes a port: the site is at `http://localhost:${FRONTEND_PORT:-4444}`.
+- Config: `compose.yml` builds `frontend`, `backend`, `mcp-runner` and `gateway` from their own `apps/*/Dockerfile`, and runs `db` (PostgreSQL). Only the gateway publishes a port: the site is at `http://localhost:${FRONTEND_PORT:-4444}`.
 - Build images: `bun run docker:build`
 - Start: `bun run docker:up`
 - Logs: `bun run docker:logs`
@@ -448,11 +493,11 @@ overridden in the compose file.
 
 ### Docker Compose (production, prebuilt images)
 
-- Config: `compose.prod.yml` pulls the prebuilt `frontend`, `backend` and `gateway` images, plus `db` (Postgres)
-- Images are built by `.github/workflows/docker-build.yml` on pushes to `main`, which rebuilds only the images whose code changed, natively for `amd64` and `arm64`, and pushes them to the GitHub Container Registry as multi-arch images. On the Gitea remote, `.gitea/workflows/docker-build.yml` does the same against the Gitea container registry (needs a `TOKEN` repo secret with `write:package`)
+- Config: `compose.prod.yml` pulls the prebuilt `frontend`, `backend`, `mcp-runner` and `gateway` images, plus `db` (Postgres)
+- Images are built by `.github/workflows/docker-build.yml` on pushes to `main`, which rebuilds only the images whose code changed, natively for `amd64` and `arm64`, and pushes them to the GitHub Container Registry as multi-arch images
 - Only the gateway publishes a port (`FRONTEND_PORT`, default `4444`): it serves the site, the backend API and the hosted git repositories on one origin. A reverse proxy in front of the stack targets that port
 - One `.env` next to `compose.prod.yml` supplies every service's configuration. It belongs to the deployment directory, not to a dev checkout
-- Volumes: `db_data` (PostgreSQL), `content_data` (disposable clones, rebuilt by the next sync) and `hosted_data` (the hosted repositories: back it up)
+- Volumes: `db_data` (PostgreSQL), `content_data` (disposable clones, rebuilt by the next sync), `hosted_data` (the hosted repositories: back it up) and `mcp_data` (the MCP servers' folders and package caches)
 
 For a fresh server, `scripts/bootstrap.sh` is a standalone installer: it
 prompts for the public URL and admin credentials, generates `.env`, downloads
@@ -470,7 +515,7 @@ over https for sign-in to work.
 - `bun run check`: Biome format + lint
 - `bun run format`: Biome format only
 - `bun run check-types`: TypeScript (tsc / astro check)
-- `bun run test`: the unit tests of `packages/api`, `packages/content`, `packages/cron` and `apps/frontend` (`bun test`, no database or network needed)
+- `bun run test`: the unit tests of `packages/api`, `packages/content`, `packages/cron`, `apps/frontend` and `apps/mcp-runner` (`bun test`, no database or network needed)
 - `bun run tailwind:check`: Tailwind class linting (`tailwint`)
 
 There are no git hooks.
@@ -479,13 +524,13 @@ There are no git hooks.
 
 - `bun run dev`: Start the Docker dev stack with hot reload (`compose.dev.yml`); `dev:down` removes it
 - `bun run dev:local`: Start all applications natively through Turbo (needs `bun run gateway` for `https://localhost:4321`)
-- `bun run dev:frontend` / `dev:backend`: Start a single app
+- `bun run dev:frontend` / `dev:backend` / `dev:site`: Start a single app
 - `bun run gateway`: Start the dev gateway in front of the native apps (`https://localhost:4321`)
 - `bun run dev:cert`: Export the dev gateway's local CA root to `caddy-local-root.crt`, to trust in the browser
 - `bun run build`: Build all applications
 - `bun run setup:dev`: Generate the local root `.env`
 - `bun run postgres:start` / `postgres:stop`: Only the dev PostgreSQL container on `127.0.0.1:5432` (`db-native`), for native dev
-- `bun run db:push` / `db:generate` / `db:migrate` / `db:studio`: Drizzle schema commands
+- `bun run db:push` / `db:generate` / `db:custom` / `db:migrate` / `db:studio`: Drizzle schema commands
 - `bun run icons:catalog`: Regenerate the Lucide icon catalog used by the entity icon picker
 - `bun run check` / `bun run format`: Biome formatting and linting
 - `bun run test`: Unit tests
@@ -508,20 +553,10 @@ There are no git hooks.
 
 ## Documentation
 
-**Start with [`VISION.md`](VISION.md) and [`docs/human/`](docs/human/README.md).**
-The first explains what the platform is for and where it is going; the second
-is the human-oriented guide to how it works: architecture, local development,
-configuration, the API, auth, the frontend, cron jobs, Docker, the
-conventions and the content repositories. Both are in Spanish. The rest of
-this section lists the reference material they build on.
-
-Every capability (auth, admin, crons, content, logging, Docker, …) has a
-spec under `openspec/specs/`; finished changes are kept in
-`openspec/changes/archive/`. Read those for the authoritative description of
-expected behavior before changing code in an area you're unfamiliar with;
-`openspec validate --specs --strict` checks they stay well-formed.
-
-- `docs/human/`: the human documentation (Spanish), one file per topic; its diagrams are `docs/diagrams/*.html` sources exported to `docs/img/*.svg`
+- [nonetss.github.io/colofon](https://nonetss.github.io/colofon/): the project website and user docs, in English and Spanish (`apps/site`)
+- [`docs/`](docs/README.md): how colofon works inside and how to work with it, in Spanish. It is a colofon content repository: register this repository with content folder `docs` to read it on the platform
+- [`VISION.md`](VISION.md) and [`TODO.md`](TODO.md): what the project is for, the design decisions and what is left to do, in Spanish
+- `openspec/specs/`: one spec per capability, the authoritative description of expected behavior; finished changes are kept in `openspec/changes/archive/`. `openspec validate --specs --strict` checks they stay well-formed
 - `AGENTS.md`: normative conventions for contributors and coding agents
 - `.agents/skills/stack/`: the project skill (workspaces, commands, env, Docker, API layering and frontend structure)
 - `DESIGN.md` / `PRODUCT.md`: visual system and product context, used by the `impeccable` design skill

@@ -6,11 +6,12 @@
   role="img"
   aria-labelledby="architecture-title architecture-desc"
 >
-  <title id="architecture-title">doc architecture</title>
+  <title id="architecture-title">colofon architecture</title>
   <desc id="architecture-desc">
-    The browser only talks to the Caddy gateway, which sends the API paths to
-    the backend and everything else to the frontend; the frontend looks up
-    sessions on the backend and the backend uses PostgreSQL.
+    The browser only talks to the Caddy gateway, which sends the API, git and
+    MCP paths to the backend and everything else to the frontend; the frontend
+    looks up sessions on the backend, and the backend uses PostgreSQL and the
+    internal MCP runner.
   </desc>
   <defs>
     <style>
@@ -169,6 +170,17 @@
     style="stroke: var(--muted-foreground)"
   />
 
+  <!-- Backend -> MCP runner -->
+  <line
+    x1="696"
+    y1="392"
+    x2="768"
+    y2="392"
+    stroke-width="1.2"
+    marker-end="url(#architecture-arrow)"
+    style="stroke: var(--muted-foreground)"
+  />
+
   <!-- Arrow labels (masks with a gap from their stroke) -->
   <rect
     x="176"
@@ -275,6 +287,25 @@
     /openapi.json
   </text>
 
+  <text
+    x="448"
+    y="300"
+    font-size="8"
+    font-family="'Space Mono', monospace" text-anchor="end"
+    style="fill: var(--primary)"
+  >
+    /git/*
+  </text>
+  <text
+    x="448"
+    y="312"
+    font-size="8"
+    font-family="'Space Mono', monospace" text-anchor="end"
+    style="fill: var(--primary)"
+  >
+    /mcp*
+  </text>
+
   <!-- Env var the frontend uses to reach the backend -->
   <text
     x="586"
@@ -317,6 +348,27 @@
     style="fill: var(--muted-foreground)"
   >
     SQL
+  </text>
+
+  <rect
+    x="712"
+    y="372"
+    width="40"
+    height="12"
+    rx="2"
+    style="fill: var(--surface)"
+  />
+  <text
+    x="732"
+    y="381"
+    font-size="8"
+    font-family="'Space Grotesk', sans-serif"
+    text-anchor="middle"
+    letter-spacing="0.12em"
+    font-weight="500"
+    style="fill: var(--muted-foreground)"
+  >
+    HTTP
   </text>
 
   <!-- Node: Browser (input) -->
@@ -513,7 +565,7 @@
     x="520"
     y="272"
     width="176"
-    height="140"
+    height="152"
     rx="6"
     style="fill: var(--background)"
   />
@@ -521,7 +573,7 @@
     x="520"
     y="272"
     width="176"
-    height="140"
+    height="152"
     rx="6"
     stroke-width="1"
     style="fill: var(--card); stroke: var(--edge)"
@@ -667,6 +719,88 @@
     style="fill: var(--muted-foreground)"
   >
     pino
+  </text>
+
+  <text
+    x="532"
+    y="412"
+    font-size="8"
+    font-family="'Space Mono', monospace"
+    style="fill: var(--foreground)"
+  >
+    content
+  </text>
+  <text
+    x="576"
+    y="412"
+    font-size="8"
+    font-family="'Space Mono', monospace"
+    style="fill: var(--muted-foreground)"
+  >
+    git repositories
+  </text>
+
+  <!-- Node: MCP runner (hosted MCP servers) -->
+  <rect
+    x="768"
+    y="360"
+    width="128"
+    height="64"
+    rx="6"
+    style="fill: var(--background)"
+  />
+  <rect
+    x="768"
+    y="360"
+    width="128"
+    height="64"
+    rx="6"
+    stroke-width="1"
+    style="fill: var(--card); stroke: var(--edge)"
+  />
+  <rect
+    x="776"
+    y="368"
+    width="28"
+    height="12"
+    rx="2"
+    fill="none"
+    stroke-width="0.8"
+    style="stroke: color-mix(in oklch, var(--foreground) 40%, transparent)"
+  />
+  <text
+    x="790"
+    y="377"
+    font-size="7"
+    font-family="'Space Grotesk', sans-serif"
+    text-anchor="middle"
+    letter-spacing="0.12em"
+    font-weight="500"
+    style="fill: var(--foreground)"
+  >
+    APP
+  </text>
+  <text
+    x="832"
+    y="396"
+    font-size="12"
+    font-weight="500"
+    font-family="'Space Grotesk', sans-serif"
+    text-anchor="middle"
+    letter-spacing="-0.025em"
+    style="fill: var(--foreground)"
+  >
+    MCP runner
+  </text>
+  <text
+    x="832"
+    y="412"
+    font-size="9"
+    font-family="'Space Mono', monospace"
+    text-anchor="middle"
+    style="fill: var(--muted-foreground)"
+  >
+    stdio MCPs · :3100
   </text>
 
   <!-- Node: PostgreSQL (store) -->
