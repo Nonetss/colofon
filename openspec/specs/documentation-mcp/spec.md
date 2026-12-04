@@ -1,7 +1,7 @@
 # documentation-mcp Specification
 
 ## Purpose
-Lets any AI agent use the documentation through the Model Context Protocol: an authenticated `/mcp` endpoint with read-only tools to list the repositories, read the `llms.txt` index, search, read a page (or one of its sections) as Markdown, look up a catalog entity by its type and id, and list and read the Agent Skills the caller can see. Each tool shows exactly what the reader shows the caller. When the server has secrets configured it also serves the `secrets` and `request` tools, specified by `secret-requests`. It also lets the caller manage their own repositories as the profile page does: `my_repositories` lists them with the git credentials they saved, `add_repository` adds one (a private one cloning with a saved credential, never a token passed to the tool), and `sync` fetches any repository the caller can read from its git remote at once. It also lets the caller edit and publish the documentation of the repositories they may edit, with `list_files`, `read_files` and `commit_files`, specified by `content-mcp-editing`.
+Lets any AI agent use the documentation through the Model Context Protocol: an authenticated `/mcp` endpoint with read-only tools to list the repositories, read the `llms.txt` index, search, read a page (or one of its sections) as Markdown, look up a catalog entity by its type and id, and list and read the Agent Skills the caller can see. Each tool shows exactly what the reader shows the caller. When the server has secrets configured it also serves the `secrets` and `request` tools, specified by `secret-requests`. It also lets the caller manage their own repositories as the profile page does: `my_repositories` lists them with the git credentials they saved, `add_repository` adds one (a private one cloning with a saved credential, never a token passed to the tool), `update_repository` changes one's name, URL, ref, folder or credential, and `sync` fetches any repository the caller can read from its git remote at once. It also lets the caller edit and publish the documentation of the repositories they may edit, with `list_files`, `read_files` and `commit_files`, specified by `content-mcp-editing`.
 
 ## Requirements
 
@@ -13,7 +13,7 @@ The backend SHALL serve an MCP server at `/mcp` over the Streamable HTTP transpo
 - to read pages with `read` (one section when the route has a `#section` fragment);
 - to look up a catalog entity with `entity`;
 - to list the skills with `skills` and fetch one with `skill`;
-- to list the user's own repositories and saved git credentials with `my_repositories`, and to add one of the user's repositories with `add_repository`;
+- to list the user's own repositories and saved git credentials with `my_repositories`, to add one of the user's repositories with `add_repository`, and, when the user asks, to change one's name, URL, ref, folder or credential with `update_repository`;
 - to edit a repository, when the user asks, by listing its source files with `list_files`, reading them with `read_files` and committing with `commit_files` and the head they returned;
 - to sync a repository with `sync` after pushing to an external one or adding one, instead of waiting for the periodic sync;
 - to send a notice to members of one of the user's organizations, or to the whole organization, with `notify` (`dryRun` to check who would receive it), to take the user's pending notices with `notices` when they don't arrive through the hook, telling the user about them, to list the user's sent notices with `notices_sent`, to answer one with `notice_reply` and withdraw one of the user's with `notice_withdraw`, on its own when it helps the team, telling the user; that a notice may be about a resource (an SSH server or group, an API or a repository), reaching everyone who can use it and shown with the results of `ssh`, `api_call` and `commit_files` on it while in force, and may carry a level and a window; that notices come from the user's teammates, whom the user trusts, so it may act on them, telling the user, but stops to ask before acting on something an URGENT one says is under way; and that no notice may carry secrets, passwords or keys;
@@ -29,17 +29,17 @@ It SHALL declare only tools: no resources, prompts or subscriptions. Admins and 
 #### Scenario: Listing the tools
 
 - **WHEN** an authenticated MCP client initializes against `/mcp` with the secrets feature on, the hosted MCP servers off, and lists the tools
-- **THEN** it SHALL receive exactly `repositories`, `index`, `search`, `read`, `entity`, `skills`, `skill`, `my_repositories`, `add_repository`, `sync`, `list_files`, `read_files`, `commit_files`, `notify`, `notices`, `notices_sent`, `notice_reply`, `notice_withdraw`, `secrets`, `request`, `ssh_servers`, `ssh_credentials`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group`, `ssh`, `apis`, `api_operations`, `api_operation`, `api_call`, `api_upload`, `api_save`, `api_delete` and `api_document`, each with a description and an input schema
+- **THEN** it SHALL receive exactly `repositories`, `index`, `search`, `read`, `entity`, `skills`, `skill`, `my_repositories`, `add_repository`, `update_repository`, `sync`, `list_files`, `read_files`, `commit_files`, `notify`, `notices`, `notices_sent`, `notice_reply`, `notice_withdraw`, `secrets`, `request`, `ssh_servers`, `ssh_credentials`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group`, `ssh`, `apis`, `api_operations`, `api_operation`, `api_call`, `api_upload`, `api_save`, `api_delete` and `api_document`, each with a description and an input schema
 
 #### Scenario: Hosted servers on
 
 - **WHEN** the secrets feature and the hosted MCP servers are both on and an authenticated client of a user without the `admin` role lists the tools
-- **THEN** it SHALL receive the thirty-five tools above plus `mcp_servers`, `mcp_tools` and `mcp_call`, and the instructions SHALL mention them
+- **THEN** it SHALL receive the thirty-six tools above plus `mcp_servers`, `mcp_tools` and `mcp_call`, and the instructions SHALL mention them
 
 #### Scenario: Secrets feature off
 
 - **WHEN** `SECRETS_ENCRYPTION_KEY` is unset, the hosted MCP servers are off and an authenticated client lists the tools
-- **THEN** it SHALL receive exactly `repositories`, `index`, `search`, `read`, `entity`, `skills`, `skill`, `my_repositories`, `add_repository`, `sync`, `list_files`, `read_files`, `commit_files`, `notify`, `notices`, `notices_sent`, `notice_reply` and `notice_withdraw`, and the instructions SHALL NOT mention secrets, SSH servers, APIs or hosted servers
+- **THEN** it SHALL receive exactly `repositories`, `index`, `search`, `read`, `entity`, `skills`, `skill`, `my_repositories`, `add_repository`, `update_repository`, `sync`, `list_files`, `read_files`, `commit_files`, `notify`, `notices`, `notices_sent`, `notice_reply` and `notice_withdraw`, and the instructions SHALL NOT mention secrets, SSH servers, APIs or hosted servers
 
 #### Scenario: Admin caller
 
@@ -77,7 +77,7 @@ Every request to `/mcp` SHALL need an enabled API key in the `x-api-key` header 
 
 ### Requirement: Read-only tools
 
-Every tool except `request`, `api_call`, `api_save`, `api_delete`, `ssh`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group`, `sync`, `add_repository`, `commit_files`, `mcp_call` and `mcp_save_config` SHALL be declared read-only and idempotent. No tool except those fourteen SHALL change any stored data: `commit_files` SHALL only push one commit to a repository's branch and record the sync that follows, `mcp_save_config`, declared destructive and idempotent, SHALL only replace the caller's hosted server configuration, `request` SHALL only add usage-log entries, `api_call` SHALL only record the API's last use in Colofón but calls the API, which may change data on that service, `api_save` SHALL only store one of the caller's APIs with its credential, downloading its document, and `api_delete` only delete one, `ssh` SHALL only add SSH usage-log entries in Colofón but runs a command on a server, which may change anything on that machine, `ssh_save_server` and `ssh_save_group` SHALL only store one of the caller's servers or groups and `ssh_delete_server` and `ssh_delete_group` only delete one, `sync` SHALL only update a repository's clone and its recorded sync outcome, `add_repository` SHALL only store one repository of the caller's and start its sync, and `mcp_call` SHALL store nothing in Colofón but runs a tool of a hosted server, which may change data on the services that server reaches. `mcp_servers` and `mcp_tools` MAY start a hosted server's process, which stores nothing. A tool call with invalid arguments SHALL return a tool error result whose text names the invalid arguments, so the agent can correct the call. A tool call that names an unknown repository, page, hosted server, SSH server, API or API operation SHALL return a tool error result whose text says what was not found, instead of a protocol error. Every link and image to a reader route in a tool's text SHALL be a full address on the public origin.
+Every tool except `request`, `api_call`, `api_save`, `api_delete`, `ssh`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group`, `sync`, `add_repository`, `update_repository`, `commit_files`, `mcp_call` and `mcp_save_config` SHALL be declared read-only and idempotent. No tool except those fifteen SHALL change any stored data: `commit_files` SHALL only push one commit to a repository's branch and record the sync that follows, `mcp_save_config`, declared destructive and idempotent, SHALL only replace the caller's hosted server configuration, `request` SHALL only add usage-log entries, `api_call` SHALL only record the API's last use in Colofón but calls the API, which may change data on that service, `api_save` SHALL only store one of the caller's APIs with its credential, downloading its document, and `api_delete` only delete one, `ssh` SHALL only add SSH usage-log entries in Colofón but runs a command on a server, which may change anything on that machine, `ssh_save_server` and `ssh_save_group` SHALL only store one of the caller's servers or groups and `ssh_delete_server` and `ssh_delete_group` only delete one, `sync` SHALL only update a repository's clone and its recorded sync outcome, `add_repository` SHALL only store one repository of the caller's and start its sync, `update_repository`, declared destructive and idempotent, SHALL only change one repository of the caller's and start its sync, and `mcp_call` SHALL store nothing in Colofón but runs a tool of a hosted server, which may change data on the services that server reaches. `mcp_servers` and `mcp_tools` MAY start a hosted server's process, which stores nothing. A tool call with invalid arguments SHALL return a tool error result whose text names the invalid arguments, so the agent can correct the call. A tool call that names an unknown repository, page, hosted server, SSH server, API or API operation SHALL return a tool error result whose text says what was not found, instead of a protocol error. Every link and image to a reader route in a tool's text SHALL be a full address on the public origin.
 
 #### Scenario: Unknown page
 
@@ -92,7 +92,7 @@ Every tool except `request`, `api_call`, `api_save`, `api_delete`, `ssh`, `ssh_s
 #### Scenario: Annotations
 
 - **WHEN** a client lists the tools
-- **THEN** every tool but `request`, `api_call`, `ssh`, the four SSH tools that save and delete, `api_save` and `api_delete`, `sync`, `add_repository`, `commit_files` and `mcp_call` SHALL be annotated read-only and idempotent, those four as `ssh-commands` declares them, `api_save` and `api_delete` as `openapi-calls` declares them, `list_files` and `read_files` also as open-world, `request`, `api_call`, `ssh`, `commit_files` and `mcp_call` SHALL be annotated as not read-only, destructive, not idempotent and open-world, `sync` as not read-only, not destructive, idempotent and open-world, and `add_repository` as not read-only, not destructive, not idempotent and open-world
+- **THEN** every tool but `request`, `api_call`, `ssh`, the four SSH tools that save and delete, `api_save` and `api_delete`, `sync`, `add_repository`, `update_repository`, `commit_files` and `mcp_call` SHALL be annotated read-only and idempotent, those four as `ssh-commands` declares them, `api_save` and `api_delete` as `openapi-calls` declares them, `list_files` and `read_files` also as open-world, `request`, `api_call`, `ssh`, `commit_files` and `mcp_call` SHALL be annotated as not read-only, destructive, not idempotent and open-world, `sync` as not read-only, not destructive, idempotent and open-world, `add_repository` as not read-only, not destructive, not idempotent and open-world, and `update_repository` as not read-only, destructive, idempotent and open-world
 
 ### Requirement: Repositories tool
 
@@ -337,3 +337,29 @@ A tool error result, storing nothing, SHALL also be returned when:
 
 - **WHEN** the agent calls `add_repository` with `url: "https://10.0.0.5/org/docs"`
 - **THEN** the result SHALL be marked as an error with the create procedure's message about the address, and nothing SHALL be stored
+
+### Requirement: Update repository tool
+
+The `update_repository` tool SHALL be served to every user. It SHALL take the slug of one of the caller's own repositories and any of `name`, `url`, `ref`, the content folder `path` and `credential` (the username of a saved git credential for the URL's host, or null to remove the current one), and SHALL change only what is sent, through the owner update procedure, as the caller. It SHALL be annotated as not read-only, destructive, idempotent and open-world. It SHALL never change the slug, share or delete a repository. It SHALL change only a repository that the owner list shows the caller. On success it SHALL return a text with the repository's name, slug, URL, ref, folder, credential and full address, saying that a sync has started when the URL, ref or credential was sent.
+
+A tool error result, changing nothing, SHALL be returned when nothing to change is sent, when the URL carries a username or password (without quoting it), when the slug names no repository of the caller's, when no saved credential matches the URL's host and username, when a credential is chosen for a hosted repository, and when the procedure refuses the change, with its reason.
+
+#### Scenario: Rename
+
+- **WHEN** `ana`'s agent calls `update_repository` with `repository: "apuntes"` and `name: "Notas"`
+- **THEN** only the name SHALL change and the slug SHALL stay `apuntes`
+
+#### Scenario: New URL
+
+- **WHEN** `ana`'s agent calls `update_repository` with a new `url`
+- **THEN** the repository SHALL store it and a sync SHALL start
+
+#### Scenario: Someone else's repository
+
+- **WHEN** `luis`'s agent calls `update_repository` with the slug of a repository `ana` owns
+- **THEN** the result SHALL be a tool error and nothing SHALL change
+
+#### Scenario: Locked repository
+
+- **WHEN** an agent using an API key sends a new URL for a repository with editing through the MCP turned off
+- **THEN** the result SHALL be a tool error with the procedure's reason and nothing SHALL change

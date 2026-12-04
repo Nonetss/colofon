@@ -117,7 +117,7 @@ For a request authenticated with a limited key, the documentation MCP SHALL list
 | Tools | Permission |
 | --- | --- |
 | `repositories`, `index`, `search`, `read`, `entity`, `skills`, `skill` | always |
-| `my_repositories`, `add_repository`, `sync` | `repositories:manage` |
+| `my_repositories`, `add_repository`, `update_repository`, `sync` | `repositories:manage` |
 | `list_files`, `read_files`, `commit_files` | `content:edit` |
 | `notices`, `notices_sent` | `notices:read` |
 | `notify`, `notice_reply`, `notice_withdraw` | `notices:send` |
