@@ -73,7 +73,7 @@ const metadataColumnsClass: Record<1 | 2 | 3 | 4, string> = {
 }
 
 /** Caps the `dash-enter` stagger so a huge list doesn't take seconds to finish animating in. */
-const MAX_STAGGER_INDEX = 12
+const MAX_STAGGER_INDEX = 8
 
 function EntityListRow<TItem, TContext>({
   item,
@@ -138,7 +138,7 @@ function EntityListRow<TItem, TContext>({
       )}
       style={
         {
-          "--dash-delay": `${Math.min(index, MAX_STAGGER_INDEX) * 40}ms`,
+          "--dash-delay": `${Math.min(index, MAX_STAGGER_INDEX) * 15}ms`,
         } as CSSProperties
       }
     >

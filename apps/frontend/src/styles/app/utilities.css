@@ -96,15 +96,15 @@
 }
 
 /* Staggered list/grid entrance: pass a per-item delay via the --dash-delay
-   custom property (e.g. `style={{ "--dash-delay": `${i * 45}ms` }}`). */
+   custom property (e.g. `style={{ "--dash-delay": `${i * 15}ms` }}`). */
 @utility dash-enter {
-  animation: dash-enter 0.3s ease-out both;
+  animation: dash-enter 0.15s ease-out both;
   animation-delay: var(--dash-delay, 0ms);
 }
 
 /* Pop-in for icons/badges nested inside a `dash-enter` container. */
 @utility dash-pop {
-  animation: dash-pop 0.25s ease-out both;
+  animation: dash-pop 0.15s ease-out both;
   animation-delay: var(--dash-delay, 0ms);
 }
 

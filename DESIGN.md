@@ -87,7 +87,7 @@ spacing:
   gap-section: "1.5rem"        # gap-6 (gap-4 below sm) between header and content
   padding-page: "1.5rem"       # py-6
   padding-shell: "1rem"        # px-4 on mobile
-  stagger-row: "40ms"          # --dash-delay between list rows
+  stagger-row: "15ms"          # --dash-delay between list rows
 components:
   page-shell-default:
     padding: "{spacing.padding-page}"
@@ -191,7 +191,7 @@ components:
 
 doc is a quiet-editorial technical console. Every page reads like a watchmaker's catalogue page or a typeset datasheet: a single primary hero, a facts strip or a ruled table, and a state column — never a wall of cards. The personality is **typography-first, monochrome-by-default, one-accent-by-policy**: hierarchy comes from size, weight, tracking, and tabular numerals, not from a rainbow of semantic colors. The single warm accent (Brand Terracotta) marks where you are, what to do and what is alive: the hero icon, the primary CTA, the "alive" state dot, the active navigation item and an active filter. Everything else is the foreground/muted-foreground/border vocabulary of a printed page.
 
-Density is calm rather than compact. Containers are flat by default (no shadows, no glows); depth comes from hairlines (`border-y`, `divide-y`, table row rules) and one `rounded-xl border bg-card/40` box per data block — the table's scroll box, a navigation tile, a state block. Motion is short and useful: a 0.3s staggered entrance (`dash-enter`, ~40ms per item), a 0.25s pop (`dash-pop`) for nested icons, and 200ms slides for floating chrome. The product lives in a wide rhythm — `PageShell` and `Detail.astro` default to 80% of the viewport from `lg`, full width below — always headed by `PageHero`, with in-page grids and tables sized by container queries so columns follow the space beside the sidebar. Anti-references: "shadcn by default with badge primary + badge outline + icon box primary/15", and any surface that uses cards where a ruled table or list would do.
+Density is calm rather than compact. Containers are flat by default (no shadows, no glows); depth comes from hairlines (`border-y`, `divide-y`, table row rules) and one `rounded-xl border bg-card/40` box per data block — the table's scroll box, a navigation tile, a state block. Motion is short and useful: a 0.15s staggered entrance (`dash-enter`, ~15ms per item), a 0.15s pop (`dash-pop`) for nested icons, and 200ms slides for floating chrome. The product lives in a wide rhythm — `PageShell` and `Detail.astro` default to 80% of the viewport from `lg`, full width below — always headed by `PageHero`, with in-page grids and tables sized by container queries so columns follow the space beside the sidebar. Anti-references: "shadcn by default with badge primary + badge outline + icon box primary/15", and any surface that uses cards where a ruled table or list would do.
 
 **The Marginalia Rule.** Every screen must pass this test: if the design "shows up" because it adds color, a card, a glow, or a chip cluster, it is almost certainly out of style. It earns notice by making the eye land on the name, the expression, and the state — not on the chrome.
 
@@ -480,7 +480,7 @@ Every record list in the product: a ruled table set in micro-caps, inside one qu
 - **Expandable & grouped rows:** the expand toggle is a ghost chevron that rotates 180° when open, the detail row continues the cell grid (`px-3 pb-4`); group rows (`groupOf`, such as one per day) are `bg-muted/30` with a micro-caps heading.
 - **Stacked layout (below `@4xl/table`):** the same data as a `divide-y` list of `px-4 py-4` items, each laid out as `MetadataCell` facts (`grid-cols-2 @md:3 @xl:4`), with `SortControls` and full-width outline filter buttons above (`border-primary/40 text-primary` while active).
 - **Empty:** `FilteredEmpty` as `emptyMessage` — a centred muted `message` line plus an outline "Limpiar filtros" (`clearLabel`, with `FilterX`) calling `onClear`, hidden with `clearable={false}` when no filter is active. Loading belongs to `ResourceOverview` or a `StateCard`, never to skeleton rows.
-- **Entrance:** `dash-enter` with a ~40ms `--dash-delay` step where rows animate; for long or paginated lists, drop the stagger rather than slow it down.
+- **Entrance:** `dash-enter` with a ~15ms `--dash-delay` step where rows animate; for long or paginated lists, drop the stagger rather than slow it down.
 
 ### Status Colors on Rows and Charts
 
@@ -705,7 +705,7 @@ If an icon needs to change, update it in `icon-registry.ts` — all references p
 - **Do** use `FieldLabel` for form labels, `SectionHeading` for section titles and the `label` role of `Text` for every other micro-caps label; never hand-build the class string.
 - **Do** set text through a `Text` role (or `textVariants` on a component's `className`); use the `data` role (Space Mono, `tabular-nums`) for cron expressions, durations, ISO timestamps, and IDs.
 - **Do** name every icon-only control with a `Hint` bubble and keep its `aria-label`.
-- **Do** animate list entrances with `dash-enter` and a `--dash-delay` step of ~40ms.
+- **Do** animate list entrances with `dash-enter` and a `--dash-delay` step of ~15ms.
 - **Do** reach for `FormDialog` + `FormField` for every create/edit dialog; let it own header/footer hairlines.
 - **Do** filter a table from its column headers when the filter is a column; otherwise drive it through `ResourceFilters` descriptors (`CollapsibleFilters` at `md+`, `ListActionBar` + `FilterSheet` below). Never a hand-rolled always-open filter row.
 - **Do** show active filters as `FilterChips` above the list, with a 44px hit area on every remove control.
