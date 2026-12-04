@@ -80,20 +80,6 @@ This SHALL hold whether the change comes from the browser or from the documentat
 - **WHEN** Ana's agent saves an SSH server with `ssh_save_server`
 - **THEN** Ana SHALL receive `changed` with `ssh`
 
-### Requirement: Organization changes reach their members
-
-A change to an organization SHALL publish `organizations` to every member before and after the change, and to the invited user, when they have an account, for an invitation sent, cancelled, accepted or rejected. A change of membership (joining, leaving, being removed, the organization deleted) SHALL also publish `ssh`, `apis`, `secrets`, `repositories` and `mcp-servers` to those same users, since what they can use changes with it.
-
-#### Scenario: A member leaves
-
-- **WHEN** Luis leaves `acme`
-- **THEN** Luis, Ana and Marta SHALL receive `changed` with `organizations` and the resource topics
-
-#### Scenario: An invitation
-
-- **WHEN** Ana invites Pepe, who has an account, to `acme`
-- **THEN** Pepe SHALL receive `changed` with `organizations`
-
 ### Requirement: Publishing never fails a change
 
 A failure to work out who is affected or to publish SHALL be logged and SHALL NOT fail or undo the change that caused it. Publishing SHALL happen only after the change is stored.
@@ -102,3 +88,17 @@ A failure to work out who is affected or to publish SHALL be logged and SHALL NO
 
 - **WHEN** Ana shares a group and reading the organizations' members fails
 - **THEN** the share SHALL succeed and the failure SHALL be logged
+
+### Requirement: Organization changes reach whoever they touch
+
+A change to an organization SHALL publish `organizations` to every member before and after the change. A change of membership (being added, leaving, being removed, the organization deleted) SHALL also publish `ssh`, `apis`, `secrets`, `repositories` and `mcp-servers` to those same users, since what they can use changes with it.
+
+#### Scenario: A member leaves
+
+- **WHEN** Luis leaves `acme`
+- **THEN** Luis, Ana and Marta SHALL receive `changed` with `organizations` and the resource topics
+
+#### Scenario: Being added
+
+- **WHEN** Ana adds Pepe to `acme`
+- **THEN** Pepe and the members of `acme` SHALL receive `organizations` and what membership changes

@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Let global administrators manage every organization in the system — organizations, members and their roles, invitations, teams and team members — through admin-only API procedures, independently of their own organization memberships.
+Let global administrators manage every organization in the system — organizations, members and their roles, teams and team members — through admin-only API procedures, independently of their own organization memberships.
 
 ## Requirements
 
 ### Requirement: Admin-only organization access
 
-The system SHALL restrict every organization-management operation (organizations, members, invitations, teams, and team members) to users holding the `admin` role, through the `adminSessionProcedure` builder that rejects unauthenticated requests as `UNAUTHORIZED` and non-admin requests as `FORBIDDEN`. Access SHALL NOT depend on the acting admin's membership or role within the target organization. Those operations SHALL also require a session created by signing in: a request with an `x-api-key` header, an admin's included, SHALL be refused as `FORBIDDEN`.
+The system SHALL restrict every organization-management operation (organizations, members, teams, and team members) to users holding the `admin` role, through the `adminSessionProcedure` builder that rejects unauthenticated requests as `UNAUTHORIZED` and non-admin requests as `FORBIDDEN`. Access SHALL NOT depend on the acting admin's membership or role within the target organization. Those operations SHALL also require a session created by signing in: a request with an `x-api-key` header, an admin's included, SHALL be refused as `FORBIDDEN`.
 
 #### Scenario: Admin manages an organization they do not belong to
 
@@ -27,7 +27,7 @@ The system SHALL restrict every organization-management operation (organizations
 
 ### Requirement: Organization CRUD
 
-The system SHALL allow an admin to list every organization in the system with its member and team counts, fetch a single organization's full detail (members, teams, pending invitations), create an organization (name and a unique, lowercase-and-hyphen slug), rename or re-slug it, and delete it.
+The system SHALL allow an admin to list every organization in the system with its member and team counts, fetch a single organization's full detail (members and teams), create an organization (name and a unique, lowercase-and-hyphen slug), rename or re-slug it, and delete it.
 
 #### Scenario: Listing organizations includes counts
 
@@ -42,7 +42,7 @@ The system SHALL allow an admin to list every organization in the system with it
 #### Scenario: Deleting an organization
 
 - **WHEN** an admin deletes an organization
-- **THEN** the system SHALL remove the organization along with its members, teams, invitations and the shares of repositories and secrets with it
+- **THEN** the system SHALL remove the organization along with its members, teams and the shares of repositories and secrets with it
 
 ### Requirement: Organization membership management
 
@@ -62,20 +62,6 @@ The system SHALL allow an admin to add an existing user to an organization with 
 
 - **WHEN** an admin submits a role value that is not one of the shared role definitions
 - **THEN** the system SHALL reject the request as a validation error
-
-### Requirement: Organization invitations
-
-The system SHALL allow an admin to create a pending invitation (email, role, and optional team) for an organization, list its invitations, and cancel a pending invitation by marking it canceled. Invitations SHALL NOT trigger an email or other notification — delivery is the admin's responsibility outside the system.
-
-#### Scenario: Creating an invitation
-
-- **WHEN** an admin creates an invitation for an organization
-- **THEN** the system SHALL store it with `status: "pending"` and an expiry, without sending any notification
-
-#### Scenario: Canceling an invitation
-
-- **WHEN** an admin cancels a pending invitation
-- **THEN** its status SHALL become `"canceled"` and it SHALL no longer be treated as pending
 
 ### Requirement: Team CRUD
 

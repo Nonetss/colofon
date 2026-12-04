@@ -582,8 +582,7 @@ profile section (`/me`) SHALL use it, with these pages:
   three tabs (`ssh-servers`, `ssh-credentials`);
 - `/me/repositories` — the user's repositories and their sharing
   (`user-content-repositories`, `repository-sharing`);
-- `/me/organizations` — the user's organizations and the invitations sent to
-  them (`organization-membership`);
+- `/me/organizations` — the user's organizations (`organization-membership`);
 - `/me/skills` — "Skills para tu IA", the text the user pastes into an AI to
   install the site's skills.
 

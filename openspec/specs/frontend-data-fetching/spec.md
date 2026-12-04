@@ -85,7 +85,7 @@ The topics SHALL refresh:
 - `secrets`: the secrets and their usage;
 - `repositories`: the user's and the shared repositories, their folders and branches, and the documentation's navigation;
 - `mcp-servers`: the hosted MCP servers;
-- `organizations`: the user's organizations, their members and invitations.
+- `organizations`: the user's organizations and their members.
 
 #### Scenario: A notice arrives on /me/avisos
 
