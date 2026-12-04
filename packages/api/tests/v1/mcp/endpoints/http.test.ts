@@ -104,6 +104,9 @@ const content: ContentClient = {
     }
   },
   listMyRepositories: async () => [],
+  updateMyRepository: async () => {
+    throw new Error("not used")
+  },
   createMyRepository: async (input) => {
     added.push(input)
     return {
@@ -393,6 +396,7 @@ describe("serveMcp", () => {
       "skill",
       "skills",
       "sync",
+      "update_repository",
     ])
     expect(names).toEqual([...MCP_TOOL_NAMES].sort())
   })
@@ -403,7 +407,7 @@ describe("serveMcp", () => {
     expect(client.getServerCapabilities()?.tools?.listChanged).not.toBe(true)
   })
 
-  test("annotates every tool but sync, add_repository, commit_files and the notice tools that write as read-only and idempotent", async () => {
+  test("annotates every tool but sync, add_repository, update_repository, commit_files and the notice tools that write as read-only and idempotent", async () => {
     const client = await connect()
     const { tools } = await client.listTools()
 
@@ -412,6 +416,15 @@ describe("serveMcp", () => {
         expect(tool.annotations).toEqual({
           readOnlyHint: false,
           destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        })
+        continue
+      }
+      if (tool.name === "update_repository") {
+        expect(tool.annotations).toEqual({
+          readOnlyHint: false,
+          destructiveHint: true,
           idempotentHint: true,
           openWorldHint: true,
         })
@@ -498,7 +511,7 @@ describe("serveMcp", () => {
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(38)
+    expect(tools).toHaveLength(39)
     expect(tools.map((tool) => tool.name).sort()).toEqual(
       [
         ...MCP_TOOL_NAMES,
@@ -532,7 +545,7 @@ describe("serveMcp", () => {
     const client = await connect({ ...scope, hosted: adminScope })
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(40)
+    expect(tools).toHaveLength(41)
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([...MCP_HOSTED_ADMIN_TOOL_NAMES])
     )
@@ -623,7 +636,7 @@ describe("serveMcp", () => {
     const client = await connect()
     const { tools } = await client.listTools()
 
-    expect(tools).toHaveLength(35)
+    expect(tools).toHaveLength(36)
     expect(client.getInstructions()).not.toContain("`mcp_servers`")
   })
 

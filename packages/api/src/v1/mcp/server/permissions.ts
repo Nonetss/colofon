@@ -9,6 +9,7 @@ import type { KeyPermission } from "#shared/api-keys/scope"
 export const TOOL_PERMISSIONS: Readonly<Record<string, KeyPermission>> = {
   my_repositories: "repositories:manage",
   add_repository: "repositories:manage",
+  update_repository: "repositories:manage",
   sync: "repositories:manage",
   list_files: "content:edit",
   read_files: "content:edit",

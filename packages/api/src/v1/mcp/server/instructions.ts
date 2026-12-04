@@ -27,7 +27,7 @@ export const INSTRUCTIONS: InstructionLine[] = [
     text: "`skills` lists the Agent Skills you can install (the platform's, how to use the site and how to write documentation, and each project's) and `skill` returns one's SKILL.md or one of its files; `/llms.txt` has the procedure that installs them all.",
   },
   {
-    text: "`my_repositories` lists the user's own repositories, with how their last sync went, and the git credentials the user saved; `add_repository` adds one of the user's repositories from its git URL, cloning a private one with a saved credential named by its username (never pass a token).",
+    text: "`my_repositories` lists the user's own repositories, with how their last sync went, and the git credentials the user saved; `add_repository` adds one of the user's repositories from its git URL, cloning a private one with a saved credential named by its username (never pass a token); `update_repository`, only when the user asks, changes the name, URL, ref, folder or credential of one of them (never its slug).",
     permissions: ["repositories:manage"],
   },
   {

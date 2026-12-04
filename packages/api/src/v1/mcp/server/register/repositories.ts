@@ -3,6 +3,7 @@ import {
   addRepositoryAnnotations,
   annotations,
   syncAnnotations,
+  updateRepositoryAnnotations,
 } from "#v1/mcp/server/annotations"
 import type { McpScope } from "#v1/mcp/server/server"
 import {
@@ -12,12 +13,17 @@ import {
   myRepositoriesTool,
   syncInput,
   syncTool,
+  updateRepositoryInput,
+  updateRepositoryTool,
 } from "#v1/mcp/tools/content"
 
 // The repository tools: the caller's own repositories, adding one and
 // syncing one now.
 
-/** `my_repositories`, `add_repository` and `sync`, on every user's server. */
+/**
+ * `my_repositories`, `add_repository`, `update_repository` and `sync`, on
+ * every user's server.
+ */
 export function registerRepositoryTools(
   server: McpServer,
   scope: McpScope
@@ -44,6 +50,18 @@ export function registerRepositoryTools(
       annotations: addRepositoryAnnotations,
     },
     (input) => addRepositoryTool({ ...scope, input })
+  )
+
+  server.registerTool(
+    "update_repository",
+    {
+      title: "Update repository",
+      description:
+        "Change one of the user's own repositories: its display name, git URL, ref, content folder or the saved credential it clones with, keeping what isn't sent. Only when the user asks. The slug can't change. A new URL, ref or credential starts a sync, and whoever the repository is shared with reads the new source. A repository the platform hosts has no URL or credential. my_repositories lists the repositories, their current values and the credentials.",
+      inputSchema: updateRepositoryInput,
+      annotations: updateRepositoryAnnotations,
+    },
+    (input) => updateRepositoryTool({ ...scope, input })
   )
 
   server.registerTool(

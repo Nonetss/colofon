@@ -30,6 +30,7 @@ When the site's MCP is connected (`<site>/mcp`, with the key in `x-api-key`), pr
 - `entity` with a repository, a catalog type and an id, for one catalog entry, the pages that cite it and what points at it.
 - `index` for a repository's whole map, `skills` to list the skills and `skill` to read one's `SKILL.md` or, with a path, one of its files.
 - `my_repositories` lists the user's own repositories, how their last sync went and their saved git credentials; `add_repository` adds one from its git URL, cloning a private one with a saved credential named by its username (never pass a token).
+- `update_repository`, only when the user asks, changes the name, URL, ref, content folder or credential of one of their own repositories; the slug never changes.
 - `sync` fetches a repository from its git remote now: call it after pushing to an external repository, or after adding one, so the site serves the change without waiting for the periodic sync.
 
 The documentation often says which of the user's services an agent may call and how: which API, secret or SSH server to use. Read it first.

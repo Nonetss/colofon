@@ -31,7 +31,7 @@ El backend sirve un servidor MCP en `/mcp` (Streamable HTTP, sin estado), llamad
 - `repositories`, `index`, `search`, `read`: listar los repositorios, obtener el índice `llms.txt`, buscar páginas por sus palabras y leer una página (o una `#sección`) en Markdown.
 - `entity`: una entidad del catálogo con sus campos, las páginas que la citan y las entidades que apuntan a ella.
 - `skills`, `skill`: listar las Agent Skills y leer una.
-- `my_repositories`, `add_repository`, `sync`: los repositorios propios del usuario y sus credenciales guardadas (nunca los tokens), añadir uno y sincronizar uno al momento tras un push en vez de esperar al refresco de cinco minutos.
+- `my_repositories`, `add_repository`, `update_repository`, `sync`: los repositorios propios del usuario y sus credenciales guardadas (nunca los tokens), añadir uno, cambiar su nombre, URL, rama, carpeta o credencial, y sincronizar uno al momento tras un push en vez de esperar al refresco de cinco minutos.
 - `list_files`, `read_files`, `commit_files`: editar la documentación y publicarla sin clonar nada (más abajo).
 - `secrets`, `request`: solo si el servidor tiene definida `SECRETS_ENCRYPTION_KEY` (más abajo).
 - `ssh_servers`, `ssh_credentials`, `ssh_save_server`, `ssh_delete_server`, `ssh_save_group`, `ssh_delete_group`, `ssh`: también solo con `SECRETS_ENCRYPTION_KEY` definida (más abajo).

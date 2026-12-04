@@ -121,3 +121,14 @@ export const noticeWithdrawAnnotations = {
   idempotentHint: false,
   openWorldHint: false,
 }
+
+/**
+ * `update_repository` overwrites a repository's settings and reaches its new
+ * git remote; the same change again leaves it as it is.
+ */
+export const updateRepositoryAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: true,
+  openWorldHint: true,
+}

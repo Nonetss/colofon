@@ -11,6 +11,7 @@ import {
   type CredentialClient,
   myRepositoriesTool,
   syncTool,
+  updateRepositoryTool,
 } from "#v1/mcp/tools/content"
 
 const origin = "https://docs.example.org"
@@ -75,6 +76,7 @@ type Fakes = {
   sync?: () => ContentRepositoryOutput
   listMine?: () => OwnRepositoryOutput[]
   create?: () => OwnRepositoryOutput
+  update?: () => OwnRepositoryOutput
   saved?: SavedCredentials
 }
 
@@ -82,6 +84,7 @@ type Fakes = {
 function clients(fakes: Fakes = {}) {
   const calls: unknown[] = []
   const created: unknown[] = []
+  const updated: unknown[] = []
   const content: ContentClient = {
     syncRepository: async (input) => {
       calls.push(input)
@@ -97,6 +100,11 @@ function clients(fakes: Fakes = {}) {
       if (fakes.create === undefined) return notUsed()
       return fakes.create()
     },
+    updateMyRepository: async (input) => {
+      updated.push(input)
+      if (fakes.update === undefined) return notUsed()
+      return fakes.update()
+    },
   }
   const credentials: CredentialClient = {
     list: async () => {
@@ -104,7 +112,7 @@ function clients(fakes: Fakes = {}) {
       return fakes.saved
     },
   }
-  return { content, credentials, calls, created }
+  return { content, credentials, calls, created, updated }
 }
 
 function client(outcome: () => ContentRepositoryOutput) {
@@ -524,5 +532,164 @@ describe("addRepositoryTool", () => {
     await expect(
       addRepositoryTool({ content, credentials, origin, input: publicInput })
     ).rejects.toThrow()
+  })
+})
+
+describe("updateRepositoryTool", () => {
+  const saved = { enabled: true, credentials: [anaCredential] }
+
+  function update(
+    input: Omit<
+      Parameters<typeof updateRepositoryTool>[0]["input"],
+      "repository"
+    > & { repository?: string },
+    fakes: Fakes = {}
+  ) {
+    const fake = clients({ listMine: () => [apuntes], saved, ...fakes })
+    const result = updateRepositoryTool({
+      content: fake.content,
+      credentials: fake.credentials,
+      origin,
+      input: { repository: "apuntes", ...input },
+    })
+    return { result, updated: fake.updated }
+  }
+
+  function refused(code: string, message: string) {
+    return () => {
+      throw new ORPCError(code, { message })
+    }
+  }
+
+  test("renames without touching the source", async () => {
+    const { result, updated } = update(
+      { name: "Notas" },
+      { update: () => ({ ...apuntes, name: "Notas" }) }
+    )
+    const answered = await result
+
+    expect(updated).toEqual([
+      {
+        slug: "apuntes",
+        name: "Notas",
+        url: undefined,
+        credentialId: undefined,
+        ref: undefined,
+        path: undefined,
+      },
+    ])
+    expect(text(answered)).toContain("Updated Notas (apuntes).")
+    expect(text(answered)).toContain("- Credential: git.example.com / ana")
+    expect(text(answered)).not.toContain("sync")
+  })
+
+  test("changes the URL and says a sync started", async () => {
+    const url = "https://git.example.com/org/new"
+    const { result, updated } = update(
+      { url },
+      { update: () => ({ ...apuntes, url }) }
+    )
+    const answered = await result
+
+    expect(updated).toMatchObject([{ url, credentialId: undefined }])
+    expect(text(answered)).toContain(`- URL: ${url}`)
+    expect(text(answered)).toContain('Call sync with repository "apuntes"')
+  })
+
+  test("chooses the credential by username on the stored URL's host", async () => {
+    const { result, updated } = update(
+      { credential: "ana" },
+      { update: () => apuntes }
+    )
+    await result
+
+    expect(updated).toMatchObject([{ credentialId: CREDENTIAL_ID }])
+  })
+
+  test("removes the credential with null", async () => {
+    const { result, updated } = update(
+      { credential: null },
+      { update: () => ({ ...apuntes, credentialId: null }) }
+    )
+    const answered = await result
+
+    expect(updated).toMatchObject([{ credentialId: null }])
+    expect(text(answered)).toContain("- Credential: none")
+  })
+
+  test("refuses a credential for another host than the new URL", async () => {
+    const { result, updated } = update({
+      url: "https://github.com/ana/apuntes.git",
+      credential: "ana",
+    })
+    const answered = await result
+
+    expect(answered.isError).toBe(true)
+    expect(text(answered)).toContain("github.com")
+    expect(updated).toEqual([])
+  })
+
+  test("refuses a credential on a hosted repository", async () => {
+    const { result, updated } = update(
+      { credential: "ana" },
+      { listMine: () => [{ ...apuntes, hosted: true }] }
+    )
+    const answered = await result
+
+    expect(answered.isError).toBe(true)
+    expect(text(answered)).toContain("hosted")
+    expect(updated).toEqual([])
+  })
+
+  test("refuses a URL carrying a token without quoting it", async () => {
+    const { result, updated } = update({
+      url: "https://ana:secreto@git.example.com/org/docs",
+    })
+    const answered = await result
+
+    expect(answered.isError).toBe(true)
+    expect(text(answered)).not.toContain("secreto")
+    expect(updated).toEqual([])
+  })
+
+  test("refuses a call that changes nothing", async () => {
+    const { result, updated } = update({})
+    const answered = await result
+
+    expect(answered.isError).toBe(true)
+    expect(text(answered)).toContain("Nothing to change")
+    expect(updated).toEqual([])
+  })
+
+  test("refuses a repository that is not among the caller's", async () => {
+    const { result, updated } = update({ repository: "acme", name: "Otro" })
+    const answered = await result
+
+    expect(answered.isError).toBe(true)
+    expect(text(answered)).toContain('"acme"')
+    expect(updated).toEqual([])
+  })
+
+  test.each([
+    ["BAD_REQUEST", "Esa carpeta no vale"],
+    ["FORBIDDEN", "El repositorio tiene la edición por MCP desactivada"],
+  ])("answers a %s with the procedure's reason", async (code, message) => {
+    const { result } = update(
+      { url: "https://git.example.com/org/new" },
+      { update: refused(code, message) }
+    )
+    const answered = await result
+
+    expect(answered.isError).toBe(true)
+    expect(text(answered)).toContain(message)
+  })
+
+  test("rethrows an unexpected error", async () => {
+    const { result } = update(
+      { name: "Notas" },
+      { update: refused("INTERNAL_SERVER_ERROR", "boom") }
+    )
+
+    await expect(result).rejects.toThrow("boom")
   })
 })

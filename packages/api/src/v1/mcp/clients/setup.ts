@@ -19,6 +19,7 @@ export const MCP_TOOL_NAMES = [
   "skill",
   "my_repositories",
   "add_repository",
+  "update_repository",
   "sync",
   "list_files",
   "read_files",

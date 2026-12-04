@@ -10,13 +10,17 @@ import { errorResult, textResult } from "#v1/mcp/shared/results"
 // The MCP's content tools, served to every user. They go through the
 // `v1.content` and `v1.gitCredential` procedures as the caller, like the
 // profile page and the reader's sync, so the procedures' own owner and remote
-// checks apply. No token travels through them: `add_repository` names a saved
-// credential by its username and refuses a URL that carries one.
+// checks apply. No token travels through them: `add_repository` and
+// `update_repository` name a saved credential by its username and refuse a URL
+// that carries one.
 
 /** The `v1.content` procedures the content tools call. */
 export type ContentClient = Pick<
   AppRouterClient["v1"]["content"],
-  "syncRepository" | "listMyRepositories" | "createMyRepository"
+  | "syncRepository"
+  | "listMyRepositories"
+  | "createMyRepository"
+  | "updateMyRepository"
 >
 
 /** The `v1.gitCredential` procedure that names the saved credentials. */
@@ -57,6 +61,31 @@ export const addRepositoryInput = z.object({
     ),
   ref: createFields.ref,
   path: createFields.path,
+})
+
+const updateFields = contentInput.updateMyRepository.shape
+
+export const updateRepositoryInput = z.object({
+  repository: updateFields.slug.describe(
+    "Slug of one of the user's own repositories, as my_repositories lists it; it never changes"
+  ),
+  name: updateFields.name.describe("New display name"),
+  url: updateFields.url.describe(
+    "New HTTPS URL of the git repository, without credentials (https://host/owner/repo.git)"
+  ),
+  credential: z
+    .string()
+    .trim()
+    .min(1)
+    .nullable()
+    .optional()
+    .describe(
+      "Username of one of the user's saved git credentials for the URL's host, as my_repositories lists them; null removes the current one"
+    ),
+  ref: updateFields.ref.describe("New branch, tag or commit to check out"),
+  path: updateFields.path.describe(
+    "New folder of the git repository where the content lives, with / separators; empty for the root"
+  ),
 })
 
 const listedCredential = z.object({
@@ -371,6 +400,146 @@ export async function addRepositoryTool({
   } catch (error) {
     if (!(error instanceof ORPCError)) throw error
     const refusal = createRefusal(error, input.slug)
+    if (refusal === null) throw error
+    return errorResult(refusal)
+  }
+}
+
+type UpdateInput = z.infer<typeof updateRepositoryInput>
+
+/** Whether `input` asks to change anything. */
+function changesSomething(input: UpdateInput): boolean {
+  const { repository: _, ...changes } = input
+  return Object.values(changes).some((value) => value !== undefined)
+}
+
+/** Whether `input` changes where the repository is cloned from. */
+function changesSource(input: UpdateInput): boolean {
+  const source = [input.url, input.ref, input.credential]
+  return source.some((value) => value !== undefined)
+}
+
+function notOwnText(slug: string): string {
+  return `You have no repository of your own with the slug "${slug}". Call my_repositories to list them.`
+}
+
+/** The URL `repository` will have once `input` is applied. */
+function nextUrl(repository: OwnRepositoryOutput, input: UpdateInput): string {
+  if (input.url === undefined) return repository.url
+  return input.url
+}
+
+type CredentialChange =
+  | { ok: true; credentialId: string | null | undefined }
+  | { ok: false; message: string }
+
+/** What `input` does to the repository's credential, as the procedure takes it. */
+async function changedCredential(
+  credentials: CredentialClient,
+  repository: OwnRepositoryOutput,
+  input: UpdateInput,
+  origin: string
+): Promise<CredentialChange> {
+  if (input.credential === null) return { ok: true, credentialId: null }
+  if (input.credential === undefined) {
+    return { ok: true, credentialId: undefined }
+  }
+  if (repository.hosted) {
+    return {
+      ok: false,
+      message: `"${repository.slug}" is hosted by this site: it has no URL or credential.`,
+    }
+  }
+  const choice = await chooseCredential(
+    credentials,
+    nextUrl(repository, input),
+    input.credential,
+    origin
+  )
+  if (!choice.ok) return choice
+  return { ok: true, credentialId: choice.credential?.id }
+}
+
+/** The tool error for a refused edit, or null to rethrow it. */
+function updateRefusal(
+  error: ORPCError<string, unknown>,
+  slug: string,
+  origin: string
+): string | null {
+  if (error.code === "BAD_REQUEST")
+    return `The repository was not changed: ${badRequestText(error)}`
+  if (error.code === "FORBIDDEN")
+    return `The repository was not changed: ${error.message}. The user can do it at ${profileUrl(origin)}.`
+  if (error.code === "NOT_FOUND") return notOwnText(slug)
+  if (error.code === "SERVICE_UNAVAILABLE") return CREDENTIALS_OFF
+  return null
+}
+
+/** The credential the repository clones with, by host and username. */
+async function credentialOf(
+  credentials: CredentialClient,
+  repository: OwnRepositoryOutput
+): Promise<string> {
+  if (repository.credentialId === null) return credentialText(null)
+  const saved = await credentials.list()
+  const credential = saved.credentials.find(
+    (candidate) => candidate.id === repository.credentialId
+  )
+  return credentialText(listedOf(credential))
+}
+
+/** `update_repository`: change one of the caller's own repositories. */
+export async function updateRepositoryTool({
+  content,
+  credentials,
+  origin,
+  input,
+}: ContentToolScope & { input: UpdateInput }): Promise<CallToolResult> {
+  if (!changesSomething(input)) {
+    return errorResult(
+      "Nothing to change: pass at least one of name, url, credential, ref or path."
+    )
+  }
+  if (input.url !== undefined && carriesCredentials(input.url)) {
+    return errorResult(
+      `The URL can't carry a username or token. Save the token as a git credential at ${profileUrl(origin)}, then pass its username as credential with the URL without credentials.`
+    )
+  }
+  // The caller's list, not just the procedure's owner check: it leaves out
+  // what a key without personal resources doesn't reach.
+  const owned = await content.listMyRepositories()
+  const current = owned.find((candidate) => candidate.slug === input.repository)
+  if (current === undefined) return errorResult(notOwnText(input.repository))
+  const change = await changedCredential(credentials, current, input, origin)
+  if (!change.ok) return errorResult(change.message)
+
+  try {
+    const updated = await content.updateMyRepository({
+      slug: input.repository,
+      name: input.name,
+      url: input.url,
+      credentialId: change.credentialId,
+      ref: input.ref,
+      path: input.path,
+    })
+    const lines = [
+      `Updated ${updated.name} (${updated.slug}).`,
+      `- URL: ${updated.url}`,
+      `- Ref: ${updated.ref}`,
+      `- Folder: ${folderText(updated.path)}`,
+      `- Credential: ${await credentialOf(credentials, updated)}`,
+      `- Read it at ${origin}/${updated.slug}`,
+    ]
+    if (changesSource(input)) {
+      lines.push(
+        "",
+        `A sync from the new source has started. Call sync with repository "${updated.slug}" to wait for it and see whether it works.`
+      )
+    }
+    return textResult(lines.join("\n"))
+  } catch (error) {
+    if (!(error instanceof ORPCError)) throw error
+    const refusal = updateRefusal(error, input.repository, origin)
     if (refusal === null) throw error
     return errorResult(refusal)
   }
