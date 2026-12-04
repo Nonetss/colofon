@@ -1,67 +1,18 @@
 # TODO
 
-Lista de trabajo pendiente, ordenada por dependencias: los permisos van antes
-que el MCP porque el MCP tiene que respetarlos.
+Lista de trabajo pendiente. El porqué de cada pieza está en
+[`VISION.md`](VISION.md).
 
-## Prioridad
+## Pendiente
 
-### 1. Organizaciones en `/admin`
-
-- [ ] Recuperar la UI de organizaciones (alta, miembros, invitaciones,
-      equipos).
-- El backend ya existe: plugin `organization()` en
-  `packages/auth/src/index.ts`, router `packages/api/src/v1/organization` y
-  specs `organization-management` y `organization-access-control`.
-
-### 2. Permisos de los repositorios de documentación
-
-- [ ] Relacionar cada repositorio con organizaciones (o equipos).
-      Requiere migración.
-- [ ] Filtrar por permisos en el lector, la búsqueda, `llms.txt`, las rutas
-      `.md`, el autocompletado de schemas y el MCP.
-
-### 3. API keys ligadas a la documentación
-
-- [ ] La key hereda los permisos de su dueño y puede restringirse a un
-      subconjunto de sus repositorios (nunca más acceso que el usuario).
-- [ ] Selector de repositorios al crear una key.
-- Mirar si basta con `permissions`/`metadata` del plugin de API keys de
-  Better Auth antes de pensar en migración.
-
-### 4. Ordenar los repositorios
+### Ordenar los repositorios
 
 - [ ] Campo `position` en `contentRepository`. Requiere migración.
 - [ ] Reordenar desde `/admin/content`.
 - [ ] Usar ese orden en el selector de repositorios, la portada "Todos" y
       `llms.txt`.
 
-### 5. Servir las skills
-
-- [x] `/.well-known/agent-skills/index.json` y
-      `/.well-known/agent-skills/<nombre>/SKILL.md` (borrador Agent Skills
-      discovery, `serve-agent-skills`).
-- [x] Anunciarlas desde `llms.txt`, que sin key es la guía para agentes.
-- [x] Dos conjuntos: las de la plataforma (`packages/api/skills/`) y las de
-      `skills/` de cada repositorio de contenido, como `<slug>-<nombre>`.
-      Siguen la misma regla de acceso que el lector, así que el filtro por
-      permisos llega con el punto 2.
-
-### 6. MCP para agentes
-
-- [x] Endpoint `/mcp` en el backend, autenticado con API key (`x-api-key`).
-      Las herramientas leen con los procedimientos de `v1.docs` como el
-      dueño de la key, así que heredarán los permisos del punto 2.
-- [x] `repositories`, `index`, `search` y `read` (`add-docs-mcp`).
-- [x] `entity(repository, type, id)`: una entidad con sus relaciones y
-      las fichas que la citan (`add-mcp-section-and-entity`).
-- [x] `skills()` / `skill(name)` (`serve-agent-skills`).
-- [x] `read` de una sola sección: con `#ancla`, devolver solo esa sección
-      (y sus subsecciones) en vez de la página entera.
-- [ ] Más adelante: escritura desde el MCP en los repositorios alojados en la
-      plataforma, para que el agente cree y edite páginas con un commit en
-      la rama publicada (con los permisos del dueño de la key).
-
-### 7. Búsqueda y Markdown (de la primera prueba del MCP)
+### Búsqueda y Markdown (de la primera prueba del MCP)
 
 - [ ] Ranking: un prefijo corto ("tip") pesa más por el campo (título,
       encabezado) que la palabra exacta en el cuerpo. La spec ya dice que la
@@ -78,40 +29,42 @@ que el MCP porque el MCP tiene que respetarlos.
   - [ ] El título de grupo de `<Entities group>` sale como párrafo suelto;
         debería ser un encabezado o ir en negrita.
 
-### 7. Documentación en una subcarpeta del repositorio
+### Documentación en una subcarpeta
 
-Que cualquier proyecto pueda llevar su documentación en una carpeta propia
-(por ejemplo `docs/`) y colofon la renderice sin tener un repositorio aparte
-solo para ella.
-
-- [ ] Campo `path` en `contentRepository` (subcarpeta, vacío = raíz).
-      Requiere migración.
-- [ ] Que el loader de `packages/content` trate esa carpeta como la raíz del
-      contrato (`catalog/`, `_type.yaml`, `diagrams/`, `styles/`,
-      `menu.yaml`) e ignore el resto del repositorio.
-- [ ] Campo en el formulario de `/admin/content` al dar de alta o editar un
-      repositorio.
-- [ ] Sincronizar solo cuando cambie algo dentro de esa carpeta (comparar el
-      árbol de la subcarpeta en vez del commit), para no reconstruir con cada
-      commit de código.
+- [ ] Sincronizar solo cuando cambie algo dentro de la carpeta del contenido
+      (comparar el árbol de la subcarpeta en vez del commit), para no
+      reconstruir con cada commit de código.
 - Mirar si compensa un sparse checkout para no clonar el proyecto entero.
 
-## Resto de `VISION.md`
+### Organizaciones
 
-- [ ] Tablas de `<Entities>` interactivas como islas (ordenar y filtrar).
-- [ ] Si un commit rompe el contenido, servir la última versión válida y
-      mostrar los errores a los administradores.
-- [ ] Bóveda y broker de secretos: conexiones, `consultar`, `actuar`,
-      `generar_secreto`, redacción y auditoría. Primer caso: Duplicati.
-- [ ] Importadores (por ejemplo, los dockers desde Vortex).
-- [x] Webhook del servidor git para sincronizar al hacer push.
-- [ ] Conectores SSH y de bases de datos en solo lectura.
-- [ ] Actualizar `VISION.md`: diagramas, búsqueda y `llms.txt` ya están hechos.
+- [ ] Equipos en la web (hoy solo por la API).
 
-## Decisiones abiertas
+### Actuar sin ver secretos
 
-- ¿Permisos por organización o por equipo?
-- Un repositorio sin organización asignada, ¿lo ve cualquier usuario con
-  login o solo los administradores?
-- ¿Una API key puede abarcar varias organizaciones si su dueño pertenece a
-  varias?
+- [ ] Login previo: pedir un token con la contraseña, cachearlo e inyectarlo.
+- [ ] `generar_secreto`: crear un secreto del que la IA solo conozca el nombre.
+- [ ] Filtrar la respuesta en el servidor (jq).
+- [ ] Redactar los secretos de terceros que devuelva un servicio.
+
+### Más adelante
+
+- [ ] Importadores: rellenar el catálogo desde las APIs sin pasar por el modelo.
+- [ ] Diagramas derivados de las relaciones del catálogo.
+- [ ] Conectores de bases de datos en solo lectura.
+
+## Hecho
+
+- [x] Organizaciones en la web: alta, miembros e invitaciones, en
+      `/me/organizations`.
+- [x] Repositorios de usuario, compartidos con organizaciones y filtrados en el
+      lector, la búsqueda, `llms.txt` y el MCP.
+- [x] API keys limitadas por organizaciones, recursos personales y permisos (en
+      vez de elegir repositorios uno a uno).
+- [x] Skills servidas por el sitio.
+- [x] MCP: leer, buscar, entidades, skills y editar con un commit.
+- [x] Documentación en una subcarpeta del repositorio.
+- [x] Tablas de `<Entities>` interactivas y últimas declaraciones válidas cuando
+      un commit rompe el contenido.
+- [x] Sincronización al hacer push en los repositorios alojados.
+- [x] Secretos, APIs, SSH, servidores MCP alojados y avisos.

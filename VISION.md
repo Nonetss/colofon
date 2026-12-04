@@ -1,8 +1,9 @@
 # Visión
 
 Qué es este proyecto, para qué sirve y hacia dónde va. Recoge las decisiones
-tomadas al diseñarlo; el detalle técnico de lo ya construido está en las guías
-de [`docs/human/`](docs/human/README.md) y en las specs de `openspec/specs/`.
+tomadas al diseñarlo; el detalle técnico de lo construido está en la
+[documentación del proyecto](docs/docs/index.mdx) y en las specs de
+`openspec/specs/`.
 
 ## El propósito
 
@@ -16,8 +17,8 @@ y cuál era el flujo de trabajo, y montó unas copias en Duplicati de forma
 autónoma, sin que hubiera que explicarle nada. Funcionó muy bien, pero tenía
 dos problemas:
 
-1. **La estructura era improvisada.** Los catálogos de `datos/` crecían a
-   mano, cada uno con su forma y su página hecha a medida.
+1. **La estructura era improvisada.** Los catálogos de datos crecían a mano,
+   cada uno con su forma y su página hecha a medida.
 2. **Hubo que pasarle la contraseña de Duplicati al agente.**
 
 Este proyecto busca lo mismo, pero con una estructura definida y **sin que la
@@ -31,10 +32,11 @@ IA vea nunca un secreto**.
   frutería.
 - **Plataforma y contenido van en repositorios separados.** La lógica se
   actualiza sin tocar la documentación y al revés, y quien documenta trabaja
-  en un repositorio sin código. Entre los dos hay un contrato versionado
-  (`plataforma: "1"` en `doc.config.yaml`).
-- **El contenido es texto en git.** Fichas MDX y datos YAML; git es la fuente
-  de verdad, con su historial, sus diffs y su revisión.
+  en un repositorio sin código (o en una carpeta del repositorio de su
+  proyecto). Entre los dos hay un contrato versionado (`contract: "2"` en
+  `doc.config.yaml`).
+- **El contenido es texto en git.** Fichas MDX, datos YAML y diagramas JSON;
+  git es la fuente de verdad, con su historial, sus diffs y su revisión.
 - **El backend lee el contenido en vivo.** Cambiar la documentación no exige
   reconstruir la web: el backend sincroniza el repositorio y lo sirve. La web,
   el editor y el MCP leen la misma copia.
@@ -42,252 +44,191 @@ IA vea nunca un secreto**.
   plataforma, sin `import`, `export` ni expresiones. El servidor que lee el
   contenido es el mismo que guarda los secretos, así que el contenido nunca
   puede ejecutar nada en él.
-- **Los secretos no salen de la bóveda.** Ni en el chat, ni en un fichero que
-  la IA pueda leer, ni en las respuestas que recibe.
+- **Los secretos no salen de la plataforma.** Ni en el chat, ni en un fichero
+  que la IA pueda leer, ni en las respuestas que recibe.
 
 ## Las piezas
 
 | Pieza | Qué es | Estado |
 | --- | --- | --- |
-| Repositorio de contenido | Fichas MDX, catálogo YAML con esquema y skills, en su propio repo | ✅ Contrato y validación |
+| Repositorios de contenido | Externos o alojados en la plataforma, de todos o de un usuario, compartibles con organizaciones | ✅ |
 | Catálogo con esquemas | Tipos de dato declarados por el contenido, validados | ✅ |
 | Autocompletado en el editor | Catálogo de schemas servido por el backend | ✅ |
-| Repositorios en la plataforma | Alta, sincronización y estado en `/admin/content` | ✅ |
-| Web de documentación | Render de las fichas, páginas por tipo, búsqueda, `llms.txt` | 🟡 Render de las fichas, navegación y selector de repositorios; faltan componentes, páginas por tipo, búsqueda completa y `llms.txt` |
-| Diagramas | Declarados en YAML, con layout automático e interactivos | ⏳ |
-| Skills | Instrucciones para agentes, servidas por el sitio | ⏳ |
-| MCP de conocimiento | Buscar, leer y consultar el catálogo desde cualquier agente | ⏳ |
-| Bóveda y broker de secretos | La IA usa APIs sin ver las credenciales | ⏳ |
+| Web de documentación | Render de las fichas, páginas por tipo y entidad, tablas interactivas, búsqueda, `llms.txt` | ✅ |
+| Diagramas | Dibujados a mano, formas con tipo que coloca la plataforma o ilustraciones SVG | ✅ Faltan los derivados del catálogo |
+| Skills | Instrucciones para agentes, servidas por el sitio | ✅ |
+| MCP | Leer y editar la documentación desde cualquier agente | ✅ |
+| Actuar sin ver secretos | Secretos, APIs desde OpenAPI, SSH y servidores MCP alojados | ✅ |
+| Avisos | Los agentes de un equipo se avisan antes de tocar algo compartido | ✅ |
 | Importadores | El catálogo se rellena desde las APIs, sin pasar por el modelo | ⏳ |
 
 ### Repositorio de contenido
 
 ```
 documentacion/
-├── doc.config.yaml        # nombre, versión de plataforma, campos extra de la cabecera
+├── doc.config.yaml        # nombre, versión del contrato, campos extra de la cabecera
+├── menu.yaml              # opcional: los grupos de la barra lateral
 ├── docs/                  # fichas MDX; cada carpeta es una sección con su index.mdx
-├── catalogo/
+├── catalog/
 │   └── maquinas/
-│       ├── _tipo.yaml     # el esquema del tipo
+│       ├── _type.yaml     # el esquema del tipo
 │       └── nas.yaml       # una entidad por fichero; el nombre es su id
-└── skills/                # skills propias de este sitio
+├── diagrams/              # opcional: diagramas JSON o ilustraciones SVG
+├── styles/                # opcional: CSS sobre los estilos de la plataforma
+└── skills/                # opcional: skills propias de este sitio
 ```
 
-Lo que **sí** impone la plataforma: cada carpeta de `docs/` es una sección del
-menú, las fichas llevan siempre `titulo` y `descripcion` (y si hace falta
-`icono`, `orden` y `actualizado`), y los tipos de campo. Todo lo demás, incluida
-la forma de organizar las fichas, lo decide el contenido. Las convenciones de
-cada sitio (por ejemplo "cada servicio tiene Qué es, Configuración actual y
-Observaciones") viven en sus skills y guías, no en la plataforma.
+Lo que **sí** impone la plataforma: esa forma, que las fichas lleven siempre
+`title` y `description` (y si hace falta `icon`, `order` y `updated`) y los
+tipos de campo. Todo lo demás, incluida la forma de organizar las fichas, lo
+decide el contenido. Las convenciones de cada sitio (por ejemplo "cada servicio
+tiene Qué es, Configuración actual y Observaciones") viven en sus skills y
+guías, no en la plataforma.
 
-Guía: [`docs/human/contenido.md`](docs/human/contenido.md).
+Los repositorios de los administradores los lee cualquier usuario con sesión.
+Los de un usuario solo los lee su dueño y las organizaciones con las que los
+comparta, ni siquiera los administradores.
 
 ### Catálogo con esquemas
 
-Cada tipo se declara en `catalogo/<tipo>/_tipo.yaml`: su nombre, sus campos y
-cómo se muestra. Los tipos de campo son `texto`, `numero`, `entero`,
-`booleano`, `fecha`, `url`, `email`, `ip`, `ficha` (una página de `docs/`),
-`enum`, `ref` (una entidad de otro tipo), `lista` y `objeto`, cada uno con
-`opcional` y `descripcion`. La `descripcion` de cada campo sustituye a los
-comentarios de cabecera que tenían los YAML de la documentación anterior: la
-ve quien edita y la lee la IA.
+Cada tipo se declara en `catalog/<tipo>/_type.yaml`: su nombre, sus campos y
+cómo se muestra. Los tipos de campo son `text`, `number`, `integer`,
+`boolean`, `date`, `url`, `email`, `ip`, `page` (una página de `docs/`),
+`enum`, `ref` (una entidad de otro tipo), `list` y `object`. La descripción de
+cada campo la ve quien edita y la lee la IA.
 
 - **Una entidad por fichero.** Diffs limpios, y la IA toca una cosa sin
   reescribir un YAML de miles de líneas.
-- **Procedencia.** Toda entidad admite `fuente` (de dónde sale el dato:
-  `manual`, `vortex`…) y `actualizado` (la fecha del dato).
+- **Procedencia.** Toda entidad admite `source` (de dónde sale el dato) y
+  `updated` (la fecha del dato).
 - **Referencias.** Una ficha declara de qué habla con los campos que el sitio
-  añade a la cabecera en `doc.config.yaml` (`maquinas: [nas]`,
-  `frutas: [manzana]`). Eso permite, en cada entidad, la lista de "fichas que
-  hablan de esto".
-- **Errores en español**, con el fichero, la línea y el campo. Un
-  `uso: texto: con dos puntos` sin comillas dice exactamente eso.
+  añade a la cabecera en `doc.config.yaml`. Eso permite, en cada entidad, la
+  lista de "fichas que hablan de esto".
+- **Errores en español**, con el fichero, la línea y el campo.
 
 ### Autocompletado en el editor
 
-El backend sirve un catálogo de schemas por repositorio
-(`/api/v1/content/schemas/<slug>`), y el editor lo usa con un solo ajuste
-(`yaml.schemaStore.url`). Ctrl+Espacio sugiere los campos de cada tipo, los
-valores de los `enum`, los ids que existen en cada referencia y las rutas de
-las fichas. No se genera ni se commitea nada: un tipo o una entidad nuevos
-aparecen después de sincronizar. En desarrollo, la extensión YAML necesita
-`"http.proxyStrictSSL": false` en los ajustes de usuario para aceptar el
-certificado local.
+El backend sirve un catálogo de schemas por repositorio de la plataforma
+(`/api/v1/content/schemas/<slug>`), y el editor sugiere los campos de cada
+tipo, los valores de los `enum`, los ids que existen en cada referencia y las
+rutas de las fichas. No se genera ni se commitea nada: un tipo o una entidad
+nuevos aparecen después de sincronizar. Los repositorios de usuario no tienen
+este catálogo.
 
-### Web de documentación (en parte)
+### Web de documentación
 
-Ya existe el **lector**: `/` es la portada "Todos" con cada repositorio y
-sus secciones, `/<slug>` la portada de un repositorio y `/<slug>/<ruta>` una
-ficha. El backend convierte cada ficha MDX en un **árbol** sin ejecutar nada
-y el frontend lo pinta en el servidor, con un sidebar de secciones y fichas, un
-selector de repositorio ("Todos" o uno), migas, anterior y siguiente, y el
-índice "En esta página". Las fichas pueden usar dos componentes de la
-plataforma: `<Callout>` (un aviso) y `<Entities type="services"
-group="category" />` (una tabla del catálogo, servida en el HTML), y enlazar
-entidades con `catalogo:machines/docker-01`. Qué admite una ficha está en
-[`docs/human/contenido.md`](docs/human/contenido.md#cómo-se-escriben-las-fichas).
+El backend convierte cada ficha MDX en un árbol sin ejecutar nada y el
+frontend lo pinta en el servidor, con un sidebar de secciones y fichas, un
+selector de repositorio, migas, anterior y siguiente, y el índice "En esta
+página". Las fichas pueden usar tres componentes de la plataforma:
+`<Callout>`, `<Entities>` (una tabla del catálogo, ordenable y filtrable) y
+`<Diagram>`. El catálogo genera sus propias páginas por tipo y por entidad, y
+hay búsqueda en el texto de las fichas.
 
-Pendiente:
-
-- Montar como islas los **componentes** interactivos (ordenar y filtrar las
-  tablas de `<Entities>`, por ejemplo): hoy las tablas son estáticas.
-- **Páginas automáticas** por tipo y por entidad, con sus relaciones y las
-  fichas que la citan.
-- **Búsqueda** en el texto de las fichas (hoy el buscador del navbar solo las
-  encuentra por título, descripción y sección) y **`llms.txt`**, que es lo
-  primero que lee un agente al llegar.
-- **Si un commit rompe el contenido**, el sitio sigue sirviendo la última
-  versión válida y muestra los errores a los administradores.
+Si un commit rompe las declaraciones del repositorio, el sitio sigue sirviendo
+las últimas válidas; los problemas de cada ficha los ven los administradores.
 
 ### Diagramas
 
-Siguen el formato de los esquemas de la documentación anterior
-(`site/esquemas/lib.mjs`), que ya se veían bien. Aquí:
-
-- Cada diagrama es un **fichero JSON** en `diagramas/`, con las mismas claves
-  que `lib.mjs`: **las coordenadas las pone el contenido** (cada caja, cada
-  tramo de flecha, cada zona), así un esquema de la documentación anterior se
-  pasa casi copiando. Para una fila simple está la cadena, que se coloca sola.
+- Cada diagrama es un **fichero JSON** en `diagrams/`. Se puede **dibujar a
+  mano** (el contenido pone cada caja, cada tramo de flecha y cada zona),
+  usar la cadena, que se coloca sola, o una de las **formas con tipo** que la
+  plataforma coloca a partir de los datos (flujo, secuencia, línea de tiempo,
+  Gantt, Sankey…). Un `.svg` es una ilustración.
 - Se generan como **SVG en el servidor** (visibles sin JavaScript, en claro y
-  oscuro) y **todos son interactivos**: resaltar al pasar el ratón, trazar el
-  camino desde un origen, qué cae si cae una pieza y una tarjeta con las
-  conexiones de cada caja.
-- Una caja puede ser **una entidad del catálogo** (`"entity": "maquinas/nas"`)
-  y coge de ella el nombre y el enlace.
-- Más adelante, **diagramas derivados** que salen solos de las relaciones del
+  oscuro) y son interactivos: resaltar al pasar el ratón, trazar caminos, qué
+  cae si cae una pieza y una tarjeta con las conexiones de cada caja.
+- Una caja puede ser **una entidad del catálogo** y coge de ella el nombre y el
+  enlace.
+- Pendiente: **diagramas derivados** que salgan solos de las relaciones del
   catálogo.
 
-Se probó el layout automático (ELK) y se dejó: no daba el control del
-dibujo que tenían los esquemas hechos a mano.
+Se probó el layout automático (ELK) para los diagramas de arquitectura y se
+dejó: no daba el control del dibujo hecho a mano. Descartados: Mermaid (poco
+control sobre el estilo y la interacción) y D2 (es un binario de Go, y la
+interacción habría que añadirla encima).
 
-Descartados: Mermaid (poco control sobre el estilo y la interacción) y D2 (es
-un binario de Go, y la interacción habría que añadirla encima).
+### Skills
 
-### Skills (pendiente)
+Le dices a un agente "en esta web están las skills" y él las descubre, se las
+trae y a partir de ahí sabe trabajar con la plataforma desde cualquier
+proyecto.
 
-La idea: le dices a un agente "en esta web están las skills de mi trabajo"
-(o de un proyecto personal), y él las descubre, se las trae y a partir de ahí sabe
-trabajar con la plataforma desde cualquier proyecto.
-
-- **Dos conjuntos.** Las **de la plataforma**, en este repositorio y comunes a
-  cualquier sitio: cómo se escribe una ficha, cómo se hace un diagrama, cómo
-  se usan el MCP y las conexiones. Y las **del contenido**, en `skills/` del
-  repositorio de contenido: lo propio de ese trabajo ("todo se despliega con
-  Vortex", "antes de tocar la red, mira X").
-- **Descubrimiento.** `llms.txt` las anuncia; `/skills/index.json` las lista
-  con su versión; `/skills/<nombre>/SKILL.md` las sirve en el formato estándar
-  de Agent Skills; el MCP también las ofrece.
+- **Dos conjuntos.** Las **de la plataforma**, en `packages/api/skills/` y
+  comunes a cualquier sitio: cómo se usa y cómo se escribe documentación. Y las
+  **del contenido**, en `skills/` de cada repositorio.
+- **Descubrimiento.** `llms.txt` las anuncia,
+  `/.well-known/agent-skills/index.json` las lista y el MCP también las ofrece.
 - **Finas.** Una skill descargada es una foto y se queda vieja, así que dicen
   *cómo trabajar y dónde buscar*, no *qué hay*. El conocimiento se consulta en
   vivo en el sitio.
-- Los **procedimientos** ("cómo crear una copia en Duplicati") son fichas
-  normales, para personas y agentes. Las skills apuntan a ellas en vez de
-  copiarlas.
+- Los **procedimientos** son fichas normales, para personas y agentes. Las
+  skills apuntan a ellas en vez de copiarlas.
 
-### MCP de conocimiento (pendiente)
+### MCP
 
-Un MCP en el backend de producción, autenticado con las API keys de Better
-Auth, para que cualquier agente consulte la documentación:
+Está en `/mcp`, autenticado con las API keys de Better Auth. Todo se hace como
+el dueño de la key, que puede limitarla a algunas organizaciones, a sus
+recursos personales o a ciertos tipos de acción. Sirve para buscar y leer la
+documentación y el catálogo, gestionar los repositorios propios, editar y
+publicar con un commit, y actuar sobre servicios sin ver sus credenciales.
 
-- `buscar(texto)`: búsqueda en fichas y catálogo.
-- `leer(ruta)`: una ficha en Markdown limpio.
-- `entidad(tipo, id)`: una entidad con sus relaciones y las fichas que la
-  citan.
-- `skills()` / `skill(nombre)`: las skills del sitio.
+### Actuar sin ver secretos
 
-### Bóveda y broker de secretos (pendiente)
-
-La pieza central. Quiero poder documentar Vortex, Skylight o Duplicati sin
-pasarle nunca una contraseña a la IA, y que sirva para **cualquier app** sin
-tener que programar cada una.
+La pieza central: documentar cualquier servicio sin pasarle nunca una
+contraseña a la IA, sin tener que programar cada uno.
 
 **La regla de base.** Un secreto no puede estar en ningún sitio que la IA pueda
 leer: ni en el chat, ni en un `.env` local, ni en un fichero del repo (un
-agente con Bash puede leer cualquier cosa del disco). Los secretos viven
-cifrados en el backend, y la IA solo tiene un mando a distancia.
+agente con Bash puede leer cualquier cosa del disco). Las credenciales viven
+cifradas en el backend (AES-GCM, con una clave maestra en su entorno), **nunca
+se vuelven a mostrar** y la IA solo tiene un mando a distancia.
 
-**Conexiones genéricas.** No se programa "esto es Vortex". Se da de alta una
-*conexión* con:
+El diseño inicial era una bóveda de conexiones que solo gestionaba un
+administrador. Se construyó por usuario, con reparto entre organizaciones, y en
+cuatro formas:
 
-- una **URL base fija**;
-- una **autenticación declarativa** con huecos para los secretos, que cubre
-  casi todo con pocos tipos:
-  - cabeceras (`X-Api-Key: {{api_key}}`, como Vortex);
-  - bearer (`Authorization: Bearer {{token}}`, como Skylight);
-  - basic, o un parámetro en la URL;
-  - **login previo**: una petición con la contraseña devuelve un token, que se
-    extrae, se cachea y se inyecta (como Duplicati);
-- los **secretos**, que se escriben desde la web y **nunca se pueden volver a
-  leer**, como los secrets de GitHub. Van cifrados (AES-GCM, con una clave
-  maestra en el entorno del backend), y solo un administrador gestiona la
-  bóveda.
+- **Secretos.** La IA escribe la petición HTTP con **referencias** en lugar de
+  valores (`{{duplicati.password}}`), y la plataforma las sustituye justo antes
+  de enviarla. Cada secreto fija a qué orígenes puede ir y si permite escribir.
+- **APIs.** Se registran desde su documento OpenAPI, con su credencial, y se
+  llaman por operación. Escribir está apagado por defecto.
+- **SSH.** Comandos en los servidores registrados, sin ver la contraseña ni la
+  clave.
+- **Servidores MCP alojados.** Los instala un administrador y se ejecutan en un
+  servicio aparte, sin acceso a la base de datos.
 
-**Herramientas del MCP:**
+**Blindaje:** las peticiones no siguen redirecciones, los valores usados se
+enmascaran en la respuesta (también en base64 y codificados para URL) y los
+usos quedan registrados. Lo que se garantiza es que **tus credenciales** no
+llegan a la IA; los secretos de terceros que devuelva un servicio no están
+cubiertos.
 
-- `conexiones()`: lo que hay disponible y para qué sirve. Nunca muestra un
-  secreto.
-- `consultar(conexion, ruta, …)`: llamadas de **lectura**, con un filtro
-  opcional (jq) que recorta la respuesta en el servidor para no gastar tokens.
-- `actuar(conexion, metodo, ruta, body)`: llamadas que **cambian cosas**. Al
-  ser una herramienta aparte, el cliente puede permitir `consultar` siempre y
-  pedir confirmación para cada `actuar`.
-- `generar_secreto(nombre)`: crea un secreto nuevo en la bóveda. La IA solo
-  conoce su nombre.
+Del diseño inicial queda pendiente:
 
-**Actuar sin ver secretos.** La IA escribe **referencias** en lugar de
-valores, y el broker las sustituye justo antes de enviar la petición:
-
-```json
-{ "passphrase": "{{secreto:duplicati-cifrado-planka}}" }
-```
-
-Así puede montar una copia cifrada o un stack nuevo con su contraseña de base
-de datos sin conocerla.
-
-**Blindaje:**
-
-1. **Exfiltración por la petición.** La IA solo elige la ruta: no puede
-   cambiar el host ni pisar las cabeceras de autenticación, y no se siguen
-   redirecciones a otro host.
-2. **Secretos propios en la respuesta.** Antes de devolver nada, se borra el
-   valor de cada secreto de la conexión, también en base64 y codificado para
-   URL.
-3. **Secretos de terceros en la respuesta.** Vortex devuelve las variables de
-   entorno de los stacks, y Duplicati sus passphrases. Se redactan con reglas
-   (claves como `password`, `secret`, `token`, `key`…) y con detectores de
-   formatos conocidos. Seamos honestos: lo que se garantiza es que **tus
-   credenciales** no llegan a la IA; lo de terceros se mitiga, no se
-   garantiza.
-4. **Que no rompa nada.** Cada conexión declara qué rutas son de lectura y
-   cuáles de escritura (Vortex es RPC, así que va por ruta, no por método
-   HTTP). Por defecto solo lectura.
-5. **Auditoría.** Cada llamada queda registrada: quién, con qué conexión, a qué
-   ruta y con qué resultado.
-
-Para validar la idea, el primer caso propuesto es **Duplicati**: ya se hizo a
-mano en la documentación anterior, tiene login previo (el caso de
-autenticación más difícil) y crear una copia necesita una passphrase, que es
-justo el caso de las referencias a secretos.
+- **Login previo**: pedir un token con la contraseña, cachearlo e inyectarlo
+  (hoy, de lo que pide un token antes, solo está OAuth2 *client credentials*).
+- **`generar_secreto`**: crear un secreto nuevo del que la IA solo conozca el
+  nombre.
+- **Filtrar la respuesta en el servidor** (jq) para no gastar tokens.
+- **Redactar secretos de terceros** con reglas y detectores de formatos.
 
 ### Importadores (pendiente)
 
-Comandos como "sincroniza los dockers desde la conexión de Vortex" que piden
-los datos al broker y escriben las entidades del catálogo, validadas contra su
-esquema. Los datos grandes (las 3.000 líneas de dockers de la documentación
-anterior) no pasan por el modelo, y regenerarlos es un comando en vez de una
-conversación.
+Comandos como "sincroniza los dockers desde esta API" que pidan los datos con
+las credenciales de la plataforma y escriban las entidades del catálogo,
+validadas contra su esquema. Los datos grandes no pasan por el modelo, y
+regenerarlos es un comando en vez de una conversación.
 
 ### Más adelante
 
-- Conectores además de HTTP: SSH (un `docker ps`, leer un compose) y bases de
-  datos en solo lectura.
-- Un webhook del servidor git para sincronizar al hacer push, en vez de cada
-  cinco minutos.
+- Conectores de bases de datos en solo lectura.
 
 ## Quién lo usa
 
-- **Tú y tus compañeros**, en la web, con login. Los administradores gestionan
-  los repositorios de contenido y, cuando exista, la bóveda.
+- **Tú y tus compañeros**, en la web, con login. Cada uno tiene sus
+  repositorios, credenciales y organizaciones; los administradores gestionan los
+  repositorios de todos, los usuarios y los servidores MCP alojados.
 - **Agentes de IA**, por el MCP y las skills, con una API key que les permite
   *hacer llamadas*, no *ver secretos*.
 
@@ -296,17 +237,20 @@ conversación.
 Este repositorio nació de la plantilla `stack`. Lo que el producto no
 necesitaba se ha quitado: Loki, Tempo y OpenTelemetry, junto con el registro de
 actividad y el visor de trazas. Los logs salen por la salida estándar del
-contenedor. Con el lector salieron también del frontend la portada de
-módulos y las pantallas de los crons; el planificador sigue en el backend y
-sus jobs se gestionan por la API. El resto de la base (Better Auth, oRPC,
-crons, comentarios, iconos de entidad, Docker, OpenSpec) sigue disponible.
+contenedor. Con el lector salieron también del frontend la portada de módulos y
+las pantallas de los crons; el planificador sigue en el backend y sus jobs se
+gestionan por la API. El resto de la base (Better Auth, oRPC, crons,
+comentarios, iconos de entidad, Docker, OpenSpec) sigue disponible.
 
 ## Dónde está cada cosa
 
 | Qué | Dónde |
 | --- | --- |
-| Guía del contenido, de las fichas y del autocompletado | [`docs/human/contenido.md`](docs/human/contenido.md) |
+| Cómo trata la plataforma el contenido | [`docs/docs/contenido/`](docs/docs/contenido/index.mdx) |
+| Cómo se escribe el contenido | Las skills `colofon-*` de `packages/api/skills/` |
 | Lector (código) | `packages/content/src/pages`, `packages/api/src/v1/docs` y `apps/frontend/src/features/docs` |
 | Contrato del contenido (código) | `packages/content` |
-| Specs | `openspec/specs/content-contract`, `content-editor-schemas` y `content-repository-management` |
+| MCP (código) | `packages/api/src/v1/mcp` |
+| Specs | `openspec/specs/` |
 | Cambios ya hechos y su porqué | `openspec/changes/archive/` |
+| Trabajo pendiente | [`TODO.md`](TODO.md) |
