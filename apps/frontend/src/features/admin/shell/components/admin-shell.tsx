@@ -2,6 +2,7 @@ import type { User } from "better-auth"
 import type { ReactNode } from "react"
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { AdminSidebar } from "@/features/admin/shell/components/admin-sidebar"
+import { useLinkPrefetch } from "@/features/app-shell/prefetch"
 
 interface AdminShellProps {
   nameApp: string
@@ -18,6 +19,7 @@ export function AdminShell({
   defaultOpen = true,
   children,
 }: AdminShellProps) {
+  useLinkPrefetch()
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <AdminSidebar nameApp={nameApp} currentPath={currentPath} user={user} />

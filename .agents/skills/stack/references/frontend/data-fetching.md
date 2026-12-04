@@ -34,7 +34,8 @@ The documentation reader is the one place that reads in Astro frontmatter: its p
 
 ## What generic guidance doesn't apply here
 
-- **No React SSR**: islands are `client:only="react"`, so dehydrate/`HydrationBoundary` and route-level prefetching have nothing to hydrate. Data loads in the island, except what a server-rendered page passes as `initialData` (above).
+- **No React SSR**: islands are `client:only="react"`, so dehydrate/`HydrationBoundary` have nothing to hydrate. Data loads in the island, except what a server-rendered page passes as `initialData` (above).
+- **Prefetching is by intent, in the browser**: pointing at, focusing or pressing an internal link prefetches the first reads of its page into the shared `QueryClient`. `NavbarAuthenticated` and `AdminShell` mount it (`useLinkPrefetch`, `features/app-shell/prefetch`), and its `model/page-reads.ts` says what each path reads. Its inputs must equal the page hook's, or the key differs and the page asks again; a page whose first read depends on the URL or the saved sort stays out. A new page adds its reads there.
 - **No persistence or offline mode** (`persistQueryClient`, `networkMode`).
 - **No query error boundaries**: each surface renders the query's `isError` state itself, with `refetch` as the retry.
 - Query hooks aren't unit-tested (`references/writing-unit-tests.md`); validate with `check-types` + Biome.

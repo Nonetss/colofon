@@ -5,8 +5,7 @@ import type {
 } from "@/features/profile/notices/model/types"
 import { useOrpcMutation } from "@/hooks/mutation/use-orpc-mutation"
 import { orpc } from "@/lib/orpc/client"
-
-const PAGE_SIZE = 20
+import { conversationsQuery } from "@/lib/query/conversations-query"
 
 // A withdrawal or a reply changes the conversations, under the `v1.notice`
 // prefix.
@@ -17,13 +16,7 @@ const invalidate = [orpc.v1.notice.key()]
  * first. The live stream refetches them when a notice changes.
  */
 export function useConversations() {
-  return useInfiniteQuery(
-    orpc.v1.notice.listConversations.infiniteOptions({
-      input: (cursor: string | null) => ({ limit: PAGE_SIZE, cursor }),
-      initialPageParam: null,
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-    })
-  )
+  return useInfiniteQuery(conversationsQuery())
 }
 
 /** Withdraws one of the user's notices. */

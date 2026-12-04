@@ -13,6 +13,7 @@ import {
   RECENT_DOC_PAGES,
   recordableDocPath,
 } from "@/features/app-shell/authenticated/model/recent-doc-pages"
+import { useLinkPrefetch } from "@/features/app-shell/prefetch"
 import { usePageSidebarId } from "@/hooks/navigation/use-page-sidebar"
 import { usePathname } from "@/hooks/navigation/use-pathname"
 import { useScrolled } from "@/hooks/scroll/use-scrolled"
@@ -57,6 +58,7 @@ export function NavbarAuthenticated({
   const scrolled = useScrolled()
   const [searchOpen, setSearchOpen] = useState(false)
   const openSearch = () => setSearchOpen(true)
+  useLinkPrefetch()
   const borderClass = scrolled ? "border-border shadow-sm" : "border-border/40"
 
   // Remember the documentation pages the user reads, for the search's
